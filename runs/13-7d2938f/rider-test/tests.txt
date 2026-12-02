@@ -1,0 +1,535 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -1: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -2: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -2: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -3: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -3: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -4: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -4: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -5: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -5: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -6: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -6: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -7: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -7: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -8: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -8: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -9: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -9: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -10: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -10: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+test/features/ride/r2_3_to_5_ride_end_test.dart:82:70: Error: Undefined name 'SystemChannels'.
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+                                                                     ^^^^^^^^^^^^^^
+test/features/ride/r2_3_to_5_ride_end_test.dart:86:88: Error: Undefined name 'SystemChannels'.
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+                                                                                       ^^^^^^^^^^^^^^
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -11: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: test/features/ride/r2_3_to_5_ride_end_test.dart:82:70: Error: Undefined name 'SystemChannels'.
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+                                                                       ^^^^^^^^^^^^^^
+  test/features/ride/r2_3_to_5_ride_end_test.dart:86:88: Error: Undefined name 'SystemChannels'.
+        addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+                                                                                         ^^^^^^^^^^^^^^
+  lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -11: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +0 -12: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +0 -12: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:00 +0 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: the encoded test routes decode as described
+00:00 +1 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: preview: the commute route with both pins, no driver
+00:00 +2 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider: only the approach road and the pickup, no commute route or drop-off
+00:00 +3 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider: the part already driven is gone
+00:00 +4 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider without a road route: a straight line from the driver; nothing before a position
+00:00 +5 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: riding: only the commute route still ahead and the drop-off, no approach or pickup
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:00 +6 -13: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:00 +6 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime morning, noon, evening and midnight
+00:00 +7 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime wraps past midnight
+00:00 +8 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: pickup window is five minutes either side
+00:00 +9 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate weekday commutes start the next working day
+00:00 +10 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate a Friday booking starts on Monday
+00:00 +11 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate Saturday-only rides start on the coming Saturday
+00:00 +11 -13: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:00 +12 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate never starts on the day of booking
+00:00 +13 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month weekdays with a return trip
+00:00 +14 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month one day a week, one way
+00:00 +15 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: daysLabel ranges, single days, lists and every day
+00:00 +16 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: arrive-by pickup leaves trip time plus a buffer
+00:00 +17 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: dates are formatted like the designs
+00:00 +18 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: greeting follows the time of day
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:01 +19 -14: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:01 +19 -14: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:02 +19 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rides.next: GET /v1/rides/next with the session, rides with driver and state
+00:02 +20 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: every ride status of API.md is read
+00:02 +21 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.get: GET /v1/rides/{id}; picked up and arrived timestamps
+00:02 +22 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: GET /v1/rides/{id}/live; position, age, stale, ETA; no PIN
+00:02 +23 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live before On my way: no position, no ETA
+00:02 +24 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: 403 forbidden and 404 not_found become ApiExceptions
+00:02 +25 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: running late: POST /v1/rides/{id}/running-late → 204; 409 already_sent and wrong_status
+00:02 +26 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid: POST /v1/rides/{id}/paid {"mark"}; upi and cash
+00:02 +27 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid before completion: 409 not_completed
+00:02 +28 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rate: POST /v1/rides/{id}/rate {stars, tags, note}; 409 already_rated
+00:03 +29 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: decodes Google's example polyline
+00:03 +30 -14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: an empty route is no points; a cut-off one is an error
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:03 +31 -15: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:03 +31 -15: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:03 +31 -15: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the start, the whole route is ahead
+00:03 +32 -15: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: partway up the first leg, it starts where the driver is
+00:03 +33 -15: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: on the second leg, the first leg is gone
+00:03 +34 -15: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the end, only the end is left
+lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+    final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                              ^^^^
+lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+    final note = rating.note?.trim();
+          ^^^^
+00:04 +35 -16: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: lib/core/fake_api.dart:631:63: Error: Local variable 'note' can't be referenced before it is declared.
+      final rating = RideRating(stars: stars, tags: tags, note: note);
+                                                                ^^^^
+  lib/core/fake_api.dart:637:11: Context: This is the declaration of the variable 'note'.
+      final note = rating.note?.trim();
+            ^^^^
+  .
+00:04 +35 -16: Some tests failed.
+
+Failing tests:
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart
+  ... and 12 more
