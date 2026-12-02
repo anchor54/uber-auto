@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/models.dart';
-
+import '../../app_scope.dart';
 import '../../core/dialer.dart';
+import '../../core/models.dart';
 import '../../ui/live_map.dart';
 import '../../ui/ride_map.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
-import 'ride_screen.dart';
+import 'ride_format.dart';
 import 'ride_tracker.dart';
 
-/// R2.2 In the ride: arrival time on top, the map filling the rest of the
-/// screen, and the driver and SOS in a drawer over the map.
-class InRideView extends StatelessWidget {
-  const InRideView({super.key, required this.tracker});
+/// What "Share trip" hands over. Tests replace it to record the text; the
+/// app copies the trip to the clipboard (no share-sheet plugin yet).
+Future<void> Function(BuildContext context, String text) shareTrip = (context, text) async {
+  final messenger = ScaffoldMessenger.of(context);
+  await Clipboard.setData(ClipboardData(text: text));
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(const SnackBar(content: Text('Trip details copied. Paste them to share.')));
+};
+
+/// R2.3 In the ride: "{Morning / Evening} ride · in progress" with SOS,
+/// "Arriving {time}", "{n} min to {drop-off}", a progress bar, the map, and
+/// the driver with Share trip. (Change drop is gone: no changes on the day.)
+class InRideScreen extends StatelessWidget {
+  const InRideScreen({super.key, required this.tracker});
 
   final RideTracker tracker;
 
@@ -27,7 +38,7 @@ class InRideView extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
           TextButton(
-            key: const Key('ride.sos.confirm'),
+            key: labelKey('Call 112'),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Call 112'),
           ),
@@ -37,19 +48,22 @@ class InRideView extends StatelessWidget {
     if (call == true && context.mounted) await callNumber(context, emergencyNumber);
   }
 
-  /// The drawer's height above the bottom inset: handle, driver, SOS.
+  /// The drawer's height above the bottom inset: handle, driver, Share trip.
   static const _drawerHeight = 168.0;
 
   @override
   Widget build(BuildContext context) {
     final ride = tracker.ride!;
     final live = tracker.live;
-    final eta = live?.etaMinutes;
-    final etaAt = live?.etaAt;
+    final now = AppScope.of(context).clock.now();
+    final pickedUp = ride.pickedUpAt ?? now;
+    final arrival = live?.arrivalAt ?? pickedUp.add(Duration(minutes: ride.travelMinutes));
+    final left = live?.etaMinutes ?? (arrival.difference(now).inSeconds / 60).ceil().clamp(1, 9999);
+    final elapsed = now.difference(pickedUp).inSeconds;
+    final total = elapsed + left * 60;
+    final progress = total <= 0 ? 0.0 : (elapsed / total).clamp(0.0, 1.0);
     final insets = MediaQuery.paddingOf(context);
     final overMap = EdgeInsets.only(bottom: _drawerHeight + insets.bottom);
-    // Edge to edge: the header runs up under a transparent status bar and the
-    // map down under the navigation bar; the drawer sits over the map.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -62,23 +76,45 @@ class InRideView extends StatelessWidget {
           children: [
             Padding(
               padding: EdgeInsets.only(top: insets.top),
-              child: const FlowHeader(label: 'In the ride'),
+              child: Row(
+                children: [
+                  Expanded(child: FlowHeader(label: '${ride.partOfDay} ride · in progress')),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: SizedBox(
+                      height: 44,
+                      child: FilledButton(
+                        key: labelKey('SOS'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.red,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () => _sos(context),
+                        child: Text('SOS', style: AppText.body(15, weight: FontWeight.w700, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    tracker.updating || etaAt == null ? 'On the way to ${ride.drop.title}' : 'Arriving around ${clockTime(etaAt)}',
-                    key: const Key('ride.eta'),
-                    style: AppText.display(26),
-                  ),
+                  Text('Arriving ${clockTime(arrival)}', key: const Key('ride.eta'), style: AppText.display(26)),
                   const SizedBox(height: 4),
-                  Text(
-                    tracker.updating ? 'Updating…' : (eta == null ? ride.drop.display : '$eta min to ${ride.drop.title}'),
-                    key: Key(tracker.updating ? 'ride.updating' : 'ride.etaDetail'),
-                    style: AppText.body(14, color: AppColors.muted),
+                  Text('$left min to ${ride.drop.title}', key: const Key('ride.etaDetail'), style: AppText.body(14, color: AppColors.muted)),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      key: const Key('ride.progress'),
+                      value: progress,
+                      minHeight: 6,
+                      color: AppColors.green,
+                      backgroundColor: AppColors.greenTint,
+                    ),
                   ),
                 ],
               ),
@@ -107,7 +143,7 @@ class InRideView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Align(alignment: Alignment.bottomCenter, child: _drawer(context, ride.driver)),
+                  Align(alignment: Alignment.bottomCenter, child: _drawer(context, ride, arrival)),
                 ],
               ),
             ),
@@ -117,8 +153,14 @@ class InRideView extends StatelessWidget {
     );
   }
 
-  /// The driver and SOS, in a sheet over the bottom of the map.
-  Widget _drawer(BuildContext context, Driver driver) {
+  /// The driver and Share trip, in a sheet over the bottom of the map.
+  Widget _drawer(BuildContext context, Ride ride, DateTime arrival) {
+    final driver = ride.driver;
+    final text = [
+      'I\'m on my way to ${ride.drop.title}',
+      if (driver != null) 'with ${driver.name}, ${driver.car} ${driver.plate}',
+      'arriving around ${clockTime(arrival)}.',
+    ].join(' ');
     return Container(
       key: const Key('ride.drawer'),
       decoration: const BoxDecoration(
@@ -139,34 +181,28 @@ class InRideView extends StatelessWidget {
                 decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Avatar(driver.initials, size: 44),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(driver.name, style: AppText.body(16, weight: FontWeight.w600)),
-                        Text('${driver.car} · ${driver.plate}', style: AppText.body(13, color: AppColors.muted)),
-                      ],
+              if (driver != null)
+                Row(
+                  children: [
+                    Avatar(driver.initials, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(driver.name, style: AppText.body(16, weight: FontWeight.w600)),
+                          Text('${driver.car} · ${driver.plate}', style: AppText.body(13, color: AppColors.muted)),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  key: const Key('ride.sos'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.red,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () => _sos(context),
-                  child: Text('SOS · Call 112', style: AppText.body(16, weight: FontWeight.w700, color: Colors.white)),
+                  ],
                 ),
+              const SizedBox(height: 16),
+              OutlineButtonBox(
+                key: const Key('ride.share'),
+                label: 'Share trip',
+                height: 48,
+                onPressed: () => shareTrip(context, text),
               ),
             ],
           ),

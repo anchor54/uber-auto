@@ -7,89 +7,147 @@ import '../../core/models.dart';
 import '../../ui/icons.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
-import 'ride_screen.dart';
+import 'ride_format.dart';
 
-/// R2.3 Arrived, pay and rate. Both are optional: Done goes Home either way,
-/// and the rider can come back to it later.
-class ArrivedView extends StatefulWidget {
-  const ArrivedView({super.key, required this.ride});
+/// R2.4 Arrived, pay and rate. Paying and rating are optional: Done goes
+/// back either way, and both can be done later.
+class ArrivedScreen extends StatefulWidget {
+  const ArrivedScreen({super.key, required this.ride, this.next});
 
   final Ride ride;
 
+  /// The next ride, if the caller has it; else the screen reads it.
+  final Ride? next;
+
   @override
-  State<ArrivedView> createState() => _ArrivedViewState();
+  State<ArrivedScreen> createState() => _ArrivedScreenState();
 }
 
-class _ArrivedViewState extends State<ArrivedView> {
-  static const tags = ['On time', 'Safe driving', 'Clean car', 'Polite', 'Knew the route'];
-
-  late PaymentMethod? _paid = widget.ride.riderPayment;
-  late PaymentStatus _status = widget.ride.paymentStatus;
-  late int _stars = widget.ride.rating?.stars ?? 0;
-  late final Set<String> _tags = {...?widget.ride.rating?.tags};
+class _ArrivedScreenState extends State<ArrivedScreen> {
+  late Ride _ride = widget.ride;
+  late PaymentMethod? _paid = widget.ride.riderPaidMark;
+  late int _stars = widget.ride.riderStars ?? 0;
+  late final Set<String> _tags = {...widget.ride.riderTags};
+  final _note = TextEditingController();
   bool _saving = false;
+  bool _paying = false;
   String? _error;
   Ride? _next;
+  bool _nextAsked = false;
 
-  Ride get ride => widget.ride;
+  Ride get ride => _ride;
+  bool get _rated => _ride.rated;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_next == null) _loadNext();
-  }
-
-  Future<void> _loadNext() async {
-    try {
-      final rides = await AppScope.of(context).api.upcomingRides(days: 7);
-      final next = rides.where((r) => r.id != ride.id && r.state == RideState.scheduled).firstOrNull;
-      if (mounted && next != null) setState(() => _next = next);
-    } on ApiException {
-      // The next leg is a nicety; leave it out if it can't load.
+    if (!_nextAsked && widget.next == null) {
+      _nextAsked = true;
+      _loadNext();
     }
   }
 
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadNext() async {
+    final scope = AppScope.of(context);
+    final next = await loadNextRide(scope.api, widget.ride, scope.clock.now());
+    if (mounted && next != null) setState(() => _next = next);
+  }
+
   Future<void> _markPaid(PaymentMethod m) async {
+    if (_paying) return;
+    final before = _paid;
     setState(() {
       _paid = m;
+      _paying = true;
       _error = null;
     });
     try {
-      final status = await AppScope.of(context).api.markPayment(ride.id, m);
-      if (mounted) setState(() => _status = status);
+      final r = await AppScope.of(context).api.markPaid(ride.id, m);
+      if (mounted) setState(() => _ride = r);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _paid = before;
+          _error = e.message;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _paying = false);
     }
   }
 
   Future<void> _done() async {
-    setState(() => _saving = true);
-    if (_stars > 0) {
+    if (_stars > 0 && !_rated) {
+      setState(() {
+        _saving = true;
+        _error = null;
+      });
       try {
-        await AppScope.of(context).api.rateRide(ride.id, RideRating(stars: _stars, tags: _tags.toList()));
+        final r = await AppScope.of(context).api.rate(ride.id, stars: _stars, tags: _tags.toList(), note: _note.text);
+        _ride = r;
       } on ApiException catch (e) {
-        if (mounted) {
-          setState(() {
-            _saving = false;
-            _error = e.message;
-          });
+        if (e.code != 'already_rated') {
+          if (mounted) {
+            setState(() {
+              _saving = false;
+              _error = e.message;
+            });
+          }
+          return;
         }
-        return;
       }
     }
     if (mounted) Navigator.of(context).pop();
   }
 
-  String get _driverMark => switch (_status) {
-        PaymentStatus.paid => '${ride.driver.firstName} marked this received.',
-        PaymentStatus.disputed => "${ride.driver.firstName} says it isn't paid yet. We'll help you sort it out.",
-        PaymentStatus.unpaid => "${ride.driver.firstName} says it isn't paid yet.",
-        _ => "${ride.driver.firstName} hasn't marked it yet.",
-      };
+  Future<void> _reportProblem() async {
+    final text = TextEditingController();
+    final sent = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('report.dialog'),
+        title: const Text('Report a problem'),
+        content: TextField(
+          key: const Key('report.text'),
+          controller: text,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: 'What went wrong with this ride?'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+          TextButton(key: const Key('report.send'), onPressed: () => Navigator.of(context).pop(true), child: const Text('Send')),
+        ],
+      ),
+    );
+    text.dispose();
+    if (sent == true && mounted) showInfo(context, "Thanks. Support will get back to you.");
+  }
+
+  String? get _payStatus {
+    if (_paid == null) return null;
+    final first = ride.driverFirstName;
+    final you = _paid == PaymentMethod.upi ? 'You paid by UPI.' : 'You paid in cash.';
+    return switch (ride.paymentStatus) {
+      PaymentStatus.paid => '$you $first marked it received.',
+      PaymentStatus.disputed || PaymentStatus.unpaid => "$you $first says it isn't paid yet.",
+      _ => you,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final first = ride.driver.firstName;
+    final driver = ride.driver;
+    final first = ride.driverFirstName;
+    final now = AppScope.of(context).clock.now();
+    final next = widget.next ?? _next;
+    final dropped = ride.completedAt;
+    final status = _payStatus;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -100,38 +158,41 @@ class _ArrivedViewState extends State<ArrivedView> {
                 key: const Key('ride.arrived'),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
-                  Text("You've arrived", style: AppText.display(26)),
+                  Text(ride.direction == RideDirection.returnLeg ? "You're home" : "You're there",
+                      key: const Key('arrived.title'), style: AppText.display(26)),
                   const SizedBox(height: 4),
-                  Text('${ride.drop.display}${ride.endedAt == null ? '' : ' · ${clockTime(ride.endedAt!)}'}',
-                      style: AppText.body(14, color: AppColors.muted)),
+                  Text(dropped == null ? ride.drop.display : 'Dropped at ${clockTime(dropped)}',
+                      key: const Key('arrived.dropped'), style: AppText.body(14, color: AppColors.muted)),
                   const SizedBox(height: 14),
                   CardBox(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         PriceRow(
-                          label: 'Pay $first',
+                          label: 'Pay $first directly',
                           labelStyle: AppText.body(15, weight: FontWeight.w600),
                           price: formatRupees(ride.fare),
                           priceKey: const Key('pay.fare'),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text('UPI: ${ride.driver.upiId}', key: const Key('pay.upiId'), style: AppText.body(14)),
-                            ),
-                            LinkButton(
-                              key: const Key('pay.copyUpi'),
-                              label: 'Copy',
-                              height: 32,
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: ride.driver.upiId));
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('UPI ID copied')));
-                              },
-                            ),
-                          ],
-                        ),
+                        if (driver != null && driver.upiId.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text('UPI · ${driver.upiId}', key: const Key('pay.upiId'), style: AppText.body(14)),
+                              ),
+                              LinkButton(
+                                key: const Key('pay.copyUpi'),
+                                label: 'Copy',
+                                height: 32,
+                                onPressed: () {
+                                  Clipboard.setData(ClipboardData(text: driver.upiId));
+                                  showInfo(context, 'UPI ID copied');
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         Row(
                           children: [
@@ -140,53 +201,66 @@ class _ArrivedViewState extends State<ArrivedView> {
                             Expanded(child: _payButton('pay.cash', 'Paid in cash', PaymentMethod.cash)),
                           ],
                         ),
-                        if (_paid != null) ...[
+                        if (status != null) ...[
                           const SizedBox(height: 8),
-                          Text(_driverMark, key: const Key('pay.status'), style: AppText.body(13, color: AppColors.muted)),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 8),
-                          Text(_error!, style: AppText.body(13, color: AppColors.red)),
+                          Text(status, key: const Key('pay.status'), style: AppText.body(13, color: AppColors.muted)),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text('How was your ride with $first?', style: AppText.body(15, weight: FontWeight.w600)),
+                  const SizedBox(height: 16),
+                  Text("How was today's ride with $first?", style: AppText.body(15, weight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
                       for (var i = 1; i <= 5; i++)
                         IconButton(
-                          key: Key('rate.star$i'),
+                          key: Key('star_$i'),
                           tooltip: '$i star${i == 1 ? '' : 's'}',
-                          onPressed: () => setState(() => _stars = i),
+                          onPressed: _rated ? null : () => setState(() => _stars = i),
                           icon: AppIcon(i <= _stars ? AppIcons.starFilled : AppIcons.star,
                               size: 34, color: i <= _stars ? AppColors.yellow : AppColors.outline),
                         ),
                     ],
                   ),
-                  if (_stars > 0)
+                  if (_rated)
+                    Text('Thanks for rating this ride.', key: const Key('rate.thanks'), style: AppText.body(13, color: AppColors.muted))
+                  else ...[
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final tag in tags)
+                        for (final (key, label) in rideTags)
                           FilterChip(
-                            key: Key('rate.tag.$tag'),
-                            label: Text(tag),
-                            selected: _tags.contains(tag),
-                            onSelected: (on) => setState(() => on ? _tags.add(tag) : _tags.remove(tag)),
+                            key: Key('rate.tag.$key'),
+                            label: Text(label),
+                            selected: _tags.contains(key),
+                            onSelected: (on) => setState(() => on ? _tags.add(key) : _tags.remove(key)),
                           ),
                       ],
                     ),
-                  if (_next != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      'Next: ${formatDateLabel(_next!)} at ${clockTime(_next!.pickupAt)}, ${_next!.pickup.title} → ${_next!.drop.title}',
-                      key: const Key('ride.nextLeg'),
-                      style: AppText.body(14, color: AppColors.muted),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: labelKey('Note for $first'),
+                      controller: _note,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'Note for $first',
+                        filled: true,
+                        fillColor: AppColors.inputFill,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
                     ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_error!, key: const Key('arrived.error'), style: AppText.body(13, color: AppColors.red)),
+                  ],
+                  if (next != null) ...[
+                    const SizedBox(height: 16),
+                    Text('Next ride', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.muted)),
+                    const SizedBox(height: 4),
+                    Text(nextRideLine(next, now), key: const Key('ride.nextLeg'), style: AppText.body(14)),
                   ],
                 ],
               ),
@@ -194,6 +268,8 @@ class _ArrivedViewState extends State<ArrivedView> {
             BottomActions(
               children: [
                 PrimaryButton(key: const Key('rate.done'), label: 'Done', loading: _saving, onPressed: _done),
+                const SizedBox(height: 4),
+                LinkButton(label: 'Report a problem with this ride', onPressed: _reportProblem, size: 13, height: 40),
               ],
             ),
           ],
@@ -209,29 +285,23 @@ class _ArrivedViewState extends State<ArrivedView> {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: KeyedSubtree(
         key: Key(key),
-        onTap: () => _markPaid(m),
-        child: Container(
-          height: 48,
-          decoration: BoxDecoration(
-            color: on ? AppColors.greenTint : AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? AppColors.green : AppColors.line, width: on ? 2 : 1),
+        child: GestureDetector(
+          key: labelKey(label),
+          onTap: () => _markPaid(m),
+          child: Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: on ? AppColors.greenTint : AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: on ? AppColors.green : AppColors.line, width: on ? 2 : 1),
+            ),
+            alignment: Alignment.center,
+            child: Text(label, style: AppText.body(14, weight: on ? FontWeight.w600 : FontWeight.w500)),
           ),
-          alignment: Alignment.center,
-          child: Text(label, style: AppText.body(14, weight: on ? FontWeight.w600 : FontWeight.w500)),
         ),
       ),
     );
-  }
-
-  String formatDateLabel(Ride r) {
-    final today = AppScope.of(context).clock.now();
-    final d = r.date;
-    if (d.year == today.year && d.month == today.month && d.day == today.day) return 'today';
-    final tomorrow = DateTime(today.year, today.month, today.day + 1);
-    if (d == tomorrow) return 'tomorrow';
-    return '${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]} ${d.day}';
   }
 }

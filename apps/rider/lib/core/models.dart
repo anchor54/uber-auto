@@ -475,15 +475,25 @@ class ApiException implements Exception {
 
 // ---------------------------------------------------------------- flow R2
 
-/// Where a day's ride is. Only the server moves it.
-enum RideState { scheduled, onTheWay, arrived, inRide, completed, noShow, skipped, cancelled }
+/// A ride's status as the backend stores it (backend/API.md, "The daily ride").
+/// There is no confirmed state: "I've arrived" and "Start ride" are
+/// timestamps on an `on_the_way` ride.
+enum RideStatus { assigned, needsDriver, onTheWay, completed, riderNoShow, failed, skipped, cancelled }
 
-extension RideStateInfo on RideState {
+/// What the rider sees, worked out from the status and the timestamps.
+enum RidePhase { confirmed, onTheWay, arrived, inRide, completed, noShow, findingDriver, noDriver, skipped, cancelled }
+
+extension RidePhaseInfo on RidePhase {
   /// The driver is on the way, waiting, or driving: the ride screens are live.
-  bool get isLive => this == RideState.onTheWay || this == RideState.arrived || this == RideState.inRide;
+  bool get isLive => this == RidePhase.onTheWay || this == RidePhase.arrived || this == RidePhase.inRide;
 
   /// Nothing more will happen to this ride.
-  bool get isOver => !isLive && this != RideState.scheduled;
+  bool get isOver =>
+      this == RidePhase.completed ||
+      this == RidePhase.noShow ||
+      this == RidePhase.noDriver ||
+      this == RidePhase.skipped ||
+      this == RidePhase.cancelled;
 }
 
 enum RideDirection { outbound, returnLeg }
@@ -494,116 +504,204 @@ enum DriverPaymentMark { upi, cash, notPaid }
 /// Worked out by the server from both marks.
 enum PaymentStatus { paid, paidByRider, unpaid, disputed, unmarked }
 
+/// R2.4's tags, with the backend's keys.
+const rideTags = <(String, String)>[
+  ('on_time', 'On time'),
+  ('smooth_driving', 'Smooth driving'),
+  ('clean_vehicle', 'Clean vehicle'),
+  ('good_route', 'Good route'),
+];
+
 class RideRating {
-  const RideRating({required this.stars, this.tags = const [], this.note, this.dontMatch = false});
+  const RideRating({required this.stars, this.tags = const [], this.note});
   final int stars;
+
+  /// Backend keys: `on_time`, `smooth_driving`, `clean_vehicle`, `good_route`.
   final List<String> tags;
   final String? note;
-
-  /// "Don't match me with this driver again."
-  final bool dontMatch;
 }
 
-/// One leg of a commute on one day.
+/// One leg of a commute on one day (the backend's ride object).
 class Ride {
   const Ride({
     required this.id,
+    this.seriesId,
     required this.date,
     required this.direction,
-    required this.state,
+    required this.status,
     required this.pickup,
     required this.drop,
     required this.pickupAt,
-    required this.windowStart,
-    required this.windowEnd,
-    required this.tripMinutes,
+    this.dropAt,
+    required this.travelMinutes,
+    this.distanceKm = 0,
     required this.fare,
     required this.rideType,
-    required this.driver,
-    this.pin,
-    this.pinLocked = false,
-    this.waitEndsAt,
-    this.riderLateUsed = false,
-    this.late = false,
-    this.riderPayment,
-    this.driverPayment,
+    this.usualPayment = PaymentMethod.upi,
+    this.driver,
+    this.stateLabel,
+    this.onTheWayAt,
+    this.arrivedAt,
+    this.pickedUpAt,
+    this.completedAt,
+    this.noShowAt,
+    this.failedAt,
+    this.lateNoticeAt,
+    this.onMyWayOpensAt,
+    this.setsOffBy,
+    this.noShowOpensAt,
+    this.failReason,
+    this.riderPaidMark,
+    this.driverPaidMark,
     this.paymentStatus = PaymentStatus.unmarked,
-    this.rating,
-    this.endedAt,
+    this.riderStars,
+    this.riderTags = const [],
+    this.riderNote,
     this.route,
   });
 
   final String id;
-  final DateTime date;
+  final String? seriesId;
 
-  /// The road route of this leg (encoded polyline), or null: draw a straight line.
-  final String? route;
+  /// The local date of the pickup.
+  final DateTime date;
   final RideDirection direction;
-  final RideState state;
+  final RideStatus status;
   final Place pickup;
   final Place drop;
   final DateTime pickupAt;
-  final DateTime windowStart;
-  final DateTime windowEnd;
-  final int tripMinutes;
+  final DateTime? dropAt;
+  final int travelMinutes;
+  final double distanceKm;
   final int fare;
   final RideType rideType;
-  final Driver driver;
+  final PaymentMethod usualPayment;
 
-  /// The 4-digit code the rider tells the driver. Shown once the driver departs.
-  final String? pin;
+  /// Null while the ride needs a driver.
+  final Driver? driver;
 
-  /// Three wrong PINs: the ride can't start without support.
-  final bool pinLocked;
-  final DateTime? waitEndsAt;
-  final bool riderLateUsed;
+  /// The server's R2.1 chip ("Driver confirmed", "Ravi is on the way", …).
+  final String? stateLabel;
+  final DateTime? onTheWayAt;
+  final DateTime? arrivedAt;
+  final DateTime? pickedUpAt;
+  final DateTime? completedAt;
+  final DateTime? noShowAt;
+  final DateTime? failedAt;
 
-  /// The system flagged the driver as running late.
-  final bool late;
-  final PaymentMethod? riderPayment;
-  final DriverPaymentMark? driverPayment;
+  /// When the rider said "I'm running late" (once per ride).
+  final DateTime? lateNoticeAt;
+
+  /// On my way opens 60 minutes before pickup; so does Track ride.
+  final DateTime? onMyWayOpensAt;
+
+  /// Pickup − 15 minutes: "{driver} usually sets off by …".
+  final DateTime? setsOffBy;
+  final DateTime? noShowOpensAt;
+
+  /// `no_driver` or `missed_by_outage`.
+  final String? failReason;
+  final PaymentMethod? riderPaidMark;
+  final DriverPaymentMark? driverPaidMark;
   final PaymentStatus paymentStatus;
-  final RideRating? rating;
-  final DateTime? endedAt;
+  final int? riderStars;
+  final List<String> riderTags;
+  final String? riderNote;
+
+  /// The road route of this leg (encoded polyline), or null: draw a straight line.
+  final String? route;
+
+  bool get runningLate => lateNoticeAt != null;
+  bool get rated => riderStars != null;
+
+  /// "Morning" before noon, else "Evening" (R2.2, R2.3).
+  String get partOfDay => pickupAt.hour < 12 ? 'Morning' : 'Evening';
+
+  RidePhase get phase => switch (status) {
+        RideStatus.assigned => RidePhase.confirmed,
+        RideStatus.onTheWay => pickedUpAt != null
+            ? RidePhase.inRide
+            : (arrivedAt != null ? RidePhase.arrived : RidePhase.onTheWay),
+        RideStatus.completed => RidePhase.completed,
+        RideStatus.riderNoShow => RidePhase.noShow,
+        RideStatus.needsDriver => RidePhase.findingDriver,
+        RideStatus.failed => RidePhase.noDriver,
+        RideStatus.skipped => RidePhase.skipped,
+        RideStatus.cancelled => RidePhase.cancelled,
+      };
+
+  /// Track ride shows from 60 minutes before pickup, and while the ride is live.
+  bool canTrack(DateTime now) {
+    if (phase.isLive) return true;
+    if (phase != RidePhase.confirmed) return false;
+    final opens = onMyWayOpensAt ?? pickupAt.subtract(const Duration(minutes: 60));
+    return !now.isBefore(opens);
+  }
+
+  /// Skip shows until 1 hour before pickup.
+  bool canSkip(DateTime now) {
+    if (phase != RidePhase.confirmed && phase != RidePhase.findingDriver) return false;
+    return now.isBefore(pickupAt.subtract(const Duration(hours: 1)));
+  }
 
   Ride copyWith({
-    RideState? state,
-    String? pin,
-    bool? pinLocked,
-    DateTime? waitEndsAt,
-    bool? riderLateUsed,
-    bool? late,
-    PaymentMethod? riderPayment,
-    DriverPaymentMark? driverPayment,
+    RideStatus? status,
+    Driver? driver,
+    bool clearDriver = false,
+    DateTime? pickupAt,
+    DateTime? onMyWayOpensAt,
+    DateTime? setsOffBy,
+    DateTime? onTheWayAt,
+    DateTime? arrivedAt,
+    DateTime? pickedUpAt,
+    DateTime? completedAt,
+    DateTime? noShowAt,
+    DateTime? failedAt,
+    DateTime? lateNoticeAt,
+    DateTime? noShowOpensAt,
+    String? failReason,
+    PaymentMethod? riderPaidMark,
+    DriverPaymentMark? driverPaidMark,
     PaymentStatus? paymentStatus,
-    RideRating? rating,
-    DateTime? endedAt,
-    bool clearPin = false,
+    int? riderStars,
+    List<String>? riderTags,
+    String? riderNote,
+    String? stateLabel,
   }) =>
       Ride(
         id: id,
+        seriesId: seriesId,
         date: date,
         direction: direction,
-        state: state ?? this.state,
+        status: status ?? this.status,
         pickup: pickup,
         drop: drop,
-        pickupAt: pickupAt,
-        windowStart: windowStart,
-        windowEnd: windowEnd,
-        tripMinutes: tripMinutes,
+        pickupAt: pickupAt ?? this.pickupAt,
+        dropAt: dropAt,
+        travelMinutes: travelMinutes,
+        distanceKm: distanceKm,
         fare: fare,
         rideType: rideType,
-        driver: driver,
-        pin: clearPin ? null : (pin ?? this.pin),
-        pinLocked: pinLocked ?? this.pinLocked,
-        waitEndsAt: waitEndsAt ?? this.waitEndsAt,
-        riderLateUsed: riderLateUsed ?? this.riderLateUsed,
-        late: late ?? this.late,
-        riderPayment: riderPayment ?? this.riderPayment,
-        driverPayment: driverPayment ?? this.driverPayment,
+        usualPayment: usualPayment,
+        driver: clearDriver ? null : (driver ?? this.driver),
+        stateLabel: stateLabel ?? this.stateLabel,
+        onTheWayAt: onTheWayAt ?? this.onTheWayAt,
+        arrivedAt: arrivedAt ?? this.arrivedAt,
+        pickedUpAt: pickedUpAt ?? this.pickedUpAt,
+        completedAt: completedAt ?? this.completedAt,
+        noShowAt: noShowAt ?? this.noShowAt,
+        failedAt: failedAt ?? this.failedAt,
+        lateNoticeAt: lateNoticeAt ?? this.lateNoticeAt,
+        onMyWayOpensAt: onMyWayOpensAt ?? this.onMyWayOpensAt,
+        setsOffBy: setsOffBy ?? this.setsOffBy,
+        noShowOpensAt: noShowOpensAt ?? this.noShowOpensAt,
+        failReason: failReason ?? this.failReason,
+        riderPaidMark: riderPaidMark ?? this.riderPaidMark,
+        driverPaidMark: driverPaidMark ?? this.driverPaidMark,
         paymentStatus: paymentStatus ?? this.paymentStatus,
-        rating: rating ?? this.rating,
-        endedAt: endedAt ?? this.endedAt,
+        riderStars: riderStars ?? this.riderStars,
+        riderTags: riderTags ?? this.riderTags,
+        riderNote: riderNote ?? this.riderNote,
         route: route,
       );
 }
@@ -614,35 +712,57 @@ class GeoPoint {
   final double lng;
 }
 
-/// What the rider app polls every 5 seconds while a ride is live.
+/// ride.live: what Track ride polls every 10 seconds.
 class LiveRide {
   const LiveRide({
-    required this.state,
-    required this.serverTime,
-    this.driverAt,
-    this.positionAt,
+    required this.ride,
+    this.position,
+    this.positionAgeSeconds,
+    this.stale = false,
     this.etaMinutes,
-    this.etaAt,
-    this.waitEndsAt,
-    this.late = false,
-    this.pinLocked = false,
-    this.approachRoute,
+    this.arrivalAt,
+    this.pin,
   });
 
-  final RideState state;
+  /// The ride as it is now (status, timestamps, driver).
+  final Ride ride;
 
-  /// While on the way: the driver's road route to the pickup (encoded), or null.
-  final String? approachRoute;
+  /// The driver's latest position: only while the ride is on the way and the
+  /// driver has sent one.
+  final GeoPoint? position;
+  final int? positionAgeSeconds;
 
-  /// The server's clock when it answered, so countdowns don't trust the phone's.
-  final DateTime serverTime;
+  /// The position is over a minute old: "Last seen {n} min ago".
+  final bool stale;
 
-  /// The driver's latest position, and when they sent it.
-  final GeoPoint? driverAt;
-  final DateTime? positionAt;
+  /// To the pickup, or to the drop-off once picked up. At least 1.
   final int? etaMinutes;
-  final DateTime? etaAt;
-  final DateTime? waitEndsAt;
-  final bool late;
-  final bool pinLocked;
+  final DateTime? arrivalAt;
+
+  /// Always null: no PIN step for now (HLD).
+  final String? pin;
+
+  String get rideId => ride.id;
+  RideStatus get status => ride.status;
+  String get stateLabel => ride.stateLabel ?? ride.chipLabel;
+  RidePhase get phase => ride.phase;
+  GeoPoint? get driverAt => position;
+}
+
+extension RideLabels on Ride {
+  String get driverFirstName => driver?.firstName ?? 'Your driver';
+
+  /// R2.1's state chip: "Driver confirmed", "Ravi is on the way", …
+  String get chipLabel => switch (phase) {
+        RidePhase.confirmed => 'Driver confirmed',
+        RidePhase.onTheWay => '$driverFirstName is on the way',
+        RidePhase.arrived => '$driverFirstName has arrived',
+        RidePhase.inRide => 'In the ride',
+        RidePhase.completed => 'Completed',
+        RidePhase.noShow => 'Missed',
+        RidePhase.findingDriver => 'Finding another driver',
+        RidePhase.noDriver => 'No driver found',
+        RidePhase.skipped => 'Skipped',
+        RidePhase.cancelled => 'Cancelled',
+      };
 }

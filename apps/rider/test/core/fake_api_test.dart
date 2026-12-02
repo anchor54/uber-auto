@@ -96,7 +96,7 @@ void main() {
       expect(active.status, SeriesStatus.active);
       expect(active.offer!.outcome, OfferOutcome.assigned);
       expect(active.slots.map((x) => x.driver?.name).toSet(), {'Ravi Kumar'});
-      expect(await api.upcomingRides(days: 14), isNotEmpty);
+      expect(await api.nextRides(), isNotEmpty);
     });
 
     test('"Woman driver" finds nobody: three rounds, then no_driver_found', () async {

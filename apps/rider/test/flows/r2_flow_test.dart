@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rider/core/dialer.dart';
-import 'package:rider/core/fake_api.dart';
-import 'package:rider/core/fares.dart';
-import 'package:rider/core/fake_ride_script.dart';
 import 'package:rider/core/models.dart';
 
+import '../helpers/app_harness.dart';
 import '../helpers/r2_robot.dart';
 
-/// Flow R2 end to end on the demo backend: Home → R2.1 → R2.2 → R2.3 → Home,
-/// and the no-show and late-driver branches.
+/// Flow R2 end to end on the demo backend (spec "How it works end to end",
+/// rider side, HLD: no PIN): Home card Driver confirmed → Track ride before
+/// On my way → on the way → arrived → in the ride → You're there → paid and
+/// rated → Home with the next ride. Plus the give-up and no-show branches.
 void main() {
   const sizes = {
     'small phone 360x640': Size(360, 640),
@@ -18,140 +17,111 @@ void main() {
   };
 
   for (final entry in sizes.entries) {
-    testWidgets('R2 normal leg on ${entry.key}', (tester) async {
+    testWidgets('R2 one ride from the evening before to paid and rated, on ${entry.key}', (tester) async {
       final r = await R2Robot.start(tester, size: entry.value);
-      expect(find.byKey(const Key('home.track')), findsNothing, reason: 'nothing to track before the driver departs');
+      final id = (await r.nextRide()).id;
 
-      await r.playRide();
-      expect(find.text('Ravi is on the way'), findsOneWidget);
-      await r.trackRide();
+      // The evening before: Driver confirmed, Skip open, Track ride not yet.
+      await r.minutesBeforePickup(12 * 60 + 40); // Wed 8:00 PM
+      expect(find.text('Driver confirmed'), findsWidgets);
+      expect(r.tappable('track_ride'), isFalse);
+      expect(r.tappable('skip'), isTrue);
 
-      // R2.1: ETA, car and plate, the PIN.
-      expect(find.text('Ravi arrives in 6 min'), findsOneWidget);
-      expect(find.text('White Dzire · KA 01 AB 1234'), findsOneWidget);
-      final pin = tester.widget<Text>(find.byKey(const Key('ride.pin'))).data!;
-      expect(pin, matches(RegExp(r'^\d{4}$')));
-      expect(find.byKey(const Key('ride.map')), findsOneWidget);
+      // 7:40: Track ride opens, Skip closes; Ravi hasn't set off yet.
+      await r.minutesBeforePickup(60);
+      expect(r.tappable('skip'), isFalse);
+      await r.openTrack();
+      expect(find.textContaining('usually sets off by'), findsOneWidget);
 
-      await r.advanceMinutes(3);
-      expect(find.text('Ravi arrives in 3 min'), findsOneWidget, reason: 'the ETA falls as the driver moves');
+      // 8:09: On my way.
+      r.clock.value = DateTime(2026, 10, 22, 8, 9);
+      await r.driver(r.api.driverOnMyWay);
+      expect(find.textContaining(RegExp('^$driverName is \\d+ min away\$')), findsOneWidget);
+      expect(find.textContaining('PIN'), findsNothing);
 
-      // Arrived: the wait countdown.
-      await r.advanceMinutes(3);
-      expect(find.byKey(const Key('ride.arrivedBanner')), findsOneWidget);
-      expect(find.textContaining('(5:00 left)'), findsOneWidget);
+      // 8:29: I've arrived.
+      r.clock.value = DateTime(2026, 10, 22, 8, 29);
+      await r.driver(r.api.arrive);
+      expect(find.text('$driverName has arrived'), findsOneWidget);
 
-      // R2.2 in the ride.
-      await r.advanceMinutes(1);
-      expect(find.byKey(const Key('ride.inRide')), findsOneWidget);
-      expect(find.byKey(const Key('ride.sos')), findsOneWidget);
-      expect(find.byKey(const Key('ride.pin')), findsNothing);
+      // 8:31: Start ride (no PIN): In the ride.
+      r.clock.value = DateTime(2026, 10, 22, 8, 31);
+      await r.driver(r.api.start);
+      expect(find.byType(InRideScreen), findsOneWidget);
+      expect(find.text('Morning ride · in progress'), findsOneWidget);
 
-      // R2.3 arrived, pay and rate.
-      await r.advanceMinutes(40);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('ride.arrived')), findsOneWidget);
-      // The demo fare: the backend's rules for a sedan, Home → Embassy Tech Village.
-      final fare = suggestedFare(RideType.cabSedan, roadKm(demoPlaces.first, demoPlaces[1]));
-      expect(find.text('₹$fare'), findsOneWidget);
-      expect(find.text('UPI: ravi.kumar@okbank'), findsOneWidget);
-      await r.tap('pay.upi');
-      expect(find.text('Ravi marked this received.'), findsOneWidget);
-      await r.tap('rate.star5');
-      await r.tap('rate.tag.On time');
-      await r.tap('rate.done');
+      // 9:22: End ride: You're there.
+      r.clock.value = DateTime(2026, 10, 22, 9, 22);
+      await r.driver(r.api.end);
+      expect(find.byType(ArrivedScreen), findsOneWidget);
+      expect(find.text("You're there"), findsOneWidget);
+      expect(find.text('Dropped at 9:22 AM'), findsOneWidget);
 
-      expect(find.byKey(const Key('home.commute')), findsOneWidget);
-      final done = (await r.api.upcomingRides()).firstWhere((x) => x.state == RideState.completed);
-      expect(done.riderPayment, PaymentMethod.upi);
-      expect(done.rating!.stars, 5);
-      expect(done.rating!.tags, ['On time']);
+      await r.tap('paid_by_upi');
+      await r.tap('star_5');
+      await r.tapText('On time');
+      await r.tap('done');
+      expect(find.byType(NextRideCard), findsOneWidget);
+
+      final done = await r.rideById(id);
+      expect(done.status, RideStatus.completed);
+      expect(done.riderPaidMark, PaymentMethod.upi);
+      expect(done.riderStars, 5);
+      expect(done.riderTags, ['on_time']);
       expect(tester.takeException(), isNull);
+      await leave(tester);
     });
   }
 
-  testWidgets('a no-show: the wait runs out, the rider is told, Home says so', (tester) async {
+  testWidgets('the return ride: "You\'re home"', (tester) async {
     final r = await R2Robot.start(tester);
-    await r.playRide(outcome: FakeRideOutcome.noShow);
-    await r.trackRide();
-    await r.advanceMinutes(6);
-    expect(find.byKey(const Key('ride.arrivedBanner')), findsOneWidget);
-    await r.advanceMinutes(5);
-    await tester.pumpAndSettle();
-    expect(find.text('Marked as a no-show'), findsOneWidget);
-    await r.tap('ride.done');
-    expect(find.byKey(const Key('home.noShow')), findsOneWidget);
-    expect(find.textContaining('Your return ride is still booked.'), findsOneWidget);
+    // Play the morning ride out on the backend, then the return.
+    r.clock.value = DateTime(2026, 10, 22, 8, 20);
+    r.api
+      ..driverOnMyWay()
+      ..arrive()
+      ..start();
+    r.clock.value = DateTime(2026, 10, 22, 9, 30);
+    r.api.end();
+    r.clock.value = DateTime(2026, 10, 22, 18, 10);
+    await r.reopenHome();
+    final ret = await r.nextRide();
+    expect(ret.direction, RideDirection.returnLeg);
+    r.api.driverOnMyWay(rideId: ret.id);
+    await r.reopenHome();
+    await r.openTrack();
+    await r.driver(() => r.api.arrive(rideId: ret.id));
+    await r.driver(() => r.api.start(rideId: ret.id));
+    expect(find.text('Evening ride · in progress'), findsOneWidget);
+    r.clock.value = DateTime(2026, 10, 22, 19, 5);
+    await r.driver(() => r.api.end(rideId: ret.id));
+    expect(find.text("You're home"), findsOneWidget);
+    await leave(tester);
   });
 
-  testWidgets('a late driver: R2.1 shows the banner with Call', (tester) async {
+  testWidgets('Ravi gives the ride up: the card says "Finding another driver"', (tester) async {
     final r = await R2Robot.start(tester);
-    await r.playRide(lateMinutes: 12);
-    await r.trackRide();
-    expect(find.byKey(const Key('ride.late')), findsOneWidget);
-    expect(find.text('Ravi is running late. Call to check where they are.'), findsOneWidget);
-
-    final calls = <Uri>[];
-    openUri = (uri) async {
-      calls.add(uri);
-      return true;
-    };
-    addTearDown(() => openUri = (uri) async => false);
-    await r.tap('ride.call');
-    expect(calls.single.toString(), 'tel:$demoDriverPhone');
+    r.api.driverGivesUp();
+    await r.reopenHome();
+    expect(find.text('Finding another driver'), findsOneWidget);
+    expect(find.text('Driver confirmed'), findsNothing);
+    await leave(tester);
   });
 
-  testWidgets('"I\'m 5 min late" once: the driver waits 10 minutes', (tester) async {
+  testWidgets('a no-show: Home shows the R2.5 notice; the return ride stays booked', (tester) async {
     final r = await R2Robot.start(tester);
-    await r.playRide();
-    await r.trackRide();
-    await r.tap('ride.runningLate');
-    expect(find.text("We told Ravi. They'll wait 10 minutes instead of 5."), findsOneWidget);
-    expect(find.byKey(const Key('ride.runningLate')), findsNothing);
-    await r.advanceMinutes(6);
-    expect(find.textContaining('(10:00 left)'), findsOneWidget);
-  });
-
-  testWidgets('SOS asks first, then dials 112', (tester) async {
-    final r = await R2Robot.start(tester);
-    await r.playRide();
-    await r.trackRide();
-    await r.advanceMinutes(7);
-    await tester.pumpAndSettle();
-    final calls = <Uri>[];
-    openUri = (uri) async {
-      calls.add(uri);
-      return true;
-    };
-    addTearDown(() => openUri = (uri) async => false);
-    await r.tap('ride.sos');
-    expect(find.text('Call 112?'), findsOneWidget);
-    await r.tap('ride.sos.confirm');
-    expect(calls.single.toString(), 'tel:112');
-  });
-
-  testWidgets('a finished ride left unmarked opens pay-and-rate on Home, once; Done without either is fine', (tester) async {
-    final r = await R2Robot.start(tester);
-    await r.playRide();
-    // The rider never opens the ride; it finishes while they're on Home.
-    await r.advanceMinutes(60);
-    await r.refreshHome();
-    expect(find.byKey(const Key('ride.arrived')), findsOneWidget);
-    await r.tap('rate.done');
-    expect(find.byKey(const Key('home.commute')), findsOneWidget);
-    await r.refreshHome();
-    expect(find.byKey(const Key('ride.arrived')), findsNothing, reason: "doesn't reopen in the same session");
-  });
-
-  testWidgets('Home: the next pickup comes from the ride records', (tester) async {
-    final r = await R2Robot.start(tester);
-    expect(find.text('Tomorrow · 22 Oct'), findsOneWidget);
-    await r.playRide(inMinutes: 20);
-    // Today's played ride is now the next one; no Track ride until departure.
-    expect(find.textContaining('Today ·'), findsOneWidget);
-    expect(find.byKey(const Key('home.track')), findsNothing);
-    await r.advanceMinutes(20);
-    await r.refreshHome();
-    expect(find.byKey(const Key('home.track')), findsOneWidget);
+    await r.trackWithDriverOnTheWay();
+    await r.driver(r.api.arrive);
+    r.clock.value = firstPickup.add(const Duration(minutes: 12));
+    r.api.driverNoShow();
+    await r.tap('back');
+    await r.reopenHome();
+    expect(find.textContaining('This ride is marked as missed.'), findsOneWidget);
+    await r.tap('got_it');
+    expect(find.textContaining('This ride is marked as missed.'), findsNothing);
+    final next = await r.nextRide();
+    expect(next.direction, RideDirection.returnLeg);
+    expect(next.status, RideStatus.assigned);
+    await leave(tester);
   });
 }

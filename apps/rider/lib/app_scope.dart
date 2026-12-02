@@ -13,6 +13,7 @@ class AppScope extends InheritedWidget {
     required this.demoMode,
     this.push = const NoPush(),
     this.mapStyleUrl,
+    this.livePollEvery = const Duration(seconds: 10),
     required super.child,
   });
 
@@ -24,6 +25,10 @@ class AppScope extends InheritedWidget {
   /// The backend's map style (real mode). Null: draw the simple map.
   final String? mapStyleUrl;
 
+  /// How often Track ride asks for ride.live (10 s). Null: no timer (tests
+  /// that want none); the screen still asks when it opens and on a push.
+  final Duration? livePollEvery;
+
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(scope != null, 'AppScope missing above $context');
@@ -32,5 +37,5 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      api != oldWidget.api || clock != oldWidget.clock || demoMode != oldWidget.demoMode || push != oldWidget.push || mapStyleUrl != oldWidget.mapStyleUrl;
+      api != oldWidget.api || clock != oldWidget.clock || demoMode != oldWidget.demoMode || push != oldWidget.push || mapStyleUrl != oldWidget.mapStyleUrl || livePollEvery != oldWidget.livePollEvery;
 }

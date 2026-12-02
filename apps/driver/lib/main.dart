@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'core/fake_api.dart';
 import 'core/http_api.dart';
+import 'core/location.dart';
 import 'core/session_store.dart';
 
 /// The backend to use, chosen when the app is built:
@@ -23,21 +24,29 @@ void main() {
     // Sign in with 9000000201 to be Ravi, already live. Any other number
     // signs up as a new driver (D1): the pretend admin approves 5 seconds
     // after "Submit for review" and confirms 5 seconds after "I've paid".
+    //
+    // Today's run (D3) has Ankit's ride 40 minutes from now, so On my way
+    // works at once; the position moves towards the pickup as it is sent.
     runApp(DriverApp(
       api: FakeDriverApi(
         latency: const Duration(milliseconds: 400),
         seriesWindow: const Duration(seconds: 90),
         rideWindow: const Duration(seconds: 60),
         autoReviewAfter: const Duration(seconds: 5),
+        demoFirstRideIn: const Duration(minutes: 40),
       ),
       refreshEvery: const Duration(seconds: 3),
+      locationSource: SimulatedLocationSource(),
+      locationEvery: const Duration(seconds: 10),
     ));
   } else {
     // No push channel yet: waiting screens read the driver every 15 seconds.
+    // No GPS plugin yet: real builds send no position (NoLocationSource).
     runApp(DriverApp(
       api: HttpDriverApi(baseUrl: apiBaseUrl, store: SecureSessionStore()),
       demoMode: false,
       refreshEvery: const Duration(seconds: 15),
+      locationEvery: const Duration(seconds: 10),
     ));
   }
 }

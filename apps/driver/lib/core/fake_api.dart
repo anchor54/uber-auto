@@ -21,6 +21,21 @@ import 'schedule.dart';
 /// * Marking or withdrawing after the window: 409 `offer_closed`.
 /// * Test hooks: [goesToAnotherDriver], [riderWithdraws], [closeWindows].
 ///
+/// D3 (the daily ride):
+/// * With `seedRun`, Ravi already drives Ankit Rao on weekdays at 09:50
+///   (HSR Layout → Embassy Tech Village): rides from today for 14 days;
+///   today's, if its pickup has passed, is already completed. Winning an
+///   offer adds its rides to the run too. [addRunRide] adds any ride.
+/// * The ride actions follow the backend's rules and error codes (On my way
+///   from 60 minutes before pickup, no-show 10 minutes after the later of
+///   arrival and pickup, End ride only after Start ride, payment marks until
+///   midnight, Can't do this ride while assigned and before pickup). There
+///   is no PIN step. Every 409 carries the ride in its state.
+/// * Hooks play the rider and the sweeper: [riderRunningLate],
+///   [riderPaid], [rideReassigned]. A ride still `assigned` at pickup − 15
+///   minutes is handed over by the fake's own On my way check. [locations]
+///   records every position sent; [gaveUp] every Can't do this ride.
+///
 /// D1 (sign-up and verification):
 /// * [demoPhone] is Ravi, already live. Any other 10-digit number is a new
 ///   driver: the code signs in with `driverExists` false, and
@@ -45,10 +60,17 @@ class FakeDriverApi implements DriverApi {
     this.seriesWindow = const Duration(minutes: 15),
     this.rideWindow = const Duration(minutes: 5),
     this.autoReviewAfter,
+    bool seedRun = false,
+    this.demoFirstRideIn,
   }) : _now = now ?? DateTime.now {
     _seedRavi();
     if (seed) _seed();
+    if (seedRun || demoFirstRideIn != null) _seedRun(withPriya: seedRun);
   }
+
+  /// Demo mode: today's first ride (Ankit's) is this long from now, so On my
+  /// way can be tapped at once. Null: no such ride.
+  final Duration? demoFirstRideIn;
 
   static const demoOtp = '123456';
   static const demoPhone = '9000000201';
@@ -230,6 +252,7 @@ class FakeDriverApi implements DriverApi {
       day = addDays(day, 1);
     }
     o.wonAt = now;
+    _runFromOffer(o);
   }
 
   static String dateKeyOf(DateTime d) =>
@@ -381,7 +404,7 @@ class FakeDriverApi implements DriverApi {
     final to = addDays(from, 6);
     final rides = [
       for (final r in _rides)
-        if (!r.date.isBefore(from) && !r.date.isAfter(to))
+        if (!r.date.isBefore(from) && !r.date.isAfter(to) && !_handedOver.contains(r.id))
           WeekRide(
             id: r.id,
             seriesId: r.seriesId,
@@ -896,6 +919,375 @@ class FakeDriverApi implements DriverApi {
       rejectReason: reason,
     );
     _push('driver_payment_rejected');
+  }
+
+  // ---------------------------------------------------------------------------
+  // D3: the daily ride.
+  // ---------------------------------------------------------------------------
+
+  /// Every ride Ravi holds or held, by id.
+  final Map<String, DriverRide> _run = {};
+
+  /// Rides that went to another driver (gave up, or the On my way check).
+  final Set<String> _handedOver = {};
+
+  /// Every position sent, with its ride id (tests).
+  final List<(String, LocationFix)> locations = [];
+
+  /// Reasons given in Can't do this ride, by ride id (tests).
+  final Map<String, String?> gaveUp = {};
+
+  static const _ankit = RideRider(id: 'r_ankit', name: 'Ankit Rao', phone: '9000000102');
+  static const _hsr = OfferPlace(label: 'HSR Layout', lat: 12.9121, lng: 77.6446);
+  static const _etv = OfferPlace(label: 'Embassy Tech Village', lat: 12.9406, lng: 77.6964);
+
+  static const _priya = RideRider(id: 'r_priya', name: 'Priya Sharma', phone: riderPhone);
+
+  void _seedRun({required bool withPriya}) {
+    final now = _now();
+    final today = dateOnly(now);
+    final demo = demoFirstRideIn;
+    for (var i = 0; i <= 14; i++) {
+      final day = addDays(today, i);
+      if (day.weekday > 5) continue;
+      final priyaAt = DateTime(day.year, day.month, day.day, 8, 30);
+      if (withPriya && const {1, 3, 5}.contains(day.weekday) && priyaAt.isAfter(now)) {
+        addRunRide(
+          pickupAt: priyaAt,
+          rider: _priya,
+          seriesId: 'sr_priya',
+          id: 'ride_priya_${dateKeyOf(day)}',
+          addToWeek: true,
+        );
+      }
+      if (demo != null && i == 0) continue;
+      final pickupAt = DateTime(day.year, day.month, day.day, 9, 50);
+      final r = addRunRide(
+        pickupAt: pickupAt,
+        rider: _ankit,
+        pickup: _hsr,
+        drop: _etv,
+        travelMinutes: 38,
+        distanceKm: 11.4,
+        fare: 156,
+        seriesId: 'sr_ankit',
+        id: 'ride_ankit_${dateKeyOf(day)}',
+        addToWeek: true,
+      );
+      if (pickupAt.isBefore(now)) {
+        // Already driven this morning.
+        final picked = pickupAt.add(const Duration(minutes: 2));
+        _run[r.id] = r.copyWith(
+          status: RideStatus.completed,
+          onTheWayAt: pickupAt.subtract(const Duration(minutes: 20)),
+          arrivedAt: pickupAt.subtract(const Duration(minutes: 1)),
+          pickedUpAt: picked,
+          completedAt: picked.add(const Duration(minutes: 38)),
+          driverPaidMark: PaymentMark.upi,
+        );
+      }
+    }
+    if (demo != null) {
+      final at = now.add(demo);
+      // On the next 5 minutes, like a real slot.
+      final m = ((at.minute + 4) ~/ 5) * 5;
+      final pickupAt = DateTime(at.year, at.month, at.day, at.hour, m);
+      addRunRide(
+        pickupAt: pickupAt,
+        rider: _ankit,
+        pickup: _hsr,
+        drop: _etv,
+        travelMinutes: 38,
+        distanceKm: 11.4,
+        fare: 156,
+        seriesId: 'sr_ankit',
+        id: 'ride_ankit_demo',
+        addToWeek: true,
+      );
+    }
+  }
+
+  /// A won offer's rides join the run (as on the backend: they're one table).
+  void _runFromOffer(_FakeOffer o) {
+    final rider = RideRider(
+      id: 'r_${o.rider.firstName.toLowerCase()}',
+      name: o.riderFullName,
+      phone: o.rider.firstName == 'Priya' ? riderPhone : null,
+    );
+    for (final w in _rides.where((w) => w.seriesId == o.seriesId && !_run.containsKey(w.id))) {
+      final out = w.direction == RideDirection.outbound;
+      addRunRide(
+        id: w.id,
+        pickupAt: DateTime(w.date.year, w.date.month, w.date.day, w.pickupTime ~/ 60, w.pickupTime % 60),
+        rider: rider,
+        pickup: out ? o.pickup : o.drop,
+        drop: out ? o.drop : o.pickup,
+        travelMinutes: o.travelMinutes,
+        distanceKm: o.distanceKm,
+        fare: o.fare,
+        usualPayment: o.payment,
+        direction: w.direction,
+        seriesId: o.seriesId,
+      );
+    }
+  }
+
+  /// Adds a ride Ravi holds, `assigned` (tests and the demo). With
+  /// [addToWeek] it shows in Your week too.
+  DriverRide addRunRide({
+    required DateTime pickupAt,
+    RideRider rider = const RideRider(id: 'r_priya', name: 'Priya Sharma', phone: riderPhone),
+    OfferPlace pickup = const OfferPlace(label: 'Koramangala', lat: 12.9352, lng: 77.6245),
+    OfferPlace drop = const OfferPlace(label: 'Whitefield', lat: 12.9698, lng: 77.7178),
+    int travelMinutes = 51,
+    double distanceKm = 15.1,
+    int fare = 197,
+    PaymentMethod usualPayment = PaymentMethod.upi,
+    RideDirection direction = RideDirection.outbound,
+    String? seriesId,
+    String? id,
+    bool addToWeek = false,
+  }) {
+    final rideId = id ?? 'ride_${++_ids}';
+    final day = dateOnly(pickupAt);
+    final r = DriverRide(
+      id: rideId,
+      seriesId: seriesId,
+      date: day,
+      direction: direction,
+      status: RideStatus.assigned,
+      pickupAt: pickupAt,
+      dropAt: pickupAt.add(Duration(minutes: travelMinutes)),
+      fare: fare,
+      usualPayment: usualPayment,
+      vehicleType: _drivers[demoPhone]?.vehicle?.rideType ?? demoVehicleType,
+      travelMinutes: travelMinutes,
+      distanceKm: distanceKm,
+      pickup: pickup,
+      drop: drop,
+      rider: rider,
+      onMyWayOpensAt: pickupAt.subtract(const Duration(minutes: 60)),
+    );
+    _run[rideId] = r;
+    if (addToWeek) {
+      final p = pickupAt.hour * 60 + pickupAt.minute;
+      _rides.add(WeekRide(
+        id: rideId,
+        seriesId: seriesId,
+        date: day,
+        weekday: day.weekday,
+        direction: direction,
+        pickupTime: p,
+        dropTime: p + travelMinutes,
+        riderName: rider.name,
+        fare: fare,
+        isNew: false,
+        pickupLabel: pickup.label,
+        dropLabel: drop.label,
+      ));
+    }
+    return _rideView(r);
+  }
+
+  /// The sweeper's On my way check: a ride still `assigned` at pickup − 15
+  /// minutes goes to another driver (it leaves the run; On my way is then
+  /// 409 ride_reassigned).
+  void _onMyWayCheck() {
+    final now = _now();
+    for (final r in _run.values.toList()) {
+      if (r.status != RideStatus.assigned || _handedOver.contains(r.id)) continue;
+      if (now.isBefore(r.pickupAt.subtract(const Duration(minutes: 15)))) continue;
+      _handedOver.add(r.id);
+      _run[r.id] = r.copyWith(status: RideStatus.needsDriver);
+    }
+  }
+
+  /// The ride as the backend would send it: worked-out fields filled in.
+  DriverRide _rideView(DriverRide r) {
+    if (r.status == RideStatus.onTheWay && r.pickedUpAt == null) {
+      final arrived = r.arrivedAt;
+      final from = arrived != null && arrived.isAfter(r.pickupAt) ? arrived : r.pickupAt;
+      return r.copyWith(noShowOpensAt: from.add(const Duration(minutes: 10)));
+    }
+    return r.copyWith(clearNoShowOpensAt: true);
+  }
+
+  DriverRide _rideOf(String id) {
+    _onMyWayCheck();
+    final r = _run[id];
+    if (r == null) throw const ApiException('not_found', 'No such ride.');
+    return r;
+  }
+
+  ApiException _rideError(String code, String message, DriverRide r) => ApiException(code, message, state: _rideView(r));
+
+  DriverRide _save(DriverRide r) {
+    _run[r.id] = r;
+    return _rideView(r);
+  }
+
+  @override
+  Future<DriverRun> run({DateTime? from, int days = 1}) async {
+    await _wait();
+    _catchUp();
+    if (days < 1 || days > 14) throw const ApiException('bad_request', 'days must be 1 to 14.');
+    _onMyWayCheck();
+    final start = dateOnly(from ?? _now());
+    final end = addDays(start, days - 1);
+    final rides = [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) && r.status != RideStatus.cancelled && !r.date.isBefore(start) && !r.date.isAfter(end)) _rideView(r),
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    return DriverRun(
+      from: start,
+      to: end,
+      days: days,
+      planPaidTill: _drivers[_phone ?? demoPhone]?.subscriptionUntil,
+      rideCount: rides.length,
+      regularRiders: {for (final r in rides) r.rider.id}.length,
+      rides: rides,
+    );
+  }
+
+  @override
+  Future<DriverRide> ride(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (_handedOver.contains(id)) throw const ApiException('forbidden', 'This ride has gone to another driver.');
+    return _rideView(r);
+  }
+
+  @override
+  Future<DriverRide> onMyWay(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (_handedOver.contains(id)) throw _rideError('ride_reassigned', 'This ride has gone to another driver.', r);
+    if (r.status != RideStatus.assigned) throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    if (_now().isBefore(r.opensAt)) {
+      throw _rideError('too_early', 'On my way opens at ${formatClock(r.opensAt)}.', r);
+    }
+    return _save(r.copyWith(status: RideStatus.onTheWay, onTheWayAt: _now()));
+  }
+
+  @override
+  Future<void> sendLocation(String id, double lat, double lng, double accuracy) async {
+    final fix = LocationFix(lat: lat, lng: lng, accuracy: accuracy);
+    await _wait();
+    final r = _rideOf(id);
+    if (_handedOver.contains(id) || r.status != RideStatus.onTheWay) {
+      throw _rideError('not_on_the_way', "This ride isn't on the way.", r);
+    }
+    locations.add((id, fix));
+  }
+
+  @override
+  Future<DriverRide> arrived(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.onTheWay || r.arrivedAt != null || r.pickedUpAt != null) {
+      throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    }
+    return _save(r.copyWith(arrivedAt: _now()));
+  }
+
+  @override
+  Future<DriverRide> start(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.onTheWay || r.pickedUpAt != null) {
+      throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    }
+    return _save(r.copyWith(pickedUpAt: _now(), arrivedAt: r.arrivedAt ?? _now()));
+  }
+
+  @override
+  Future<DriverRide> end(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.onTheWay) throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    if (r.pickedUpAt == null) throw _rideError('not_started', 'Start the ride first.', r);
+    return _save(r.copyWith(status: RideStatus.completed, completedAt: _now()));
+  }
+
+  @override
+  Future<DriverRide> noShow(String id) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.onTheWay || r.pickedUpAt != null) {
+      throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    }
+    final opens = _rideView(r).waitEndsAt;
+    if (_now().isBefore(opens)) {
+      throw _rideError('too_soon', 'You can mark a no-show from ${formatClock(opens)}.', r);
+    }
+    return _save(r.copyWith(status: RideStatus.riderNoShow, noShowAt: _now()));
+  }
+
+  @override
+  Future<DriverRide> markPayment(String id, PaymentMark mark) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.completed) throw _rideError('not_completed', 'End the ride first.', r);
+    final midnight = addDays(r.date, 1);
+    if (!_now().isBefore(midnight)) {
+      throw _rideError('too_late', "Payment marks can't be changed after midnight.", r);
+    }
+    return _save(r.copyWith(driverPaidMark: mark));
+  }
+
+  @override
+  Future<DriverRide> flag(String id, List<String> tags) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (r.status != RideStatus.completed) throw _rideError('not_completed', 'End the ride first.', r);
+    return _save(r.copyWith(driverFlags: List.unmodifiable(tags)));
+  }
+
+  @override
+  Future<DriverRide> cantMakeIt(String id, {String? reason}) async {
+    await _wait();
+    final r = _rideOf(id);
+    if (_handedOver.contains(id) || r.status != RideStatus.assigned) {
+      throw _rideError('wrong_status', 'This ride has already moved on.', r);
+    }
+    if (!_now().isBefore(r.pickupAt)) throw _rideError('too_late', 'The pickup time has passed.', r);
+    gaveUp[id] = reason;
+    _handedOver.add(id);
+    return _save(r.copyWith(status: RideStatus.needsDriver, giveUpReason: reason));
+  }
+
+  // ---- hooks that play the rider and the sweeper (tests and demos) ----
+
+  /// The ride hooks act on by default: the earliest still to finish.
+  String? get nextRunRideId {
+    final open = [for (final r in _run.values) if (!_handedOver.contains(r.id) && (r.status == RideStatus.assigned || r.status == RideStatus.onTheWay)) r]
+      ..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    return open.firstOrNull?.id;
+  }
+
+  /// Every ride Ravi holds or held, in pickup order (tests).
+  List<DriverRide> get runRides => [for (final r in _run.values) _rideView(r)]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+
+  /// The rider taps "I'm running late": the ride is marked and the push
+  /// `ride_rider_late` arrives on [pushes].
+  DriverRide riderRunningLate(String rideId) {
+    final r = _save(_rideOf(rideId).copyWith(lateNoticeAt: _now()));
+    _push('ride_rider_late');
+    return r;
+  }
+
+  /// The rider marks how they paid.
+  DriverRide riderPaid(PaymentMethod mark, [String? rideId]) {
+    final r = _rideOf(rideId ?? runRides.lastWhere((x) => x.status == RideStatus.completed).id);
+    return _save(r.copyWith(riderPaidMark: mark));
+  }
+
+  /// The 15-minute check (or anything else) got there first: the ride is
+  /// `needs_driver` and no longer Ravi's; On my way is 409 ride_reassigned.
+  void rideReassigned(String rideId) {
+    final r = _rideOf(rideId);
+    _handedOver.add(rideId);
+    _run[rideId] = r.copyWith(status: RideStatus.needsDriver);
   }
 
   @override

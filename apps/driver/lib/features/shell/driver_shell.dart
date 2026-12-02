@@ -4,13 +4,14 @@ import '../../core/models.dart';
 import '../../ui/tab_bar.dart';
 import '../../ui/tokens.dart';
 import '../requests/requests_screen.dart';
+import '../today/today_screen.dart';
 import '../week/week_screen.dart';
 
 /// The signed-in app: the bottom bar (Today, Requests, Earnings, Account)
 /// and the tab's screen. Each tab is read again whenever it opens.
 ///
-/// Until the daily run (D3) exists, Today shows "Your week" (D2.3).
-/// Earnings and Account come with their own flows.
+/// Today is the daily run (D3.1); Your week (D2.3) opens from it and from
+/// the win banner on Requests. Earnings and Account come with their own flows.
 class DriverShell extends StatefulWidget {
   const DriverShell({super.key, this.profile, this.initialTab = DriverTab.requests, this.showLiveBanner = false});
 
@@ -30,28 +31,23 @@ class _DriverShellState extends State<DriverShell> {
   /// Bumped on every tab tap, so the tab's screen is built afresh and reloads.
   int _opened = 0;
 
-  /// The week Today shows; null: this week.
-  DateTime? _weekStart;
-
   void _select(DriverTab tab) => setState(() {
         _tab = tab;
-        _weekStart = null;
         _opened++;
       });
 
   /// The win banner on Requests: Your week, at the week the new rides start.
-  void _openWeek(DateTime? start) => setState(() {
-        _tab = DriverTab.today;
-        _weekStart = start;
-        _opened++;
-      });
+  void _openWeek(DateTime? start) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => WeekScreen(start: start),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
     final Widget body = switch (_tab) {
-      DriverTab.today => WeekScreen(
+      DriverTab.today => TodayScreen(
           key: ValueKey('today.$_opened'),
-          start: _weekStart,
           onOpenRequests: () => _select(DriverTab.requests),
         ),
       DriverTab.requests => RequestsScreen(

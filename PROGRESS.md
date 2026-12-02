@@ -29,6 +29,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | D1 app implementer | 330,991 |
 | R2+D3 backend test writer | 166,555 |
 | R2+D3 backend implementer | 279,492 |
+| R2+D3 app test writer | 253,600 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
@@ -40,3 +41,4 @@ Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 
 - Seed: Koramangala is (12.9352, 77.6245) and Whitefield is (12.9698, 77.7178).
 
 Cutoff 2: 5-hour limit hit ~06:30 IST 24 Nov during D1 backend; resumed 10:08 IST.
+Cutoff 3: weekly limit hit ~13:00 IST 24 Nov during R2+D3 apps; scheduled resume did not fire while idle; resumed manually 02:25 IST 3 Dec.

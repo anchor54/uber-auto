@@ -178,18 +178,29 @@ RiderProfile riderFromJson(Map<String, Object?> j) {
 
 // ---------------------------------------------------------------- flow R2
 
-RideState rideStateFrom(String s) => switch (s) {
-      'scheduled' => RideState.scheduled,
-      'on_the_way' => RideState.onTheWay,
-      'arrived' => RideState.arrived,
-      'in_ride' => RideState.inRide,
-      'completed' => RideState.completed,
-      'no_show' => RideState.noShow,
-      'skipped' => RideState.skipped,
-      _ => RideState.cancelled,
+RideStatus rideStatusFrom(Object? s) => switch (s) {
+      'assigned' => RideStatus.assigned,
+      'needs_driver' => RideStatus.needsDriver,
+      'on_the_way' => RideStatus.onTheWay,
+      'completed' => RideStatus.completed,
+      'rider_no_show' => RideStatus.riderNoShow,
+      'failed' => RideStatus.failed,
+      'skipped' => RideStatus.skipped,
+      _ => RideStatus.cancelled,
     };
 
-PaymentStatus paymentStatusFrom(String s) => switch (s) {
+String rideStatusKey(RideStatus s) => switch (s) {
+      RideStatus.assigned => 'assigned',
+      RideStatus.needsDriver => 'needs_driver',
+      RideStatus.onTheWay => 'on_the_way',
+      RideStatus.completed => 'completed',
+      RideStatus.riderNoShow => 'rider_no_show',
+      RideStatus.failed => 'failed',
+      RideStatus.skipped => 'skipped',
+      RideStatus.cancelled => 'cancelled',
+    };
+
+PaymentStatus paymentStatusFrom(Object? s) => switch (s) {
       'paid' => PaymentStatus.paid,
       'paid_by_rider' => PaymentStatus.paidByRider,
       'unpaid' => PaymentStatus.unpaid,
@@ -197,7 +208,7 @@ PaymentStatus paymentStatusFrom(String s) => switch (s) {
       _ => PaymentStatus.unmarked,
     };
 
-DriverPaymentMark? _driverMarkFrom(Object? s) => switch (s) {
+DriverPaymentMark? driverMarkFrom(Object? s) => switch (s) {
       'upi' => DriverPaymentMark.upi,
       'cash' => DriverPaymentMark.cash,
       'not_paid' => DriverPaymentMark.notPaid,
@@ -208,58 +219,60 @@ Map<String, Object?> ratingToJson(RideRating r) => {
       'stars': r.stars,
       'tags': r.tags,
       if (r.note != null && r.note!.trim().isNotEmpty) 'note': r.note!.trim(),
-      'dontMatch': r.dontMatch,
     };
 
-RideRating? _ratingFrom(Object? j) {
-  if (j is! Map<String, Object?>) return null;
-  return RideRating(
-    stars: (j['stars'] as num).toInt(),
-    tags: [for (final t in j['tags'] as List? ?? const []) t as String],
-    note: j['note'] as String?,
-    dontMatch: (j['dontMatch'] as bool?) ?? false,
+List<String> _strings(Object? list) => [for (final t in (list as List? ?? const [])) t as String];
+
+Ride rideFromJson(Map<String, Object?> j) {
+  final driver = j['driver'];
+  return Ride(
+    id: j['id'] as String,
+    seriesId: j['series_id'] as String?,
+    date: dateFrom(j['local_date'] as String),
+    direction: directionFrom(j['direction']),
+    status: rideStatusFrom(j['status']),
+    stateLabel: j['state_label'] as String?,
+    pickup: placeFromJson(j['pickup'] as Map<String, Object?>),
+    drop: placeFromJson(j['drop'] as Map<String, Object?>),
+    pickupAt: _time(j['pickup_at'])!,
+    dropAt: _time(j['drop_at']),
+    travelMinutes: (j['travel_minutes'] as num?)?.toInt() ?? 0,
+    distanceKm: j['distance_km'] == null ? 0 : _num(j['distance_km']),
+    fare: (j['fare'] as num?)?.toInt() ?? 0,
+    rideType: RideTypeInfo.tryKey(j['vehicle_type'] as String?) ?? RideType.auto,
+    usualPayment: paymentFrom(j['usual_payment']),
+    driver: driver is Map<String, Object?> ? driverFromJson(driver) : null,
+    onTheWayAt: _time(j['on_the_way_at']),
+    arrivedAt: _time(j['arrived_at']),
+    pickedUpAt: _time(j['picked_up_at']),
+    completedAt: _time(j['completed_at']),
+    noShowAt: _time(j['no_show_at']),
+    failedAt: _time(j['failed_at']),
+    lateNoticeAt: _time(j['late_notice_at']) ?? ((j['running_late'] as bool? ?? false) ? DateTime.fromMillisecondsSinceEpoch(0) : null),
+    onMyWayOpensAt: _time(j['on_my_way_opens_at']),
+    setsOffBy: _time(j['sets_off_by']),
+    noShowOpensAt: _time(j['no_show_opens_at']),
+    failReason: j['fail_reason'] as String?,
+    riderPaidMark: j['rider_paid_mark'] == null ? null : paymentFrom(j['rider_paid_mark']),
+    driverPaidMark: driverMarkFrom(j['driver_paid_mark']),
+    paymentStatus: paymentStatusFrom(j['payment_status']),
+    riderStars: (j['rider_stars'] as num?)?.toInt(),
+    riderTags: _strings(j['rider_tags']),
+    riderNote: j['rider_note'] as String?,
+    route: j['route'] as String?,
   );
 }
 
-Ride rideFromJson(Map<String, Object?> j) => Ride(
-      id: j['id'] as String,
-      date: dateFrom(j['date'] as String),
-      direction: j['direction'] == 'return' ? RideDirection.returnLeg : RideDirection.outbound,
-      state: rideStateFrom(j['state'] as String),
-      pickup: placeFromJson(j['pickup'] as Map<String, Object?>),
-      drop: placeFromJson(j['drop'] as Map<String, Object?>),
-      pickupAt: _time(j['pickupAt'])!,
-      windowStart: _time(j['windowStart'])!,
-      windowEnd: _time(j['windowEnd'])!,
-      tripMinutes: (j['tripMinutes'] as num).toInt(),
-      fare: (j['fare'] as num).toInt(),
-      rideType: RideTypeInfo.fromKey(j['rideType'] as String),
-      driver: driverFromJson(j['driver'] as Map<String, Object?>),
-      pin: j['pin'] as String?,
-      pinLocked: (j['pinLocked'] as bool?) ?? false,
-      waitEndsAt: _time(j['waitEndsAt']),
-      riderLateUsed: (j['riderLateUsed'] as bool?) ?? false,
-      late: (j['late'] as bool?) ?? false,
-      riderPayment: j['riderPayment'] == null ? null : paymentFrom(j['riderPayment'] as String),
-      driverPayment: _driverMarkFrom(j['driverPayment']),
-      paymentStatus: paymentStatusFrom((j['paymentStatus'] as String?) ?? 'unmarked'),
-      rating: _ratingFrom(j['rating']),
-      endedAt: _time(j['endedAt']),
-      route: j['route'] as String?,
-    );
-
 LiveRide liveRideFromJson(Map<String, Object?> j) {
-  final d = j['driver'] as Map<String, Object?>?;
+  final pos = j['position'] ?? j['driver_position'];
+  final age = j['position_age_seconds'] ?? (pos is Map<String, Object?> ? pos['age_seconds'] : null);
   return LiveRide(
-    state: rideStateFrom(j['state'] as String),
-    serverTime: _time(j['serverTime'])!,
-    driverAt: d == null ? null : GeoPoint(_num(d['lat']), _num(d['lng'])),
-    positionAt: d == null ? null : _time(d['at']),
-    etaMinutes: (j['etaMinutes'] as num?)?.toInt(),
-    etaAt: _time(j['etaAt']),
-    waitEndsAt: _time(j['waitEndsAt']),
-    late: (j['late'] as bool?) ?? false,
-    pinLocked: (j['pinLocked'] as bool?) ?? false,
-    approachRoute: j['approachRoute'] as String?,
+    ride: rideFromJson(j['ride'] as Map<String, Object?>),
+    position: pos is Map<String, Object?> ? GeoPoint(_num(pos['lat']), _num(pos['lng'])) : null,
+    positionAgeSeconds: (age as num?)?.toInt(),
+    stale: (j['stale'] as bool?) ?? false,
+    pin: j['pin'] as String?,
+    etaMinutes: (j['eta_minutes'] as num?)?.toInt(),
+    arrivalAt: _time(j['arrival_at']),
   );
 }

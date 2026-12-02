@@ -101,6 +101,52 @@ abstract class DriverApi {
   /// week's Monday).
   Future<DriverWeek> week({DateTime? start});
 
+  // D3: the daily ride. Every 409 carries the ride as it is now in
+  // [ApiException.state] (a [DriverRide]).
+
+  /// rides.schedule (D3.1 Today's run): the driver's rides from [from]
+  /// (default today) for [days] (1–14), in pickup order. A ride handed to
+  /// another driver drops out.
+  Future<DriverRun> run({DateTime? from, int days = 1});
+
+  /// ride.get: one of the driver's rides.
+  Future<DriverRide> ride(String id);
+
+  /// ride.on_my_way: `assigned` → `on_the_way`, from 60 minutes before
+  /// pickup (409 `too_early`). 409 `ride_reassigned` when the ride went to
+  /// another driver; else 409 `wrong_status`.
+  Future<DriverRide> onMyWay(String id);
+
+  /// ride.location, every 10 s while on the way. 409 `not_on_the_way`:
+  /// stop sending.
+  Future<void> sendLocation(String id, double lat, double lng, double accuracy);
+
+  /// ride.arrived ("I've arrived"). 409 `wrong_status`.
+  Future<DriverRide> arrived(String id);
+
+  /// ride.start ("Start ride"). No PIN for now. 409 `wrong_status`.
+  Future<DriverRide> start(String id);
+
+  /// ride.complete ("End ride"). 409 `not_started` before Start ride.
+  Future<DriverRide> end(String id);
+
+  /// ride.no_show ("Mark no-show and leave"), from 10 minutes after the
+  /// later of arrival and pickup: before that 409 `too_soon`.
+  Future<DriverRide> noShow(String id);
+
+  /// ride.driver_paid (D3.6). Changeable until midnight: then 409
+  /// `too_late`; 409 `not_completed`.
+  Future<DriverRide> markPayment(String id, PaymentMark mark);
+
+  /// ride.flag_rider: `all_good`, `kept_me_waiting`, `pickup_unclear`.
+  /// 409 `not_completed`.
+  Future<DriverRide> flag(String id, List<String> tags);
+
+  /// ride.give_up ("Can't do this ride", D3.5): [reason] `vehicle`,
+  /// `personal` or `other`. While `assigned` (409 `wrong_status`) and
+  /// before pickup (409 `too_late`). Only this ride moves.
+  Future<DriverRide> cantMakeIt(String id, {String? reason});
+
   /// Registers this device's push token.
   Future<void> registerDevice(String pushToken, String platform);
 }

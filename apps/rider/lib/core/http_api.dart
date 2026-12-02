@@ -61,13 +61,23 @@ class HttpRiderApi implements RiderApi {
       (err['code'] as String?) ?? (err['error'] as String?) ?? 'http_${res.statusCode}',
       (err['message'] as String?) ?? 'Something went wrong. Try again.',
       // A series in the state (e.g. 409 already_assigned) comes back as a Series.
-      state: state is Map<String, Object?> && state.containsKey('slots') && state.containsKey('rider_id') ? _seriesOrRaw(state) : state,
+      state: state is Map<String, Object?> && state.containsKey('slots') && state.containsKey('rider_id')
+          ? _seriesOrRaw(state)
+          : (state is Map<String, Object?> && state.containsKey('pickup_at') ? _rideOrRaw(state) : state),
     );
   }
 
   static Object _seriesOrRaw(Map<String, Object?> j) {
     try {
       return seriesFromJson(j);
+    } catch (_) {
+      return j;
+    }
+  }
+
+  static Object _rideOrRaw(Map<String, Object?> j) {
+    try {
+      return rideFromJson(j);
     } catch (_) {
       return j;
     }
@@ -178,33 +188,35 @@ class HttpRiderApi implements RiderApi {
 
   // ---- flow R2 ----
 
-  List<Ride> _rides(Map<String, Object?> res) => [for (final r in res['rides'] as List) rideFromJson(r as Map<String, Object?>)];
+  List<Ride> _rideList(Map<String, Object?> res) => [for (final r in res['rides'] as List) rideFromJson(r as Map<String, Object?>)];
 
   @override
-  Future<List<Ride>> upcomingRides({int days = 7}) async => _rides(await _get('/v1/rides/upcoming', query: {'days': '$days'}));
+  Future<List<Ride>> nextRides() async => _rideList(await _get('/v1/rides/next'));
+
+  @override
+  Future<List<Ride>> rides({DateTime? from, int days = 14}) async => _rideList(await _get('/v1/rides', query: {
+        if (from != null) 'from': dateKey(from),
+        'days': '$days',
+      }));
 
   @override
   Future<Ride> ride(String id) async => rideFromJson(await _get('/v1/rides/$id'));
 
   @override
-  Future<LiveRide> liveRide(String id) async => liveRideFromJson(await _get('/v1/rides/$id/live'));
+  Future<LiveRide> live(String id) async => liveRideFromJson(await _get('/v1/rides/$id/live'));
 
   @override
-  Future<Ride> runningLate(String id) async => rideFromJson((await _post('/v1/rides/$id/running-late', const {})) as Map<String, Object?>);
-
-  @override
-  Future<PaymentStatus> markPayment(String id, PaymentMethod method) async {
-    final res = (await _post('/v1/rides/$id/payment', {'method': paymentKey(method)})) as Map<String, Object?>;
-    return paymentStatusFrom(res['paymentStatus'] as String);
+  Future<void> runningLate(String id) async {
+    await _post('/v1/rides/$id/running-late', const <String, Object?>{});
   }
 
   @override
-  Future<void> rateRide(String id, RideRating rating) async {
-    await _post('/v1/rides/$id/rating', ratingToJson(rating));
-  }
+  Future<Ride> markPaid(String id, PaymentMethod mark) async =>
+      rideFromJson((await _post('/v1/rides/$id/paid', {'mark': paymentKey(mark)})) as Map<String, Object?>);
 
   @override
-  Future<List<Ride>> unsettledRides() async => _rides(await _get('/v1/rides/unsettled'));
+  Future<Ride> rate(String id, {required int stars, List<String> tags = const [], String? note}) async => rideFromJson(
+      (await _post('/v1/rides/$id/rate', ratingToJson(RideRating(stars: stars, tags: tags, note: note)))) as Map<String, Object?>);
 
   @override
   Future<void> registerDevice(String pushToken, String platform) async {

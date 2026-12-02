@@ -149,6 +149,80 @@ DriverWeek weekFromJson(Map<String, Object?> j) => DriverWeek(
       rides: [for (final r in (j['rides'] as List? ?? const [])) weekRideFromJson(r as Map<String, Object?>)],
     );
 
+// D3 shapes (backend/API.md, "The daily ride").
+
+RideStatus rideStatusFrom(Object? s) => switch (s) {
+      'assigned' => RideStatus.assigned,
+      'needs_driver' => RideStatus.needsDriver,
+      'on_the_way' => RideStatus.onTheWay,
+      'completed' => RideStatus.completed,
+      'rider_no_show' => RideStatus.riderNoShow,
+      'failed' => RideStatus.failed,
+      'skipped' => RideStatus.skipped,
+      _ => RideStatus.cancelled,
+    };
+
+PaymentMark? driverMarkFrom(Object? s) => switch (s) {
+      'upi' => PaymentMark.upi,
+      'cash' => PaymentMark.cash,
+      'not_paid' => PaymentMark.notPaid,
+      _ => null,
+    };
+
+/// Whether an error's `state` is a ride object.
+bool looksLikeRide(Map<String, Object?> j) => j.containsKey('pickup_at') && j.containsKey('local_date') && j.containsKey('status');
+
+DriverRide driverRideFromJson(Map<String, Object?> j) {
+  final rider = j['rider'] as Map<String, Object?>?;
+  return DriverRide(
+    id: j['id'] as String,
+    seriesId: j['series_id'] as String?,
+    date: dateFrom(j['local_date'] as String),
+    direction: directionFrom(j['direction']),
+    status: rideStatusFrom(j['status']),
+    pickupAt: _time(j['pickup_at'])!,
+    dropAt: _time(j['drop_at']),
+    fare: _int(j['fare']),
+    usualPayment: paymentFrom(j['usual_payment']),
+    vehicleType: (j['vehicle_type'] as String?) ?? 'auto',
+    travelMinutes: _int(j['travel_minutes']),
+    distanceKm: _num(j['distance_km']),
+    pickup: placeFromJson(j['pickup'] as Map<String, Object?>),
+    drop: placeFromJson(j['drop'] as Map<String, Object?>),
+    rider: RideRider(
+      id: (rider?['id'] as String?) ?? (j['rider_id'] as String?) ?? '',
+      name: (rider?['name'] as String?) ?? (rider?['first_name'] as String?) ?? (j['rider_name'] as String?) ?? '',
+      phone: rider?['phone'] as String?,
+    ),
+    onTheWayAt: _time(j['on_the_way_at']),
+    arrivedAt: _time(j['arrived_at']),
+    pickedUpAt: _time(j['picked_up_at']),
+    completedAt: _time(j['completed_at']),
+    noShowAt: _time(j['no_show_at']),
+    lateNoticeAt: _time(j['late_notice_at']),
+    onMyWayOpensAt: _time(j['on_my_way_opens_at']),
+    noShowOpensAt: _time(j['no_show_opens_at']),
+    driverPaidMark: driverMarkFrom(j['driver_paid_mark']),
+    riderPaidMark: j['rider_paid_mark'] == null ? null : paymentFrom(j['rider_paid_mark']),
+    driverFlags: [for (final t in (j['driver_flags'] as List? ?? const [])) t as String],
+    giveUpReason: j['give_up_reason'] as String?,
+    isNew: (j['new'] as bool?) ?? false,
+  );
+}
+
+DriverRun runFromJson(Map<String, Object?> j) {
+  final rides = [for (final r in (j['rides'] as List? ?? const [])) driverRideFromJson(r as Map<String, Object?>)];
+  return DriverRun(
+    from: dateFrom(j['from'] as String),
+    to: dateFrom((j['to'] ?? j['from']) as String),
+    days: j['days'] == null ? 1 : _int(j['days']),
+    planPaidTill: _date(j['plan_paid_till']),
+    rideCount: j['ride_count'] == null ? rides.length : _int(j['ride_count']),
+    regularRiders: j['regular_riders'] == null ? {for (final r in rides) r.rider.id}.length : _int(j['regular_riders']),
+    rides: rides,
+  );
+}
+
 // D1 shapes (backend/API.md, "Driver sign-up and verification (D1)").
 
 DateTime? _date(Object? s) => s is String && s.isNotEmpty ? dateFrom(s.substring(0, 10)) : null;

@@ -8,13 +8,16 @@ import 'features/auth/start_screen.dart';
 import 'ui/tokens.dart';
 
 class RiderApp extends StatelessWidget {
-  const RiderApp({super.key, required this.api, this.clock = const SystemClock(), this.demoMode = true, this.push = const NoPush(), this.mapStyleUrl});
+  const RiderApp({super.key, required this.api, this.clock = const SystemClock(), this.demoMode = true, this.push = const NoPush(), this.mapStyleUrl, this.livePollEvery = const Duration(seconds: 10)});
 
   final RiderApi api;
   final Clock clock;
   final bool demoMode;
   final PushService push;
   final String? mapStyleUrl;
+
+  /// How often Track ride polls ride.live; null: never on a timer.
+  final Duration? livePollEvery;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +27,7 @@ class RiderApp extends StatelessWidget {
       demoMode: demoMode,
       push: push,
       mapStyleUrl: mapStyleUrl,
+      livePollEvery: livePollEvery,
       child: MaterialApp(
         title: 'Commute',
         debugShowCheckedModeBanner: false,

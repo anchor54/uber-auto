@@ -4,7 +4,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rider/core/fake_api.dart';
-import 'package:rider/core/fake_ride_script.dart';
 import 'package:rider/core/models.dart';
 
 import '../helpers/app_harness.dart';
@@ -15,11 +14,13 @@ import '../helpers/r2_robot.dart';
 /// test/screenshots/goldens/, next to R1's, for review against the canvas.
 void main() {
   Future<void> shot(WidgetTester tester, String name, {bool settle = true}) async {
-    // The arrived countdown ticks every second, so that screen never "settles".
+    // Ride screens poll and tick, so they get a bounded settle.
     if (settle) {
       await tester.pumpAndSettle();
     } else {
-      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
   }
@@ -47,37 +48,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('R2 normal leg', (tester) async {
+  testWidgets('R2.1 card states, R2.2 before and after On my way, R2.3, R2.4', (tester) async {
     final r = await R2Robot.start(tester);
-    await tester.pump(const Duration(seconds: 5));
-    await r.playRide(inMinutes: 20);
-    await shot(tester, 'R2_home_next_ride_today');
-    await r.advanceMinutes(20);
-    await r.refreshHome();
-    await shot(tester, 'R2_home_driver_on_the_way');
-    await r.trackRide();
-    await shot(tester, 'R2.1_on_the_way');
-    await r.advanceMinutes(6);
-    await shot(tester, 'R2.1_arrived_countdown', settle: false);
-    await r.advanceMinutes(1);
-    await shot(tester, 'R2.2_in_ride');
-    await r.advanceMinutes(40);
-    await shot(tester, 'R2.3_arrived_pay_and_rate');
-    await r.tap('pay.upi');
-    await r.tap('rate.star4');
-    await r.tap('rate.tag.Clean car');
-    await shot(tester, 'R2.3_marked_and_rated');
+    await shot(tester, 'R2.1_home_driver_confirmed', settle: false);
+    await r.minutesBeforePickup(30);
+    await r.openTrack();
+    await shot(tester, 'R2.2_track_before_on_my_way', settle: false);
+    await r.driver(r.api.driverOnMyWay);
+    await shot(tester, 'R2.2_track_on_the_way', settle: false);
+    await r.driver(r.api.arrive);
+    await shot(tester, 'R2.2_track_arrived', settle: false);
+    await r.driver(r.api.start);
+    await shot(tester, 'R2.3_in_the_ride', settle: false);
+    r.clock.advance(const Duration(minutes: 45));
+    await r.driver(r.api.end);
+    await shot(tester, 'R2.4_youre_there', settle: false);
+    await r.tap('paid_by_upi');
+    await r.tap('star_4');
+    await r.tapText('Clean vehicle');
+    await shot(tester, 'R2.4_marked_and_rated', settle: false);
+    await r.tap('done');
+    await shot(tester, 'R2.1_home_after_ride', settle: false);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('R2 late driver and no-show', (tester) async {
+  testWidgets('R2.1 on the way; R2.5 no-show notice', (tester) async {
     final r = await R2Robot.start(tester);
-    await r.playRide(lateMinutes: 12, outcome: FakeRideOutcome.noShow);
-    await r.trackRide();
-    await shot(tester, 'R2.1_driver_late');
-    await r.advanceMinutes(18);
-    await r.advanceMinutes(5);
-    await shot(tester, 'R2_no_show');
-    await r.tap('ride.done');
-    await shot(tester, 'R2_home_no_show');
+    await r.minutesBeforePickup(20);
+    r.api.driverOnMyWay();
+    await r.reopenHome();
+    await shot(tester, 'R2.1_home_on_the_way', settle: false);
+    r.api.arrive();
+    r.clock.value = firstPickup.add(const Duration(minutes: 11));
+    r.api.driverNoShow();
+    await r.reopenHome();
+    await shot(tester, 'R2.5_home_no_show', settle: false);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('R2.1 finding another driver', (tester) async {
+    final r = await R2Robot.start(tester);
+    r.api.driverGivesUp();
+    await r.reopenHome();
+    await shot(tester, 'R2.1_home_finding_another_driver', settle: false);
+    await tester.pumpWidget(const SizedBox());
   });
 }

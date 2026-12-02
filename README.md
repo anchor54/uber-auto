@@ -24,12 +24,14 @@ tokens and widgets).
 |---|---|
 | R1 + D2 Create a series and get a driver (spec build-order steps 1–5: backend) | Built: series request, offer rounds, the pick, sweeper, simulator |
 | R1 rider app (step 6): New commute with per-day times and arrive-by, ride type, Review and request, Home cards for finding / active / no driver yet | Built: demo and real mode |
-| D2 driver app (step 7): Requests, Request detail (I'm interested / withdraw), Your week | Built: demo and real mode; Today shows Your week until D3 |
-| R2 Daily commute ride | App screens kept from the first build; backend being rewritten with R2 + D3 (its end-to-end test is skipped until then) |
+| D2 driver app (step 7): Requests, Request detail (I'm interested / withdraw), Your week | Built: demo and real mode; Your week opens from Today and from the win banner |
+| R2 + D3 The daily ride: backend (generation, evening reminder, On my way and its 15-minute check, location, arrived, start, no-show, end, payment marks, rating, give up) | Built |
+| R2 rider app: Home next-ride card (R2.1), Track ride (R2.2), In the ride (R2.3), Arrived, pay and rate (R2.4), no-show notice (R2.5). No PIN step (HLD) | Built: demo and real mode |
+| D3 driver app: Today's run (D3.1), Pickup and Drop-off (D3.2, D3.4), Rider not here (D3.3), Can't do this ride (D3.5), Ride complete (D3.6), location while on the way | Built: demo and real mode (real builds send no GPS position yet) |
 | R3 Skip or pause, R4 Driver can't make it, R5 Account, R6 One-time ride | To do |
 | D1 Driver registration, verification and subscription: backend and `cmd/admin` | Built |
 | D1 driver app: Sign up, Documents, Vehicle, Day off, Verification, Plan, Pay and go live, "You're live" on Requests | Built: demo and real mode |
-| D3–D6 Driver app screens (Today, Earnings, Account) | To do |
+| D4–D6 Driver app screens (Earnings, Account, one-time rides) | To do |
 
 ## Rider app
 
@@ -44,7 +46,9 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080    # real backend (e
 
 * Sign in with any Indian mobile number; the code is always `123456`.
 * Pick "Home" (search "HSR") and "Embassy Tech Village" (search "Embassy") for the demo commute.
-* After "Request a regular driver", Home shows "Finding your driver". Each round of offers lasts 8 seconds in demo mode (15 minutes on the backend); when it closes, the demo driver Ravi is picked and Home shows "Driver confirmed" with Ravi on every weekday. 20 seconds later the first ride plays itself out at 20× speed: driver on the way, arrived, in the ride, pay and rate.
+* After "Request a regular driver", Home shows "Finding your driver". Each round of offers lasts 8 seconds in demo mode (15 minutes on the backend); when it closes, the demo driver Ravi is picked and Home shows the next ride card (R2.1) with "Driver confirmed". 20 seconds later the first ride plays itself out at 20× speed: Ravi taps On my way (Track ride opens from Home: his position, "{n} min away", Call, "I'm running late"), arrives, starts the ride (no PIN), ends it, and "You're there" asks you to pay and rate.
+* Track ride polls ride.live every 10 seconds while it is open (`RiderApp.livePollEvery`; null turns the timer off). The demo backend's hooks play the driver in tests: `driverOnMyWay`, `arrive`, `start`, `end`, `driverNoShow`, `driverGivesUp`, `noDriverFound`, `skipRide` (each on the next ride unless given a `rideId`). Like the backend, it hands a ride that is still `assigned` at pickup − 15 minutes to another driver.
+* "Share trip" copies the trip to the clipboard (no share-sheet plugin yet).
 * Choosing the **Woman driver** preference means nobody is interested: after 3 rounds Home shows "No driver yet" with Try again, Change times or ride type, and Cancel request.
 
 **Real mode** (`--dart-define=API_BASE_URL=…`) talks to the backend over HTTP (`lib/core/http_api.dart`) and keeps the rider signed in across restarts (session token in Android Keystore / iOS Keychain). Debug builds may use plain HTTP to a dev machine; release builds need HTTPS. On a phone over USB or wireless debugging, `adb reverse tcp:8080 tcp:8080` lets the app use `http://127.0.0.1:8080`.
@@ -80,6 +84,12 @@ flutter test                                                   # unit, widget an
   (Koramangala → Whitefield, Mon/Wed/Fri 08:30) and a one-ride cover. Tap "I'm interested" on
   Priya's: when its window closes (90 seconds in demo mode, 15 minutes on the backend) you're
   picked, a green banner says so, and Your week shows her rides tagged "New rider".
+* Today (D3.1) shows Ravi's run: Ankit's ride 40 minutes from now, so On my way works at once.
+  On my way → the pickup screen (a simulated position is sent every 10 seconds and moves towards
+  the pickup) → I've arrived → Start ride (no PIN) → End ride → Ride complete: Received by UPI /
+  in cash / Not paid yet, a flag about the rider, the next ride. "Rider not here?" opens 10 minutes
+  after the later of arrival and pickup; ⋯ → "Can't do this ride" gives one ride up. Your week opens
+  from Today.
 * Any other number is a new driver (D1). Use "New driver? Sign up" on the first screen (or sign in
   with the new number): name, city, terms, code; then the seven documents (photos from the camera
   or gallery, plus a UPI ID), the vehicle and its three photos, the day off, and Submit for review.
@@ -94,6 +104,16 @@ verification and payment screens read the driver when opened, on resume, on pull
 15 seconds while waiting. Upload links the backend signs for `localhost` are sent to the app's
 API host instead, so `PUBLIC_URL` can stay at its default for the emulator.
 
+The daily ride (D3): position goes through `LocationSource` (`lib/core/location.dart`): demo
+mode uses `SimulatedLocationSource`, tests `FakeLocationSource` or none, and real builds
+`NoLocationSource` until a GPS plugin is added, so a real driver's position isn't sent yet.
+`DriverApp.locationEvery` (10 s) and `tickEvery` (1 s, how often ride screens look at the clock)
+can be set to null to turn those timers off. Call, SOS and Start navigation go through `openUri`
+(`lib/core/dialer.dart`, url_launcher); tests replace it. `FakeDriverApi(seedRun: true)` seeds
+Ravi's regular rides (Priya Mon/Wed/Fri 08:30, Ankit weekdays 09:50) for 14 days; its hooks
+`riderRunningLate`, `riderPaid` and `rideReassigned` play the rider and the sweeper, and like the
+backend it hands over a ride still `assigned` at pickup − 15 minutes.
+
 Photos go through `ImageSource` (`lib/core/image_source.dart`): the app uses `image_picker`; tests
 inject their own. The demo backend's admin hooks (`adminApprove`, `adminRequestChanges`,
 `adminReject`, `adminConfirmPayment`, `adminRejectPayment`) also send the push the backend would,
@@ -102,8 +122,8 @@ so open screens update.
 ## Backend
 
 Go 1.24+, Postgres 16 (with the `btree_gist` extension). Being rewritten to the R1–R6 / D1–D6 specs on
-branch `spec-rewrite`; R1+D2 (series request, driver interest, the pick) is done, the daily ride
-(R2+D3) comes next.
+branch `spec-rewrite`; R1+D2 (series request, driver interest, the pick), D1 and the daily ride
+(R2+D3) are done.
 
 ```sh
 cd backend

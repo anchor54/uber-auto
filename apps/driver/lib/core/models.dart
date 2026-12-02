@@ -297,6 +297,261 @@ class DriverWeek {
   final List<WeekRide> rides;
 }
 
+// ---------------------------------------------------------------------------
+// D3: the daily ride (backend/API.md, "The daily ride").
+// ---------------------------------------------------------------------------
+
+/// A ride's status as the backend stores it. There is no confirmed state;
+/// "I've arrived" and "Start ride" are timestamps on an `on_the_way` ride.
+enum RideStatus { assigned, needsDriver, onTheWay, completed, riderNoShow, failed, skipped, cancelled }
+
+/// Where the ride is for the driver, from the status and the timestamps.
+enum RunPhase { upcoming, toPickup, atPickup, toDrop, completed, noShow, handedOver, failed, skipped, cancelled }
+
+extension RunPhaseInfo on RunPhase {
+  /// On my way tapped and not finished: the ride screens are live.
+  bool get isLive => this == RunPhase.toPickup || this == RunPhase.atPickup || this == RunPhase.toDrop;
+
+  bool get isOver => !isLive && this != RunPhase.upcoming;
+}
+
+/// How the driver says the fare was paid (D3.6).
+enum PaymentMark { upi, cash, notPaid }
+
+extension PaymentMarkWire on PaymentMark {
+  String get wire => switch (this) {
+        PaymentMark.upi => 'upi',
+        PaymentMark.cash => 'cash',
+        PaymentMark.notPaid => 'not_paid',
+      };
+
+  String get label => switch (this) {
+        PaymentMark.upi => 'Received by UPI',
+        PaymentMark.cash => 'Received in cash',
+        PaymentMark.notPaid => 'Not paid yet',
+      };
+}
+
+/// D3.6's flags about the rider, with the backend's keys.
+const riderFlags = <(String, String)>[
+  ('all_good', 'All good'),
+  ('kept_me_waiting', 'Kept me waiting'),
+  ('pickup_unclear', 'Pickup point unclear'),
+];
+
+/// D3.5's reasons, with the backend's keys.
+const giveUpReasons = <(String, String)>[
+  ('vehicle', 'Vehicle problem'),
+  ('personal', 'Personal reason'),
+  ('other', 'Something else'),
+];
+
+class RideRider {
+  const RideRider({required this.id, required this.name, this.phone});
+  final String id;
+  final String name;
+  final String? phone;
+
+  String get firstName => name.split(' ').first;
+
+  String get initials {
+    final parts = name.replaceAll('.', '').split(' ').where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+  }
+}
+
+/// One ride of the driver's run (the backend's ride object).
+class DriverRide {
+  const DriverRide({
+    required this.id,
+    this.seriesId,
+    required this.date,
+    required this.direction,
+    required this.status,
+    required this.pickupAt,
+    this.dropAt,
+    required this.fare,
+    this.usualPayment = PaymentMethod.upi,
+    this.vehicleType = 'auto',
+    this.travelMinutes = 0,
+    this.distanceKm = 0,
+    required this.pickup,
+    required this.drop,
+    required this.rider,
+    this.onTheWayAt,
+    this.arrivedAt,
+    this.pickedUpAt,
+    this.completedAt,
+    this.noShowAt,
+    this.lateNoticeAt,
+    this.onMyWayOpensAt,
+    this.noShowOpensAt,
+    this.driverPaidMark,
+    this.riderPaidMark,
+    this.driverFlags = const [],
+    this.giveUpReason,
+    this.isNew = false,
+  });
+
+  final String id;
+  final String? seriesId;
+
+  /// The local date of the pickup.
+  final DateTime date;
+  final RideDirection direction;
+  final RideStatus status;
+  final DateTime pickupAt;
+  final DateTime? dropAt;
+  final int fare;
+  final PaymentMethod usualPayment;
+  final String vehicleType;
+  final int travelMinutes;
+  final double distanceKm;
+  final OfferPlace pickup;
+  final OfferPlace drop;
+  final RideRider rider;
+  final DateTime? onTheWayAt;
+  final DateTime? arrivedAt;
+  final DateTime? pickedUpAt;
+  final DateTime? completedAt;
+  final DateTime? noShowAt;
+
+  /// The rider said "I'm running late".
+  final DateTime? lateNoticeAt;
+
+  /// On my way opens 60 minutes before pickup.
+  final DateTime? onMyWayOpensAt;
+
+  /// "Rider not here?" opens 10 minutes after the later of arrival and pickup.
+  final DateTime? noShowOpensAt;
+  final PaymentMark? driverPaidMark;
+  final PaymentMethod? riderPaidMark;
+  final List<String> driverFlags;
+  final String? giveUpReason;
+  final bool isNew;
+
+  bool get riderRunningLate => lateNoticeAt != null;
+
+  String get riderFirstName => rider.firstName;
+  String get pickupLabel => pickup.label;
+  String get dropLabel => drop.label;
+
+  /// When On my way can be tapped (60 minutes before pickup).
+  DateTime get opensAt => onMyWayOpensAt ?? pickupAt.subtract(const Duration(minutes: 60));
+
+  /// When "Rider not here?" and Mark no-show open.
+  DateTime get waitEndsAt {
+    final given = noShowOpensAt;
+    if (given != null) return given;
+    final arrived = arrivedAt;
+    final from = arrived != null && arrived.isAfter(pickupAt) ? arrived : pickupAt;
+    return from.add(const Duration(minutes: 10));
+  }
+
+  /// The later of arrival and pickup: where the 10-minute wait starts.
+  DateTime get waitFrom => waitEndsAt.subtract(const Duration(minutes: 10));
+
+  DateTime get estimatedDropAt => dropAt ?? pickupAt.add(Duration(minutes: travelMinutes));
+
+  RunPhase get phase => switch (status) {
+        RideStatus.assigned => RunPhase.upcoming,
+        RideStatus.onTheWay => pickedUpAt != null
+            ? RunPhase.toDrop
+            : (arrivedAt != null ? RunPhase.atPickup : RunPhase.toPickup),
+        RideStatus.completed => RunPhase.completed,
+        RideStatus.riderNoShow => RunPhase.noShow,
+        RideStatus.needsDriver => RunPhase.handedOver,
+        RideStatus.failed => RunPhase.failed,
+        RideStatus.skipped => RunPhase.skipped,
+        RideStatus.cancelled => RunPhase.cancelled,
+      };
+
+  DriverRide copyWith({
+    RideStatus? status,
+    DateTime? pickupAt,
+    DateTime? dropAt,
+    DateTime? date,
+    DateTime? onTheWayAt,
+    DateTime? arrivedAt,
+    DateTime? pickedUpAt,
+    DateTime? completedAt,
+    DateTime? noShowAt,
+    DateTime? lateNoticeAt,
+    DateTime? onMyWayOpensAt,
+    DateTime? noShowOpensAt,
+    PaymentMark? driverPaidMark,
+    PaymentMethod? riderPaidMark,
+    List<String>? driverFlags,
+    String? giveUpReason,
+    bool clearNoShowOpensAt = false,
+  }) =>
+      DriverRide(
+        id: id,
+        seriesId: seriesId,
+        date: date ?? this.date,
+        direction: direction,
+        status: status ?? this.status,
+        pickupAt: pickupAt ?? this.pickupAt,
+        dropAt: dropAt ?? this.dropAt,
+        fare: fare,
+        usualPayment: usualPayment,
+        vehicleType: vehicleType,
+        travelMinutes: travelMinutes,
+        distanceKm: distanceKm,
+        pickup: pickup,
+        drop: drop,
+        rider: rider,
+        onTheWayAt: onTheWayAt ?? this.onTheWayAt,
+        arrivedAt: arrivedAt ?? this.arrivedAt,
+        pickedUpAt: pickedUpAt ?? this.pickedUpAt,
+        completedAt: completedAt ?? this.completedAt,
+        noShowAt: noShowAt ?? this.noShowAt,
+        lateNoticeAt: lateNoticeAt ?? this.lateNoticeAt,
+        onMyWayOpensAt: onMyWayOpensAt ?? this.onMyWayOpensAt,
+        noShowOpensAt: clearNoShowOpensAt ? null : (noShowOpensAt ?? this.noShowOpensAt),
+        driverPaidMark: driverPaidMark ?? this.driverPaidMark,
+        riderPaidMark: riderPaidMark ?? this.riderPaidMark,
+        driverFlags: driverFlags ?? this.driverFlags,
+        giveUpReason: giveUpReason ?? this.giveUpReason,
+        isNew: isNew,
+      );
+}
+
+/// rides.schedule (D3.1 Today): the driver's rides from [from] for [days].
+class DriverRun {
+  const DriverRun({
+    required this.from,
+    required this.to,
+    required this.days,
+    this.planPaidTill,
+    required this.rideCount,
+    required this.regularRiders,
+    required this.rides,
+  });
+
+  final DateTime from;
+  final DateTime to;
+  final int days;
+  final DateTime? planPaidTill;
+  final int rideCount;
+  final int regularRiders;
+
+  /// In pickup order. A ride handed to another driver isn't here.
+  final List<DriverRide> rides;
+}
+
+/// A position from the phone's location (D3: sent every 10 s on the way).
+class LocationFix {
+  const LocationFix({required this.lat, required this.lng, this.accuracy});
+  final double lat;
+  final double lng;
+
+  /// Metres.
+  final double? accuracy;
+}
+
 class ApiException implements Exception {
   const ApiException(this.code, this.message, {this.state});
   final String code;

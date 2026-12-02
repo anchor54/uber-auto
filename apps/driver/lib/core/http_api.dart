@@ -65,6 +65,8 @@ class HttpDriverApi implements DriverApi {
       try {
         if (state.containsKey('can_respond')) {
           parsed = offerFromJson(state, fetchedAt: _now());
+        } else if (looksLikeRide(state)) {
+          parsed = driverRideFromJson(state);
         } else if (looksLikeDriver(state)) {
           parsed = driverDetailFromJson(state);
         } else if (looksLikePayment(state)) {
@@ -137,6 +139,50 @@ class HttpDriverApi implements DriverApi {
   @override
   Future<DriverWeek> week({DateTime? start}) async =>
       weekFromJson(await _get('/v1/rides/week', query: start == null ? null : {'start': dateKey(start)}));
+
+  // D3
+
+  @override
+  Future<DriverRun> run({DateTime? from, int days = 1}) async => runFromJson(await _get('/v1/driver/run', query: {
+        if (from != null) 'from': dateKey(from),
+        'days': '$days',
+      }));
+
+  @override
+  Future<DriverRide> ride(String id) async => driverRideFromJson(await _get('/v1/rides/$id'));
+
+  Future<DriverRide> _rideAction(String id, String action, [Object body = const <String, Object?>{}]) async =>
+      driverRideFromJson((await _post('/v1/driver/rides/$id/$action', body)) as Map<String, Object?>);
+
+  @override
+  Future<DriverRide> onMyWay(String id) => _rideAction(id, 'on-my-way');
+
+  @override
+  Future<void> sendLocation(String id, double lat, double lng, double accuracy) async {
+    await _post('/v1/driver/rides/$id/location', {'lat': lat, 'lng': lng, 'accuracy': accuracy});
+  }
+
+  @override
+  Future<DriverRide> arrived(String id) => _rideAction(id, 'arrived');
+
+  @override
+  Future<DriverRide> start(String id) => _rideAction(id, 'start');
+
+  @override
+  Future<DriverRide> end(String id) => _rideAction(id, 'end');
+
+  @override
+  Future<DriverRide> noShow(String id) => _rideAction(id, 'no-show');
+
+  @override
+  Future<DriverRide> markPayment(String id, PaymentMark mark) => _rideAction(id, 'payment', {'mark': mark.wire});
+
+  @override
+  Future<DriverRide> flag(String id, List<String> tags) => _rideAction(id, 'flag', {'tags': tags});
+
+  @override
+  Future<DriverRide> cantMakeIt(String id, {String? reason}) =>
+      _rideAction(id, 'cant-make-it', {if (reason != null) 'reason': reason});
 
   // D1
 

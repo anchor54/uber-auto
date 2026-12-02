@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'core/api.dart';
 import 'core/clock.dart';
 import 'core/image_source.dart';
+import 'core/location.dart';
 
 /// Gives every screen the backend, the clock, the photo picker and whether
 /// we're in demo mode.
@@ -14,6 +15,9 @@ class AppScope extends InheritedWidget {
     required this.demoMode,
     this.imageSource,
     this.refreshEvery,
+    this.locationSource,
+    this.locationEvery,
+    this.tickEvery,
     required super.child,
   });
 
@@ -33,6 +37,23 @@ class AppScope extends InheritedWidget {
   /// Null: only when opened, on resume, on pull-down and on a push.
   final Duration? refreshEvery;
 
+  /// Where the phone is, for ride.location while on the way. Null: none
+  /// ([NoLocationSource]).
+  final LocationSource? locationSource;
+
+  static final LocationSource _noLocation = NoLocationSource();
+
+  LocationSource get location => locationSource ?? _noLocation;
+
+  /// How often the position is sent while on the way (10 s). Null: once,
+  /// when the ride screen opens (tests).
+  final Duration? locationEvery;
+
+  /// How often the ride screens look at the clock again (On my way opening,
+  /// "Rider not here?", the no-show ring). Stopped when the screen closes.
+  /// Null: only when something else changes.
+  final Duration? tickEvery;
+
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(scope != null, 'AppScope missing above $context');
@@ -45,5 +66,8 @@ class AppScope extends InheritedWidget {
       clock != oldWidget.clock ||
       demoMode != oldWidget.demoMode ||
       imageSource != oldWidget.imageSource ||
-      refreshEvery != oldWidget.refreshEvery;
+      refreshEvery != oldWidget.refreshEvery ||
+      locationSource != oldWidget.locationSource ||
+      locationEvery != oldWidget.locationEvery ||
+      tickEvery != oldWidget.tickEvery;
 }

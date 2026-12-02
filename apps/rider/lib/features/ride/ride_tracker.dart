@@ -6,69 +6,46 @@ import '../../core/api.dart';
 import '../../core/clock.dart';
 import '../../core/models.dart';
 
-/// Follows one ride while its screen is open: asks the backend for the live
-/// view every [every], and the full ride again whenever the state changes.
+/// Follows one ride while its screen is open: asks for ride.live every
+/// [every] (10 seconds, as the spec says).
 ///
+/// * [every] null: no timer (tests); [poll] still asks on demand.
 /// * Stops asking while the app is in the background, and asks straight
 ///   away when it comes back.
 /// * Stops for good once the ride is over (completed, no-show, …).
-/// * [updating] turns on when the driver's position is more than
-///   [staleAfter] old: the screen keeps the last position and says
-///   "Updating…" instead of showing a frozen ETA.
-/// * Countdowns use [serverNow], so a phone with a wrong clock still shows
-///   the right time left.
 class RideTracker extends ChangeNotifier with WidgetsBindingObserver {
   RideTracker({
     required this.api,
     required this.rideId,
     required this.clock,
-    this.every = const Duration(seconds: 5),
-    this.staleAfter = const Duration(seconds: 60),
-  });
+    this.every = const Duration(seconds: 10),
+    Ride? initial,
+  }) : ride = initial;
 
   final RiderApi api;
   final String rideId;
   final Clock clock;
-  final Duration every;
-  final Duration staleAfter;
+  final Duration? every;
 
+  /// The ride as last read.
   Ride? ride;
+
+  /// The last live view; null until the first answer.
   LiveRide? live;
   Object? error;
   Timer? _timer;
   bool _started = false;
   bool _disposed = false;
   bool _inFlight = false;
-  Duration _serverOffset = Duration.zero;
 
-  /// The state the screen should show: the live view's when we have one.
-  RideState? get state => live?.state ?? ride?.state;
+  RidePhase? get phase => ride?.phase;
 
   bool get polling => _timer != null;
-
-  /// The backend's clock, estimated from its last answer.
-  DateTime serverNow() => clock.now().add(_serverOffset);
-
-  /// The driver is moving but their position is old.
-  bool get updating {
-    final l = live;
-    if (l == null || !(l.state == RideState.onTheWay || l.state == RideState.inRide)) return false;
-    final at = l.positionAt;
-    return at == null || l.serverTime.difference(at) > staleAfter;
-  }
 
   Future<void> start() async {
     if (_started) return;
     _started = true;
     WidgetsBinding.instance.addObserver(this);
-    try {
-      ride = await api.ride(rideId);
-      _notify();
-    } on ApiException catch (e) {
-      error = e;
-      _notify();
-      return;
-    }
     await poll();
     _schedule();
   }
@@ -78,16 +55,12 @@ class RideTracker extends ChangeNotifier with WidgetsBindingObserver {
     if (_inFlight || _disposed) return;
     _inFlight = true;
     try {
-      final next = await api.liveRide(rideId);
+      final next = await api.live(rideId);
       if (_disposed) return;
-      _serverOffset = next.serverTime.difference(clock.now());
-      final changed = next.state != ride?.state || next.late != (ride?.late ?? false);
       live = next;
+      ride = next.ride;
       error = null;
-      // A new state brings new details: the PIN, the payment marks, …
-      if (changed) ride = await api.ride(rideId);
-      if (_disposed) return;
-      if (state?.isOver ?? false) _stop();
+      if (next.phase.isOver) _stop();
     } on ApiException catch (e) {
       error = e; // Keep showing the last view; try again on the next tick.
     } finally {
@@ -96,16 +69,18 @@ class RideTracker extends ChangeNotifier with WidgetsBindingObserver {
     _notify();
   }
 
-  /// Reloads the ride itself, e.g. after the rider said they're running late.
-  Future<void> refreshRide() async {
-    ride = await api.ride(rideId);
+  /// Takes a ride an action returned (paid, rated, …).
+  void update(Ride r) {
+    ride = r;
     _notify();
   }
 
   void _schedule() {
     _timer?.cancel();
-    if (_disposed || (state?.isOver ?? false)) return;
-    _timer = Timer.periodic(every, (_) => poll());
+    _timer = null;
+    final e = every;
+    if (e == null || _disposed || (phase?.isOver ?? false)) return;
+    _timer = Timer.periodic(e, (_) => poll());
   }
 
   void _stop() {

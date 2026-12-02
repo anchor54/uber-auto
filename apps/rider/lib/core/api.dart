@@ -50,27 +50,34 @@ abstract class RiderApi {
   /// Home: the rider and their series that aren't ended.
   Future<HomeData> home();
 
-  // ---- flow R2: the daily ride (reworked with R2) ----
+  // ---- flow R2: the daily ride (backend/API.md, "The daily ride") ----
 
-  /// The rider's rides from today for [days] days, in pickup order.
-  Future<List<Ride>> upcomingRides({int days = 7});
+  /// rides.next: per active or paused series, its next ride (on the way,
+  /// still ahead, or finished in the last hour), with driver and state.
+  Future<List<Ride>> nextRides();
 
+  /// The rider's rides from [from] (default today) for [days] days, in
+  /// pickup order: Schedule, and the "next ride" lines.
+  Future<List<Ride>> rides({DateTime? from, int days = 14});
+
+  /// ride.get. 403 `forbidden`, 404 `not_found`.
   Future<Ride> ride(String id);
 
-  /// Where the driver is and when they'll arrive. Polled every 5 s while a ride is live.
-  Future<LiveRide> liveRide(String id);
+  /// ride.live: the ride, the driver's position and its age, the ETA.
+  /// Polled every 10 s while Track ride is open. 403, 404.
+  Future<LiveRide> live(String id);
 
-  /// "I'm 5 min late": once per ride; the driver waits 10 minutes instead of 5.
-  Future<Ride> runningLate(String id);
+  /// ride.running_late: pushes the driver "{rider} is running about 5
+  /// minutes late."; doesn't change the wait. Once per ride: 409
+  /// `already_sent`; only while on the way and not picked up: 409 `wrong_status`.
+  Future<void> runningLate(String id);
 
-  /// How the rider paid. Returns the status combining both sides' marks.
-  Future<PaymentStatus> markPayment(String id, PaymentMethod method);
+  /// ride.rider_paid ("Paid by UPI" / "Paid in cash"). 409 `not_completed`.
+  Future<Ride> markPaid(String id, PaymentMethod mark);
 
-  /// Stars, tags, a note. Can be sent again to change it for 7 days.
-  Future<void> rateRide(String id, RideRating rating);
-
-  /// Completed rides the rider hasn't marked or rated, newest first.
-  Future<List<Ride>> unsettledRides();
+  /// ride.rate: 1–5 stars, tags, a note. Once: 409 `already_rated`;
+  /// 409 `not_completed`; 422 `bad_stars`.
+  Future<Ride> rate(String id, {required int stars, List<String> tags = const [], String? note});
 
   /// Registers this device's push token.
   Future<void> registerDevice(String pushToken, String platform);
