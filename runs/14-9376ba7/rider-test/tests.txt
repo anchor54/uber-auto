@@ -1,0 +1,567 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart
+00:00 +0: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on small phone 360x640
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'home.slot.MON'>]: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:31:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 31
+The test description was:
+  R1 request → finding → driver confirmed on small phone 360x640
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:01 +0 -1: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:01 +0 -1: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on small phone 360x640 [E]
+  Test failed. See exception logs above.
+  The test description was: R1 request → finding → driver confirmed on small phone 360x640
+  
+00:02 +1 -1: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on iPhone 14 390x844
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'home.slot.MON'>]: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:31:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 31
+The test description was:
+  R1 request → finding → driver confirmed on iPhone 14 390x844
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:02 +1 -2: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:02 +1 -2: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on iPhone 14 390x844 [E]
+  Test failed. See exception logs above.
+  The test description was: R1 request → finding → driver confirmed on iPhone 14 390x844
+  
+00:03 +1 -2: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on Pixel 7 412x915
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'home.slot.MON'>]: []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:31:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 31
+The test description was:
+  R1 request → finding → driver confirmed on Pixel 7 412x915
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +1 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:03 +1 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on Pixel 7 412x915 [E]
+  Test failed. See exception logs above.
+  The test description was: R1 request → finding → driver confirmed on Pixel 7 412x915
+  
+00:03 +2 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Bike driver
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Bike": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:44:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 44
+The test description was:
+  R1 gets a Bike driver
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +2 -4: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on Pixel 7 412x915
+00:03 +2 -4: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Bike driver [E]
+  Test failed. See exception logs above.
+  The test description was: R1 gets a Bike driver
+  
+00:04 +3 -4: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Auto driver
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Auto": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:44:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 44
+The test description was:
+  R1 gets a Auto driver
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +3 -5: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: the return ride: "You're home"
+00:04 +3 -5: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Auto driver [E]
+  Test failed. See exception logs above.
+  The test description was: R1 gets a Auto driver
+  
+00:04 +4 -5: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · Hatchback driver
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Cab · Hatchback": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:44:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 44
+The test description was:
+  R1 gets a Cab · Hatchback driver
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:04 +4 -6: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: Ravi gives the ride up: the card says "Finding another driver"
+00:04 +4 -6: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · Hatchback driver [E]
+  Test failed. See exception logs above.
+  The test description was: R1 gets a Cab · Hatchback driver
+  
+00:05 +5 -6: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · Sedan driver
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Cab · Sedan": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:44:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 44
+The test description was:
+  R1 gets a Cab · Sedan driver
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +5 -7: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: a no-show: Home shows the R2.5 notice; the return ride stays booked
+00:05 +5 -7: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · Sedan driver [E]
+  Test failed. See exception logs above.
+  The test description was: R1 gets a Cab · Sedan driver
+  
+00:05 +5 -7: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · SUV driver
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Cab · SUV": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart:44:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart line 44
+The test description was:
+  R1 gets a Cab · SUV driver
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:05 +5 -8: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: a no-show: Home shows the R2.5 notice; the return ride stays booked
+00:05 +5 -8: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · SUV driver [E]
+  Test failed. See exception logs above.
+  The test description was: R1 gets a Cab · SUV driver
+  
+00:06 +5 -8: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: a no-show: Home shows the R2.5 notice; the return ride stays booked
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: RideDirection:<RideDirection.returnLeg>
+  Actual: RideDirection:<RideDirection.outbound>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart:123:5)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart line 123
+The test description was:
+  a no-show: Home shows the R2.5 notice; the return ride stays booked
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:06 +5 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 per-day times: Friday later than the other days
+00:06 +5 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: a no-show: Home shows the R2.5 notice; the return ride stays booked [E]
+  Test failed. See exception logs above.
+  The test description was: a no-show: Home shows the R2.5 notice; the return ride stays booked
+  
+00:06 +6 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 a Saturday-only ride, one way, cash
+00:07 +7 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +8 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +9 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +10 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +11 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +12 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +13 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +14 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +15 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +16 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +17 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +18 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:07 +19 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 cancel during a round: no driver is ever assigned
+00:08 +20 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 header, route, repeat and timing copy
+00:08 +21 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 after cancelling, a new series can be set up
+00:08 +22 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 "Same time every day" is on by default with a single time row
+00:08 +23 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 survives the slow network used in demo mode
+00:09 +24 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 survives the slow network used in demo mode
+00:09 +25 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day rows follow the chosen days
+00:09 +26 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 a day whose time differs from the first chosen day is tagged "Different"
+00:10 +27 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:11 +28 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:11 +29 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 the return trip row reads "{time} every day from {drop-off}"
+00:11 +30 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 lists every allowed type with its description and fare
+00:11 +31 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 lists every allowed type with its description and fare
+00:11 +32 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 summary rows: Starts, Rides in a month, Fare per ride
+00:12 +33 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 says the request goes to every driver of the selected type
+00:12 +34 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 "× 2" only with a return trip
+00:12 +35 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 the footer shows "{ride type} · per ride" and the fare
+00:12 +36 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 the footer shows "{ride type} · per ride" and the fare
+00:12 +37 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 "Choose ride type" needs a pickup, a drop-off and at least one day
+00:12 +38 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 only shows the types the config allows for regular rides
+00:13 +39 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day times still need only a time for every chosen day
+00:13 +40 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 header, route, ride type, first ride and fare
+00:13 +41 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 header, route, ride type, first ride and fare
+00:13 +42 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 place search shows a message when nothing matches
+00:13 +43 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 the schedule table groups days with the same times
+00:14 +44 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day times reach R1.4 grouped by equal times
+00:14 +45 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 a one-way ride shows → instead of ⇄
+00:14 +46 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 a one-way ride shows → instead of ⇄
+00:14 +47 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 arrive-by is converted to a pickup time: arrival − trip − 10 min, down to 5 min
+00:14 +48 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 "What happens next" panel
+00:15 +49 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:15 +50 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:15 +51 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:15 +52 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 requesting goes Home with the toast and sends the choices
+00:16 +53 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 the request card, with no rounds, names or counts
+00:16 +54 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 the request card, with no rounds, names or counts
+00:16 +55 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 a network error keeps the screen and offers to retry
+00:17 +56 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:17 +57 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:17 +58 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:17 +59 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 is still showing before the round closes
+00:18 +60 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 "View request" opens R1.4 read-only
+00:18 +61 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1 Welcome shows the promise and the phone field
+00:19 +62 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 "Cancel request" asks first; keeping it changes nothing
+00:19 +63 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 "Cancel request" asks first; keeping it changes nothing
+00:19 +64 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 "Cancel request" asks first; keeping it changes nothing
+00:19 +65 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1 Welcome a number that is not a mobile says why, without asking the server
+00:19 +66 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:19 +67 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:19 +68 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:19 +69 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:20 +70 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:20 +71 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1b Enter the code the right code signs in and lands on Home with no regular ride
+00:20 +72 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:20 +73 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:20 +74 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a result push makes Home read the series again
+00:21 +75 -9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6 Home: driver confirmed R1.6 next ride card with the driver per weekday
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "Ravi Kumar · Cab · Sedan": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart:158:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart line 158
+The test description was:
+  R1.6 next ride card with the driver per weekday
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:21 +75 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+00:21 +75 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6 Home: driver confirmed R1.6 next ride card with the driver per weekday [E]
+  Test failed. See exception logs above.
+  The test description was: R1.6 next ride card with the driver per weekday
+  
+00:22 +76 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+00:22 +77 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+00:23 +78 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.7 Home: no driver yet R1.7 after three empty rounds: "No driver yet" with its three actions
+00:23 +79 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way turns into the on-the-way sheet at the next poll after On my way
+00:23 +80 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way turns into the on-the-way sheet at the next poll after On my way
+00:23 +81 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.7 Home: no driver yet R1.7 "Change times or ride type" goes R1.2 → R1.3 → R1.4 and tries again with the changes
+00:24 +82 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way "{n} min away", "Arriving {time} · {vehicle} · {plate}", Call, I'm running late; no PIN, no Message
+00:24 +83 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.7 Home: no driver yet R1.7 "Cancel request" ends the series
+00:24 +84 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way Call dials Ravi
+00:25 +85 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way Call dials Ravi
+00:25 +86 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way "I'm running late" once: it reads "Sent" and is disabled; the API marks it
+00:25 +87 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way the API refuses a second running-late with already_sent
+00:26 +88 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+00:26 +89 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+00:27 +90 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+00:27 +91 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+00:27 +92 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after I've arrived becomes In the ride once Ravi taps Start ride
+00:28 +93 -10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after I've arrived becomes In the ride once Ravi taps Start ride
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TypeWidgetFinder:<Found 1 widget with type "TrackRideScreen": [
+            TrackRideScreen(dependencies: [AppScope], state: _TrackRideScreenState#a1cec),
+          ]>
+   Which: means one was found but none were expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart:153:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart line 153
+The test description was:
+  becomes In the ride once Ravi taps Start ride
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:28 +93 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: a ride push with the app open makes Home read rides.next again
+00:28 +93 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after I've arrived becomes In the ride once Ravi taps Start ride [E]
+  Test failed. See exception logs above.
+  The test description was: becomes In the ride once Ravi taps Start ride
+  
+00:28 +94 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: footer: the next ride, "{day} · {time} with Ravi"
+00:28 +95 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: tapping "Ravi is on the way" opens Track ride for that ride, once
+00:29 +96 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: tapping "Ravi is on the way" opens Track ride for that ride, once
+00:29 +97 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: polls ride.live every 10 seconds while open, and stops when closed
+00:29 +98 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: opening the app from "You've arrived" goes to pay and rate
+00:30 +99 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: a push for the open ride asks ride.live at once, not at the next poll
+00:31 +100 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+00:31 +101 -11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _DescendantWidgetFinder:<Found 0 widgets with text "8:40 AM" descending from widgets with
+type "NextRideCard": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart:17:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart line 17
+The test description was:
+  label, pickup time, route and driver line
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:32 +101 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride "Morning ride · in progress", "Arriving {time}", "{n} min to {drop-off}", progress, driver, Share trip, SOS
+00:32 +101 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line [E]
+  Test failed. See exception logs above.
+  The test description was: label, pickup time, route and driver line
+  
+00:33 +102 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride "Morning ride · in progress", "Arriving {time}", "{n} min to {drop-off}", progress, driver, Share trip, SOS
+00:33 +103 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card Track ride only from 60 minutes before pickup
+00:34 +104 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride SOS asks first, then dials 112
+00:34 +105 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card Skip until 1 hour before pickup, then not
+00:34 +106 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride becomes "You're there" once Ravi taps End ride
+00:35 +107 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride becomes "You're there" once Ravi taps End ride
+00:35 +108 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Ravi has arrived" after I've arrived
+00:35 +109 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate "You're there", "Dropped at {time}", "Pay Ravi directly" ₹{fare}, UPI ID with Copy
+00:36 +110 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Finding another driver" when Ravi gives the ride up
+00:36 +111 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Copy puts the UPI ID on the clipboard
+00:36 +112 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Copy puts the UPI ID on the clipboard
+00:37 +113 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Skipped" for a skipped ride
+00:37 +114 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Paid by UPI, five stars, a tag and a note are saved; Done goes Home
+00:37 +115 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Paid in cash is saved
+00:38 +116 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.2 a start_too_soon error shows under "Starts"
+00:39 +117 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.2 a start_too_soon error shows under "Starts"
+00:39 +118 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate the next ride line shows the return ride
+00:39 +119 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate the next ride line shows the return ride
+00:39 +120 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.5 a failed cancel keeps the request and says why
+00:40 +121 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.5 a failed cancel keeps the request and says why
+00:40 +122 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+00:40 +123 -12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: RideStatus:<RideStatus.assigned>
+  Actual: RideStatus:<RideStatus.riderNoShow>
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure>.<anonymous closure> (file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart:188:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart line 188
+The test description was:
+  a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:40 +123 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it [E]
+  Test failed. See exception logs above.
+  The test description was: a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+  
+00:40 +123 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +124 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +125 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +126 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +127 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +128 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +129 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+00:41 +130 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime morning, noon, evening and midnight
+00:41 +131 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime wraps past midnight
+00:41 +132 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: pickup window is five minutes either side
+00:41 +133 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate weekday commutes start the next working day
+00:41 +134 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate a Friday booking starts on Monday
+00:41 +135 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate Saturday-only rides start on the coming Saturday
+00:41 +136 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate never starts on the day of booking
+00:41 +137 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month weekdays with a return trip
+00:41 +138 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month one day a week, one way
+00:41 +139 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: daysLabel ranges, single days, lists and every day
+00:41 +140 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: arrive-by pickup leaves trip time plus a buffer
+00:41 +141 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: dates are formatted like the designs
+00:41 +142 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: greeting follows the time of day
+00:41 +143 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: rides.next: the next ride of the series, assigned to Ravi, "Driver confirmed"
+00:41 +144 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: on the way → arrived → picked up → completed, with the state labels of API.md
+00:42 +145 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: ride.live: no position before On my way
+00:42 +146 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: running late: only on the way and not picked up, once
+00:42 +147 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: paid and rate: only once completed; rate once; marks saved
+00:42 +148 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a no-show leaves the return ride booked
+00:42 +149 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a give-up is "Finding another driver"; no driver is "No driver found"
+00:42 +150 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: an unknown ride is not_found
+00:42 +151 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in verifying the code saves the session and later calls send it
+00:42 +152 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a saved session is restored at startup from /v1/me
+00:42 +153 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in no saved session means no request and Welcome
+00:42 +154 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a rejected session is cleared so the next launch shows Welcome
+00:42 +155 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in offline at startup keeps the session and reports a network error
+00:42 +156 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in errors are {code, message, state} and become ApiExceptions
+00:42 +157 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview POST /v1/series/preview with one slot per weekday and direction
+00:42 +158 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview arrive-by slots are sent as arrive_by
+00:42 +159 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview 422 start_too_soon keeps its message
+00:42 +160 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create POST /v1/series sends the usual payment and reads the finding_driver series
+00:42 +161 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create no eligible driver: no_driver_found with no offer
+00:42 +162 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create 422 ride_type_not_allowed
+00:42 +163 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get GET /v1/series/{id}: an active series with its driver per slot
+00:42 +164 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get 403 forbidden and 404 not_found
+00:42 +165 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get home reads the rider and their series that are not ended
+00:42 +166 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request POST /v1/series/{id}/cancel-request → 204
+00:42 +167 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request 409 already_assigned carries the series with its driver
+00:42 +168 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry POST /v1/series/{id}/retry with no body tries the same request again
+00:42 +169 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry with changes, the new slots and ride type are sent
+00:42 +170 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry 409 not_retryable
+00:42 +171 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: R1.3 ride types come from /v1/ride-types?flow=recurring; unknown types are skipped
+00:42 +172 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rides.next: GET /v1/rides/next with the session, rides with driver and state
+00:42 +173 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: every ride status of API.md is read
+00:42 +174 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.get: GET /v1/rides/{id}; picked up and arrived timestamps
+00:42 +175 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: GET /v1/rides/{id}/live; position, age, stale, ETA; no PIN
+00:42 +176 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live before On my way: no position, no ETA
+00:42 +177 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: 403 forbidden and 404 not_found become ApiExceptions
+00:42 +178 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: running late: POST /v1/rides/{id}/running-late → 204; 409 already_sent and wrong_status
+00:42 +179 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid: POST /v1/rides/{id}/paid {"mark"}; upi and cash
+00:42 +180 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid before completion: 409 not_completed
+00:42 +181 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rate: POST /v1/rides/{id}/rate {stars, tags, note}; 409 already_rated
+00:43 +182 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: decodes Google's example polyline
+00:43 +183 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: an empty route is no points; a cut-off one is an error
+00:43 +184 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the start, the whole route is ahead
+00:43 +185 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: partway up the first leg, it starts where the driver is
+00:43 +186 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: on the second leg, the first leg is gone
+00:43 +187 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the end, only the end is left
+00:43 +188 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP rejects numbers that are not Indian mobiles
+00:43 +189 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP accepts only the demo code
+00:43 +190 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: place search matches title or detail, case-insensitive
+00:43 +191 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview start date is the first chosen weekday from tomorrow on; nothing is saved
+00:43 +192 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview a Saturday-only ride starts on the coming Saturday
+00:43 +193 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview per-day times are kept per weekday
+00:43 +194 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview arrive-by: pickup = arrival − trip − 10 min, rounded down to 5 min
+00:43 +195 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview each ride type has its own fare
+00:43 +196 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds create opens round 1 for 15 minutes with no driver
+00:43 +197 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds round 1 closes 15 minutes later and the demo driver takes every slot
+00:43 +198 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds "Woman driver" finds nobody: three rounds, then no_driver_found
+00:43 +199 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds a type with no eligible driver is no_driver_found straight away, no rounds
+00:43 +200 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds closeRound closes the open round now
+00:43 +201 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds home lists series that are not ended
+00:43 +202 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds an unknown series is not_found
+00:43 +203 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request during finding_driver: ended, round cancelled
+00:43 +204 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request from no_driver_found: ended
+00:43 +205 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request already ended: no error
+00:43 +206 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request after the pick: already_assigned with the series and its driver
+00:43 +207 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry back to finding_driver with a fresh round 1
+00:43 +208 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry with changes: slots and preferences are rewritten, then a driver is found
+00:43 +209 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry not_retryable unless no_driver_found
+00:44 +210 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: demo commute is about 9 km and 31 minutes by auto
+00:44 +211 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares per ride type for the demo commute
+00:44 +212 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: the spec example: Koramangala to Whitefield by auto is 51 min and Rs 197
+00:44 +213 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: short trips pay the minimum fare
+00:44 +214 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares are whole rupees, base plus per km, rounded to the nearest rupee
+00:44 +215 -13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: cab fares rise with the class
+00:44 +216 -13: Some tests failed.
+
+Failing tests:
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6 Home: driver confirmed R1.6 next ride card with the driver per weekday
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after I've arrived becomes In the ride once Ravi taps Start ride
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+  ... and 9 more
