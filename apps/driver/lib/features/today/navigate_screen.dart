@@ -288,7 +288,7 @@ class _NavigateScreenState extends State<NavigateScreen> {
                   Text(arrived != null ? 'Picking up · at ${formatClock(arrived)}' : 'Picking up · $mins min',
                       key: const Key('nav.pickingUp'), style: AppText.body(12, weight: FontWeight.w600, color: AppColors.yellow)),
                   const SizedBox(height: 2),
-                  Text(r.rider.name, style: AppText.body(16, weight: FontWeight.w600)),
+                  Text(r.rider.firstName, key: const Key('nav.rider'), style: AppText.body(16, weight: FontWeight.w600)),
                   Text(r.pickup.label, style: AppText.body(13, color: AppColors.muted)),
                 ],
               ),

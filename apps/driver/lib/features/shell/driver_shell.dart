@@ -31,21 +31,35 @@ class _DriverShellState extends State<DriverShell> {
   /// Bumped on every tab tap, so the tab's screen is built afresh and reloads.
   int _opened = 0;
 
+  /// The win banner opened Your week in the Today tab (at this week's
+  /// Monday); any tab tap goes back to the tab's own screen.
+  bool _week = false;
+  DateTime? _weekStart;
+
   void _select(DriverTab tab) => setState(() {
         _tab = tab;
+        _week = false;
+        _weekStart = null;
         _opened++;
       });
 
-  /// The win banner on Requests: Your week, at the week the new rides start.
-  void _openWeek(DateTime? start) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => WeekScreen(start: start),
-    ));
-  }
+  /// The win banner on Requests: Your week (D2.3) at the week the new rides
+  /// start, in the Today tab so the bottom bar stays.
+  void _openWeek(DateTime? start) => setState(() {
+        _tab = DriverTab.today;
+        _week = true;
+        _weekStart = start;
+        _opened++;
+      });
 
   @override
   Widget build(BuildContext context) {
     final Widget body = switch (_tab) {
+      DriverTab.today when _week => WeekScreen(
+          key: ValueKey('week.$_opened'),
+          start: _weekStart,
+          onOpenRequests: () => _select(DriverTab.requests),
+        ),
       DriverTab.today => TodayScreen(
           key: ValueKey('today.$_opened'),
           onOpenRequests: () => _select(DriverTab.requests),

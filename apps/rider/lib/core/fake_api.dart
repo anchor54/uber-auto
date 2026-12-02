@@ -634,11 +634,11 @@ class FakeRiderApi implements RiderApi {
     if (r.status != RideStatus.completed) throw _conflict('not_completed', 'Rate the ride once it has ended.', id);
     if (r.riderStars != null) throw _conflict('already_rated', 'You already rated this ride.', id);
     if (rating.stars < 1 || rating.stars > 5) throw const ApiException('bad_stars', 'Choose 1 to 5 stars.');
-    final note = rating.note?.trim();
+    final trimmed = rating.note?.trim();
     _rides[id] = _rides[id]!.copyWith(
       riderStars: rating.stars,
       riderTags: rating.tags,
-      riderNote: note == null || note.isEmpty ? null : note,
+      riderNote: trimmed == null || trimmed.isEmpty ? null : trimmed,
     );
     return _find(id);
   }

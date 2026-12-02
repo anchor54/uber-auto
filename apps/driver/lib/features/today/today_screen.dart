@@ -441,8 +441,10 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.only(right: 10),
+                  // Under way: Start navigation leads back to the ride's screen,
+                  // where it was (pickup or drop-off).
                   child: live
-                      ? PrimaryButton(label: 'Continue ride', height: 52, onPressed: () => _openRide(r))
+                      ? PrimaryButton(label: 'Start navigation', height: 52, onPressed: () => _openRide(r))
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

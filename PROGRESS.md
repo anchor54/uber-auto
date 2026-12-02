@@ -30,6 +30,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R2+D3 backend test writer | 166,555 |
 | R2+D3 backend implementer | 279,492 |
 | R2+D3 app test writer | 253,600 |
+| R2+D3 app implementer | 409,871 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
