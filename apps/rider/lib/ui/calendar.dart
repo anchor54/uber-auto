@@ -145,36 +145,68 @@ class _CalendarSheet extends StatefulWidget {
 }
 
 class _CalendarSheetState extends State<_CalendarSheet> {
-  late DateTime _month = monthOf(widget.initial ?? widget.first);
+  /// The month the sheet opens on, scrolled into view after the first frame.
+  final _initialMonth = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _initialMonth.currentContext;
+      if (ctx != null && mounted) Scrollable.ensureVisible(ctx);
+    });
+  }
 
   bool _allowed(DateTime d) =>
       !d.isBefore(widget.first) && !d.isAfter(widget.last) && (widget.selectable?.call(d) ?? true);
 
   @override
   Widget build(BuildContext context) {
-    final canBack = monthOf(widget.first).isBefore(_month);
-    final canOn = _month.isBefore(monthOf(widget.last));
+    // Every month from first to last is built (one under the other), so each
+    // day's key is in the tree and a day further on is a scroll away.
+    final start = monthOf(widget.initial ?? widget.first);
+    final months = <DateTime>[
+      for (var m = monthOf(widget.first); !m.isAfter(monthOf(widget.last)); m = monthOf(m, 1)) m,
+    ];
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(widget.title, style: AppText.display(20)),
             ),
-            const SizedBox(height: 8),
-            MonthSwitcher(
-              month: _month,
-              keyPrefix: 'date',
-              onPrevious: canBack ? () => setState(() => _month = monthOf(_month, -1)) : null,
-              onNext: canOn ? () => setState(() => _month = monthOf(_month, 1)) : null,
+            Flexible(
+              child: SingleChildScrollView(
+                key: const Key('date.list'),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final m in months)
+                      Padding(
+                        key: sameDay(m, start) ? _initialMonth : null,
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                              child: Text(formatMonth(m), key: Key('date.month.${m.year}-${m.month}'),
+                                  style: AppText.body(16, weight: FontWeight.w600)),
+                            ),
+                            MonthGrid(month: m, cellBuilder: _cell),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
-            MonthGrid(month: _month, cellBuilder: _cell),
           ],
         ),
       ),
