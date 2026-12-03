@@ -61,7 +61,7 @@ void main() {
     // Back on Today the switch (where shown) reads off. On my way left us on
     // NavigateScreen, which covers the tabs, so pop back to the shell first.
     while (find.byType(NavigateScreen).evaluate().isNotEmpty) {
-      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      Navigator.of(tester.element(find.byType(NavigateScreen).last)).pop();
       await tester.pump(const Duration(milliseconds: 400));
     }
     await r.openToday();
