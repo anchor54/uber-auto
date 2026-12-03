@@ -17,8 +17,8 @@ void main() {
       expect(inCard(find.text(time12(firstPickup))), findsOneWidget);
       expect(inCard(find.textContaining('→')), findsWidgets);
       expect(inCard(find.textContaining(dropTitle)), findsWidgets);
-      expect(inCard(find.textContaining('$driverName ·')), findsWidgets, reason: '"{driver} · {vehicle type}"');
-      expect(inCard(find.textContaining(demoPlate)), findsOneWidget, reason: '"{vehicle} · {plate} · your driver {days}"');
+      expect(inCard(find.textContaining('$driverName Kumar ·')), findsWidgets, reason: '"{driver} · {vehicle type}"');
+      expect(inCard(find.textContaining('$demoPlate · your driver')), findsOneWidget, reason: '"{vehicle} · {plate} · your driver {days}"');
       expect(inCard(find.textContaining('your driver')), findsOneWidget);
       expect(inCard(find.text('RK')), findsOneWidget, reason: 'the driver\'s initials');
       await leave(tester);

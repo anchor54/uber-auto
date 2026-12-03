@@ -183,8 +183,9 @@ void main() {
       expect(find.textContaining('₹'), findsNothing, reason: 'nothing is owed');
       await r.tap('got_it');
       expect(find.textContaining('had to leave'), findsNothing);
-      // Later rides are unaffected: the return ride is still booked.
-      final next = await r.nextRide();
+      // Later rides are unaffected: the return ride is still booked. (rides.next
+      // keeps the no-show for an hour, API.md, so read the schedule.)
+      final next = (await r.read(() => r.api.rides())).firstWhere((x) => x.direction == RideDirection.returnLeg);
       expect(next.status, RideStatus.assigned);
       await leave(tester);
     });

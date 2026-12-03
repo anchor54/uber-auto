@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_scope.dart';
 import '../../core/dialer.dart';
 import '../../core/models.dart';
+import '../../core/push.dart';
 import '../../ui/live_map.dart';
 import '../../ui/ride_map.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import 'arrived_screen.dart';
 import 'ride_format.dart';
 import 'ride_tracker.dart';
 
@@ -24,10 +28,63 @@ Future<void> Function(BuildContext context, String text) shareTrip = (context, t
 /// R2.3 In the ride: "{Morning / Evening} ride · in progress" with SOS,
 /// "Arriving {time}", "{n} min to {drop-off}", a progress bar, the map, and
 /// the driver with Share trip. (Change drop is gone: no changes on the day.)
-class InRideScreen extends StatelessWidget {
-  const InRideScreen({super.key, required this.tracker});
+class InRideScreen extends StatefulWidget {
+  const InRideScreen({super.key, required this.rideId, this.ride, this.tracker});
 
-  final RideTracker tracker;
+  final String rideId;
+
+  /// The ride as last read, shown until the first answer.
+  final Ride? ride;
+
+  /// For tests; normally the screen makes its own, polling ride.live every
+  /// [AppScope.livePollEvery].
+  final RideTracker? tracker;
+
+  @override
+  State<InRideScreen> createState() => _InRideScreenState();
+}
+
+class _InRideScreenState extends State<InRideScreen> {
+  RideTracker? _tracker;
+  StreamSubscription<PushEvent>? _pushEvents;
+  bool _left = false;
+
+  RideTracker get tracker => _tracker!;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tracker != null) return;
+    final scope = AppScope.of(context);
+    _tracker = widget.tracker ??
+        RideTracker(api: scope.api, rideId: widget.rideId, clock: scope.clock, every: scope.livePollEvery, initial: widget.ride);
+    _tracker!.addListener(_follow);
+    _tracker!.start();
+    _pushEvents = scope.push.events.where((e) => e.rideId == widget.rideId).listen((_) => _tracker?.poll());
+  }
+
+  /// Completed: R2.4 takes over.
+  void _follow() {
+    final ride = _tracker?.ride;
+    if (_left || ride == null || !mounted) return;
+    if (ride.phase == RidePhase.completed) {
+      _left = true;
+      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => ArrivedScreen(ride: ride)));
+    } else if (ride.phase.isOver) {
+      _left = true;
+      Navigator.of(context).pop();
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _pushEvents?.cancel();
+    _tracker?.removeListener(_follow);
+    if (widget.tracker == null) _tracker?.dispose();
+    super.dispose();
+  }
 
   Future<void> _sos(BuildContext context) async {
     final call = await showDialog<bool>(
@@ -53,7 +110,8 @@ class InRideScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ride = tracker.ride!;
+    final ride = tracker.ride;
+    if (ride == null) return const Scaffold(body: Center(child: CircularProgressIndicator(color: AppColors.green)));
     final live = tracker.live;
     final now = AppScope.of(context).clock.now();
     final pickedUp = ride.pickedUpAt ?? now;

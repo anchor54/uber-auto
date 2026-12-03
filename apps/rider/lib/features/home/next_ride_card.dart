@@ -67,6 +67,26 @@ class NextRideCard extends StatelessWidget {
     return (r.chipLabel, bg, fg);
   }
 
+  /// "Mon: Ravi · sedan KA 01 AB 1234 · 8:40 AM" (or "Mon: no driver yet").
+  Widget _slotLine(int day) {
+    final slot = series.slotFor(day, RideDirection.outbound);
+    final d = slot?.driver;
+    final text = d == null ? 'no driver yet' : '${d.firstName} · ${series.rideType.noun} ${d.plate}';
+    return Padding(
+      key: Key('home.slot.${dayCode(day)}'),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text.rich(
+        TextSpan(
+          style: AppText.body(12, color: AppColors.muted),
+          children: [
+            TextSpan(text: '${weekdayShort(day)}: ', style: AppText.body(12, weight: FontWeight.w600, color: AppColors.ink)),
+            TextSpan(text: '$text · ${formatTime(slot?.pickupTime ?? 0)}'),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = ride;
@@ -77,7 +97,6 @@ class NextRideCard extends StatelessWidget {
     final outbound = (r?.direction ?? slot?.$3 ?? RideDirection.outbound) == RideDirection.outbound;
     final from = r?.pickup ?? (outbound ? series.pickup : series.drop);
     final to = r?.drop ?? (outbound ? series.drop : series.pickup);
-    final (hm, ampm) = minutes == null ? ('–', '') : splitTime(minutes);
     final (chip, chipBg, chipFg) = _chip(r);
 
     // The ride's driver, else the series' (the first slot with one).
@@ -116,22 +135,14 @@ class NextRideCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(hm, key: const Key('home.nextTime'), style: AppText.display(36, letterSpacing: -1)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '$ampm · ${from.title} → ${to.title}',
-                  key: const Key('home.nextRoute'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.body(15, weight: FontWeight.w600),
-                ),
-              ),
-            ],
+          Text(minutes == null ? '–' : formatTime(minutes), key: const Key('home.nextTime'), style: AppText.display(36, letterSpacing: -1)),
+          const SizedBox(height: 2),
+          Text(
+            '${from.title} → ${to.title}',
+            key: const Key('home.nextRoute'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.body(15, weight: FontWeight.w600),
           ),
           if (r != null && r.phase == RidePhase.onTheWay && etaMinutes != null) ...[
             const SizedBox(height: 4),
@@ -147,7 +158,7 @@ class NextRideCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${driver.firstName} · ${(r?.rideType ?? series.rideType).label}',
+                      Text('${driver.name} · ${(r?.rideType ?? series.rideType).label}',
                           key: const Key('home.driver'), style: AppText.body(14, weight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Text(
@@ -160,6 +171,9 @@ class NextRideCard extends StatelessWidget {
               ],
             ),
           ],
+          const SizedBox(height: 10),
+          // R1.6: each weekday's driver, one line per day.
+          for (final d in (series.weekdays.toList()..sort())) _slotLine(d),
           if (track || skip || payRate) const SizedBox(height: 14),
           if (track)
             PrimaryButton(key: const Key('home.track'), label: 'Track ride', height: 48, onPressed: onTrack)

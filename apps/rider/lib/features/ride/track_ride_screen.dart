@@ -15,11 +15,11 @@ import 'in_ride_screen.dart';
 import 'ride_format.dart';
 import 'ride_tracker.dart';
 
-/// R2.2 Track ride, and the screens that follow it for one ride. The ride's
-/// phase picks what shows, so the rider can't get stuck on the wrong one:
-///   driver confirmed, on the way, arrived → Track ride ·
-///   picked up → R2.3 [InRideScreen] · completed → R2.4 [ArrivedScreen] ·
-///   no-show → R2.5's notice · anything else → a short note.
+/// R2.2 Track ride for one ride: driver confirmed, on the way, arrived.
+/// When the ride moves on, it gives way so the rider can't get stuck on the
+/// wrong screen: picked up → replaced by R2.3 [InRideScreen]; completed →
+/// replaced by R2.4 [ArrivedScreen]; a no-show → back to Home, which shows
+/// R2.5's notice; anything else → a short note.
 ///
 /// Polls ride.live every [AppScope.livePollEvery] (10 s) while open, and at
 /// once when a push about this ride arrives.
@@ -52,6 +52,7 @@ class _TrackRideScreenState extends State<TrackRideScreen> {
       _tracker = widget.tracker ??
           RideTracker(api: scope.api, rideId: widget.rideId, clock: scope.clock, every: scope.livePollEvery, initial: widget.ride);
       _tracker!.addListener(_loadNext);
+      _tracker!.addListener(_follow);
       _tracker!.start();
       // A push about this ride ("Ravi has arrived", …) means it moved: ask
       // now rather than at the next poll.
@@ -69,10 +70,33 @@ class _TrackRideScreenState extends State<TrackRideScreen> {
     if (mounted && next != null) setState(() => _next = next);
   }
 
+  bool _left = false;
+
+  /// Gives way to the screen for the ride's new phase.
+  void _follow() {
+    final ride = _tracker?.ride;
+    if (_left || ride == null || !mounted) return;
+    final navigator = Navigator.of(context);
+    switch (ride.phase) {
+      case RidePhase.inRide:
+        _left = true;
+        navigator.pushReplacement(MaterialPageRoute<void>(builder: (_) => InRideScreen(rideId: ride.id, ride: ride)));
+      case RidePhase.completed:
+        _left = true;
+        navigator.pushReplacement(MaterialPageRoute<void>(builder: (_) => ArrivedScreen(ride: ride, next: _next)));
+      case RidePhase.noShow:
+        _left = true;
+        navigator.pop();
+      default:
+        break;
+    }
+  }
+
   @override
   void dispose() {
     _pushEvents?.cancel();
     _tracker?.removeListener(_loadNext);
+    _tracker?.removeListener(_follow);
     if (widget.tracker == null) _tracker?.dispose();
     super.dispose();
   }
@@ -86,9 +110,8 @@ class _TrackRideScreenState extends State<TrackRideScreen> {
         final ride = t.ride;
         if (ride == null) return _Loading(error: t.error);
         return switch (ride.phase) {
-          RidePhase.inRide => InRideScreen(tracker: t),
-          RidePhase.completed => ArrivedScreen(ride: ride, next: _next),
-          RidePhase.noShow => NoShowNotice(ride: ride, next: _next),
+          // Giving way (see _follow).
+          RidePhase.inRide || RidePhase.completed || RidePhase.noShow => const _Loading(),
           RidePhase.confirmed || RidePhase.onTheWay || RidePhase.arrived => _TrackView(tracker: t, next: _next),
           _ => _ClosedView(ride: ride),
         };

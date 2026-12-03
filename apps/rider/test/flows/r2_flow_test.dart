@@ -119,7 +119,8 @@ void main() {
     expect(find.textContaining('This ride is marked as missed.'), findsOneWidget);
     await r.tap('got_it');
     expect(find.textContaining('This ride is marked as missed.'), findsNothing);
-    final next = await r.nextRide();
+    // rides.next keeps the no-show for an hour (API.md); the return ride is in the schedule.
+    final next = (await r.read(() => r.api.rides())).firstWhere((x) => x.direction == RideDirection.returnLeg);
     expect(next.direction, RideDirection.returnLeg);
     expect(next.status, RideStatus.assigned);
     await leave(tester);
