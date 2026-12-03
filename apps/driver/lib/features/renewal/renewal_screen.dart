@@ -346,8 +346,16 @@ class _RenewalViewState extends State<RenewalView> with DriverRefresh<RenewalVie
           Wrap(
             spacing: 8,
             children: [
-              LinkButton(label: 'Copy UPI ID', onPressed: () => _copy(p.payeeUpi, 'UPI ID')),
-              LinkButton(label: 'Copy reference', onPressed: () => _copy(p.reference, 'Reference')),
+              // Both read "Copy" as in the spec; KeyedSubtree keeps their
+              // label keys from clashing as siblings.
+              KeyedSubtree(
+                key: const Key('renewal.copyUpi'),
+                child: LinkButton(label: 'Copy', onPressed: () => _copy(p.payeeUpi, 'UPI ID')),
+              ),
+              KeyedSubtree(
+                key: const Key('renewal.copyReference'),
+                child: LinkButton(label: 'Copy', onPressed: () => _copy(p.reference, 'Reference')),
+              ),
             ],
           ),
         ],
