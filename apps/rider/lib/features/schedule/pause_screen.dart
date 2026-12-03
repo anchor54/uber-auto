@@ -118,7 +118,6 @@ class _PauseScreenState extends State<PauseScreen> {
       _serverError = null;
     });
     final api = AppScope.of(context).api;
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final from = _from!, back = _backOn!;
     final editing = widget.editing;
@@ -133,8 +132,6 @@ class _PauseScreenState extends State<PauseScreen> {
         await api.pause(_series.id, from: from, backOn: back);
       }
       navigator.pop(true);
-      toast(messenger, 'Paused ${formatDateCompact(from)} – ${formatDateCompact(addDays(back, -1))}. '
-          '${driverFirst(_series.mainDriver)} keeps your days.');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
