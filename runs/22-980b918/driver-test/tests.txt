@@ -1,0 +1,496 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d6_flow_test.dart
+00:00 +0: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d6_flow_test.dart: switch on → 30-s request → I'm interested → picked → Pickup → ride → summary → Received by UPI, on small phone 360x640
+00:01 +1: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d6_flow_test.dart: switch on → 30-s request → I'm interested → picked → Pickup → ride → summary → Received by UPI, on iPhone 14 390x844
+00:01 +2: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d6_flow_test.dart: the switch turns itself off on On my way for a regular ride
+00:02 +3: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart
+00:03 +3: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart: 3 days off → rides offered → covers show → cancel: uncovered rides come back, on small phone 360x640
+00:04 +4: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart: 3 days off → rides offered → covers show → cancel: uncovered rides come back, on iPhone 14 390x844
+00:05 +5: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart: cancel leave before any cover: every ride comes back; the leave can be taken again
+00:05 +6: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart: release Wednesdays: Your regular days → ⋯ → Stop driving Priya on Wednesdays → Stop Wednesdays
+00:06 +7: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d4_flow_test.dart: change day off SUN → FRI: preview, Change day off; Fridays go, the rest stay
+00:06 +8: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart
+00:07 +8: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 see request → interested → win banner → week on small phone 360x640
+00:08 +9: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 see request → interested → win banner → week on iPhone 14 390x844
+00:08 +10: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 see request → interested → win banner → week on Pixel 7 412x915
+00:08 +11: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 interested, then withdrawn: the window closes with no win
+00:09 +12: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 interested, another driver picked: result card, no rides
+00:09 +13: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d2_flow_test.dart: D2 survives the slow network used in demo mode
+00:10 +14: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d5_flow_test.dart
+00:10 +14: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d5_flow_test.dart: renewal on time: 27 Nov paid → 28 Nov due → I've paid → confirmed → paid till 31 Dec, on small phone 360x640
+00:12 +15: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d5_flow_test.dart: lapse: unpaid → 5 Dec paused → 6 Dec Account paused, offers hidden, rides held → pay → live again, on small phone 360x640
+00:12 +16: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d5_flow_test.dart: renewal on time: 27 Nov paid → 28 Nov due → I've paid → confirmed → paid till 31 Dec, on iPhone 14 390x844
+00:13 +17: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d5_flow_test.dart: lapse: unpaid → 5 Dec paused → 6 Dec Account paused, offers hidden, rides held → pay → live again, on iPhone 14 390x844
+00:13 +18: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart
+00:14 +18: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 sign up → documents → vehicle → day off → approved → paid → live on small phone 360x640
+00:16 +19: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 sign up → documents → vehicle → day off → approved → paid → live on iPhone 14 390x844
+00:17 +20: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 survives the slow network used in demo mode
+00:20 +21: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 changes needed: the licence is rejected, replaced, submitted again, then approved
+00:21 +22: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 rejected: the reason, Contact support, no plan
+00:22 +23: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d1_flow_test.dart: D1 a payment the admin could not find: claim again, then live
+00:22 +24: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart
+00:22 +24: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart: D3 Wednesday: Priya picked up and dropped, paid by UPI; Ankit a no-show, on small phone 360x640
+00:24 +25: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart: D3 Wednesday: Priya picked up and dropped, paid by UPI; Ankit a no-show, on iPhone 14 390x844
+00:24 +26: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart: D3 Wednesday: Priya picked up and dropped, paid by UPI; Ankit a no-show, on Pixel 7 412x915
+00:25 +27: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart: D3 give-up: ⋯ → Can't do this ride → Give up this ride; Today keeps the rest
+00:25 +28: /home/runner/work/uber-auto/uber-auto/apps/driver/test/flows/d3_flow_test.dart: D3 relaunch on the way: Today reopens the ride where it was
+00:25 +29: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart
+00:26 +29: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend (setUpAll)
+00:26 +29: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend read: off; no location accepted without a ride while off
+00:26 +30: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend on: open, a stop time (or none with no regular ride left) not in the past; location accepted
+00:26 +31: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend off again
+00:26 +32: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend offers() still reads (one-time offers are kind ride with a ride id)
+00:26 +33: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d6_driver_api_contract_test.dart: D6 demo backend (tearDownAll)
+00:26 +33: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart
+00:27 +33: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend (setUpAll)
+00:27 +33: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend regular_days: a day off in 1..7 or null; slots with weekdays and times
+00:27 +34: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend day_off.preview of the current day off releases nothing; a bad weekday is bad_weekday
+00:27 +35: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend slot.release of a slot that isn't this driver's: not_your_slot (or not_found)
+00:27 +36: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend leave.preview: bad_range for the past, To before From, over 30 days
+00:27 +37: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend leave: add, list, overlap, shorten, cancel, already_ended
+00:27 +38: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d4_driver_api_contract_test.dart: D4 demo backend (tearDownAll)
+00:27 +38: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart
+00:28 +38: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend signup: signing_up with a DRV-nnnnn reference, every document missing
+00:28 +39: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend items: upload_url under driver-docs/<id>/; uploaded items count; bad type, bad UPI refused
+00:28 +40: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend vehicle and day off: the plate is upper-cased; day off ISO or none
+00:28 +41: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend submit with two documents missing: 409 incomplete; still signing_up
+00:28 +42: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend submitted: locked; plan and claim not_approved
+00:28 +43: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend a rejected item: changes_needed, only it can be replaced, submit again
+00:28 +44: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend approved → plan → claim → confirmed: live until the period ends
+00:28 +45: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend a rejected claim can be claimed again
+00:28 +46: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d1_driver_api_contract_test.dart: D1 on demo backend rejected for good: the reason; no plan
+00:28 +47: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart
+00:28 +47: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend (setUpAll)
+00:28 +47: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend a wrong code is invalid_code
+00:28 +48: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend offers.list shows a new request with its terms; offer.get agrees
+00:28 +49: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend mark and withdraw interest; both repeatable
+00:28 +50: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend Not for me: dismissed requests leave the list
+00:28 +51: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend interested when the window closes: picked, a result card, new rides in the week
+00:28 +52: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend a late tap is 409 offer_closed with the offer as state
+00:28 +53: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend an offer the driver never received is not_found
+00:28 +54: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/driver_api_contract_test.dart: demo backend (tearDownAll)
+00:28 +54: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart
+00:29 +54: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart: D5 demo backend (setUpAll)
+00:29 +54: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart: D5 demo backend subscription.get: a state, the renewal block, the full monthly price for a whole month
+00:29 +55: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart: D5 demo backend driver.claim_payment for a month far ahead: refused (not_due), nothing saved
+00:29 +56: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart: D5 demo backend earnings.month (this month): totals add up, commission 0
+00:29 +57: /home/runner/work/uber-auto/uber-auto/apps/driver/test/contract/d5_driver_api_contract_test.dart: D5 demo backend (tearDownAll)
+00:29 +57: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart
+00:30 +57: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 header, seven rows with names and hints, note, button
+00:30 +58: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 Upload offers camera or gallery, shows a preview, then "Uploaded" with Replace
+00:30 +59: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 from the gallery works too
+00:30 +60: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 cancelling the picker changes nothing
+00:31 +61: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 a failed upload: "Upload failed. Try again." in the row; trying again works
+00:31 +62: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 a photo over 5 MB is refused and nothing is saved
+00:31 +63: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 UPI ID: Add, then saved and counted
+00:31 +64: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 all seven: "7 of 7 added"
+00:32 +65: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 an item uploaded earlier shows "Uploaded" when the screen opens
+00:32 +66: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 "Continue to vehicle" is enabled with items missing
+00:32 +67: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 changes needed: "Fix" with the reason; verified rows locked; the rejected one can be replaced
+00:32 +68: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_2_documents_test.dart: D1.2 Documents D1.2 after submit: read only, no Replace
+00:32 +69: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1b_later_card_test.dart
+00:32 +69: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1b_later_card_test.dart: a later request: a "One-time ride" card on Requests, 5-minute window, no full-screen ring
+00:33 +70: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1b_later_card_test.dart: interested from the card; the window closes after 5 minutes and Ravi is picked: an assigned ride
+00:34 +71: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1b_later_card_test.dart: the card opens the one-ride layout
+00:34 +72: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart
+00:34 +72: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: title, weekly day off with Change, a card per rider with route and weekday rows
+00:36 +73: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: regular_days: Priya Mon/Wed/Fri 8:30, Ankit Mon–Fri 9:50, day off Sunday
+00:36 +74: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: ⋯ → Stop driving Priya on Wednesdays: the confirm with Stop Wednesdays and Keep
+00:36 +75: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: Keep changes nothing
+00:36 +76: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: Stop Wednesdays: the slot goes, Wednesday rides leave the run, Mon and Fri stay
+00:37 +77: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: Change → Fri: the preview names Priya and Ankit; Change day off and Cancel
+00:37 +78: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: Cancel keeps Sunday and every Friday
+00:37 +79: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: Change day off to Friday: day off FRI, Friday slots and rides go, other days stay
+00:38 +80: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_3_regular_days_test.dart: a day off with no rides (Sat): nothing to stop
+00:38 +81: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart
+00:38 +81: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart: D1.4 Day off D1.4 copy: step, title, line, seven chips and "No fixed day off", note, button
+00:39 +82: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart: D1.4 Day off D1.4 nothing is pre-selected and a choice is required
+00:39 +83: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart: D1.4 Day off D1.4 single choice: the last tapped day wins; submit → D1.5
+00:39 +84: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart: D1.4 Day off D1.4 "No fixed day off" is a choice
+00:39 +85: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_4_day_off_test.dart: D1.4 Day off D1.4 incomplete: a sheet lists the missing items, each opening its screen
+00:39 +86: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart
+00:40 +86: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 copy: step, title, benefits, fields, terms, buttons
+00:40 +87: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 Get code needs a 2+ character name, 10 digits and the tick
+00:41 +88: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 without the tick, Get code does nothing
+00:41 +89: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 a wrong code: "That code didn't match" under the field
+00:41 +90: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 the right code registers the driver and opens D1.2
+00:41 +91: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_1_sign_up_test.dart: D1.1 Sign up D1.1 "Already registered? Log in" goes to sign-in
+00:41 +92: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_6_plan_test.dart
+00:42 +92: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_6_plan_test.dart: D1.6 Plan D1.6 copy: title, the auto plan card, the note
+00:42 +93: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_6_plan_test.dart: D1.6 Plan D1.6 "Continue to payment" opens D1.7
+00:42 +94: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart
+00:43 +94: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings title, month, fares as marked, commission ₹0 (27 Nov)
+00:44 +95: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings regular riders: one row each with days, ways, since and fare
+00:44 +96: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings Not paid yet: an unmarked ride counts; tapping lists it with Mark paid
+00:44 +97: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings plan card, paid: "Auto plan", "Paid till 30 Nov · next fee due 1 Dec", Manage
+00:44 +98: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings plan card, due (28 Nov): "December fee due · 6 days left", ₹1199, Pay now opens D5.2
+00:44 +99: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings plan card, claimed: "Checking your payment · paid on 28 Nov"
+00:45 +100: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings plan card, paused: "Paused since 5 Dec", Pay and reactivate opens D5.3
+00:45 +101: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_1_earnings_test.dart: D5.1 Earnings after the admin confirms December: "Paid till 31 Dec · next fee due 1 Jan"
+00:45 +102: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart
+00:45 +102: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 copy: step, title, types, fields, switches, tiles, note
+00:46 +103: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 Cab adds Hatchback / Sedan / SUV and the Working AC switch
+00:46 +104: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 an auto with three photos: saved, plate upper-cased, then D1.4
+00:47 +105: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 a sedan cab
+00:47 +106: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 a photo tile takes, then replaces, its photo
+00:47 +107: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_3_vehicle_test.dart: D1.3 Vehicle D1.3 opens with the saved vehicle
+00:47 +108: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart
+00:48 +108: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: title, the promise, From and To, the note; Take is disabled until dates are chosen
+00:49 +109: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: Wed 18 Nov: "2 rides need a cover", one row per rider with their times; Take 1 day off
+00:50 +110: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: Wed 18 – Fri 20: 5 rides, Priya 2 and Ankit 3; "Take 3 days off"
+00:50 +111: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: a weekend with no rides: no rider rows, and Take 2 days off still works
+00:50 +112: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: confirming hands the rides over: they leave Ravi's run, Friday stays
+00:51 +113: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: an overlap shows "You already have time off on …" and adds nothing
+00:51 +114: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_1_take_time_off_test.dart: a ride already on the way is left out of the preview
+00:51 +115: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart
+00:52 +115: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: title, what moves, the ride card, reasons, what happens next, both buttons
+00:53 +116: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: Keep it goes back to Today and changes nothing
+00:53 +117: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: Give up this ride with "Vehicle problem": the ride leaves Today; the reason is sent
+00:54 +118: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: with no reason chosen, none is sent
+00:54 +119: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: only that one ride moves: Ankit's later rides stay with Ravi
+00:54 +120: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: API rules (R2-I12, R2-I13) the evening before: needs_driver; giving it up again is wrong_status
+00:54 +121: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: API rules (R2-I12, R2-I13) after pickup time: too_late
+00:54 +122: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_5_cant_do_ride_test.dart: API rules (R2-I12, R2-I13) once on the way: wrong_status
+00:54 +123: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart
+00:55 +123: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart: D5.2 Renewal due 1 Dec, before a claim: chip, title, line, amount card, pay-by, UPI and reference, warning, button
+00:56 +124: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart: D5.2 Renewal due 28 Nov: "Due · 6 days left"
+00:56 +125: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart: D5.2 Renewal due 4 Dec: "Due today"
+00:56 +126: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart: D5.2 Renewal due I've paid: Checking your payment, Paid on {date}, We'll confirm soon; the claim is December's
+00:56 +127: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_2_renewal_due_test.dart: D5.2 Renewal due after a rejection: an orange note with the reason, the button active again
+00:57 +128: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart
+00:57 +128: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 submitted: "We're checking your details", everything waiting
+00:58 +129: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 changes needed: the rejected item, its reason and "Fix now"
+00:58 +130: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 changes needed: "Submit again" does nothing until the item is replaced
+00:58 +131: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 "Fix now" opens the documents screen at the rejected item
+00:58 +132: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 fixed via "Fix now": back on D1.5, "Submit again" → submitted
+00:58 +133: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 replaced before opening: "Submit again" submits
+00:58 +134: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 a rejected vehicle: the Vehicle row says "Fix"; "Fix now" opens D1.3
+00:58 +135: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 approved: "You're approved", all verified, approval done, "Choose your plan"
+00:58 +136: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 rejected: "We can't approve you", the reason and Contact support only
+00:58 +137: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_5_verification_test.dart: D1.5 Verification D1.5 reads driver.get each time it opens
+00:58 +138: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart
+00:59 +138: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, before I've arrived "Picking up · {n} min", rider, pickup point, Call, I've arrived; no Start ride, no PIN
+01:00 +139: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, before I've arrived Call dials the rider
+01:00 +140: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, before I've arrived the wait note: 10 minutes, then the next pickup
+01:00 +141: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, before I've arrived "Rider not here?" can't be used before arriving
+01:00 +142: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, before I've arrived a "running late" push from the rider shows on the pickup screen
+01:01 +143: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, after I've arrived I've arrived gives way to Start ride, with no PIN boxes
+01:01 +144: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, after I've arrived arrived before pickup: "Rider not here?" opens 10 minutes after pickup time (8:40)
+01:01 +145: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, after I've arrived arrived after pickup: it opens 10 minutes after arrival (8:33 → 8:43)
+01:01 +146: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.2 Pickup, after I've arrived Start ride sets picked_up_at and shows the drop-off
+01:02 +147: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.4 Drop-off "Dropping Priya · arrive {time}", the drop-off, End ride and SOS
+01:02 +148: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: D3.4 Drop-off End ride completes the ride and opens Ride complete
+01:02 +149: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: the API rules the pickup screens rely on On my way more than 60 minutes before pickup is too_early
+01:02 +150: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: the API rules the pickup screens rely on End ride before Start ride is not_started; Start ride needs no PIN
+01:02 +151: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_2_pickup_test.dart: the API rules the pickup screens rely on a location for a ride that isn't on the way is not_on_the_way
+01:02 +152: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart
+01:03 +152: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: "Ride complete", "{rider} dropped at {time}", "Collect from Priya" ₹197, how they usually pay
+01:04 +153: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: payment buttons save the mark, and it can be changed (not paid → cash)
+01:05 +154: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: "Anything to flag about the rider?": chips save the flag; Report a problem is there
+01:05 +155: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: the next ride: "Next · 9:50 AM", distance and time, Ankit's route, "Leave in {n} minutes to be on time"
+01:05 +156: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: Back to today's run: Priya's row reads "Dropped 9:22 AM", Ankit is next
+01:06 +157: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_6_ride_complete_test.dart: API: payment marks until midnight (R2-I17) not_paid, then cash before midnight; upi at 00:05 is too_late
+01:06 +158: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart
+01:06 +158: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart: D5 Today chip 27 Nov, paid: no chip
+01:07 +159: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart: D5 Today chip 28 Nov: "December fee due · 6 days left"
+01:07 +160: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart: D5 Today chip 1 Dec 07:00: "December fee due · 3 days left" and Ankit's 9:50 ride still on Today
+01:07 +161: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart: D5 Today chip 4 Dec: due today
+01:08 +162: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_0_today_chip_test.dart: D5 Today chip confirmed: the chip goes
+01:08 +163: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart
+01:08 +163: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 header and bottom bar
+01:09 +164: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 series request card
+01:09 +165: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 the countdown chip counts down on the clock
+01:10 +166: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 one-ride card, compact
+01:10 +167: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 newest first
+01:10 +168: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 "I'm interested" turns into "Interested" and says when we'll tell
+01:10 +169: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 "Not for me" hides the request for good
+01:10 +170: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 a win shows the green banner until tapped, which opens D2.3
+01:11 +171: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 not picked: "Went to another driver", kept 24 hours
+01:11 +172: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 the rider withdrew: "The rider withdrew this request"
+01:11 +173: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 no result card for a request the driver was not interested in
+01:11 +174: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 empty state
+01:11 +175: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_1_requests_test.dart: D2.1 Requests D2.1 the list empties once every window has passed
+01:12 +176: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart
+01:12 +176: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: D1.7 Pay D1.7 before I've paid: plan, amount now, UPI ID and reference, the button
+01:13 +177: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: D1.7 Pay D1.7 Copy puts the UPI ID and the reference on the clipboard
+01:13 +178: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: D1.7 Pay D1.7 after I've paid: "Checking your payment" (disabled) and "Paid on …"
+01:13 +179: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: D1.7 Pay D1.7 opened with a claim in: the waiting state
+01:13 +180: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: D1.7 Pay D1.7 a rejected claim: the orange note with the reason; "I've paid" works again
+01:13 +181: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d1_7_pay_test.dart: Going live Requests: the green "You're live" banner and the empty state
+01:13 +182: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart
+01:13 +182: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 header: rider, start date, ride type, rating, route and trip time
+01:14 +183: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 schedule table: Days, Pickup, "Drop, about", grouped by equal times
+01:15 +184: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 earnings: fare per ride, rides a month, usual payment
+01:15 +185: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 before interest: countdown, "Not for me" and "I'm interested"
+01:15 +186: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 after interest: the panel, the note and "Not interested any more"
+01:15 +187: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 withdrawing interest before the window closes
+01:15 +188: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 interest shows on the D2.1 card on the way back
+01:16 +189: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 "Not for me" hides the request and goes back to the list
+01:16 +190: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 after the window closes the button reads "Closed"
+01:16 +191: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_2_request_detail_test.dart: D2.2 Request detail D2.2 a late tap gets 409 offer_closed and the screen redraws as "Closed"
+01:16 +192: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart
+01:17 +192: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart: D5.3 Account paused 6 Dec: chip, Off duty, title, why, riders held with cover status, warning, amount, button
+01:18 +193: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart: D5.3 Account paused a cover picked for one of Priya's held rides: "1 of 3 rides covered"
+01:18 +194: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart: D5.3 Account paused 12 Dec, after the hold date: "Your riders have been offered to other drivers."
+01:18 +195: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart: D5.3 Account paused I've paid ₹1199, reactivate: the checking state; Today stays paused until confirmed
+01:18 +196: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d5_3_account_paused_test.dart: D5.3 Account paused Pay and reactivate on the Earnings plan card opens the same screen
+01:19 +197: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_0_switch_test.dart
+01:19 +197: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_0_switch_test.dart: the free stretch shows the switch, off at first
+01:20 +198: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_0_switch_test.dart: on: "Requests stop at {time} so you're on time for Priya at 8:30 AM", the server's time
+01:20 +199: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_0_switch_test.dart: off again: the stop line goes; the backend has it off
+01:21 +200: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_0_switch_test.dart: while on, the location goes every 30 seconds; not once off
+01:21 +201: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart
+01:21 +201: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run header: plan chip, title, "{weekday} {date} · {n} rides · {m} regular riders"
+01:22 +202: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run one row per ride in time order: time and "{rider} · {from} → {to}"
+01:22 +203: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run the next ride: "Next · leave in {n} min · {km} km to pickup"; free stretch "Free until {time}"
+01:23 +204: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run On my way is disabled with "Opens at 7:30 AM" until 60 minutes before pickup
+01:23 +205: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run On my way at 7:30 moves the ride on_the_way and opens the pickup screen
+01:23 +206: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run each ride not yet started has ⋯; a started one has not
+01:23 +207: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run ⋯ → "Can't do this ride" opens D3.5
+01:24 +208: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run the 15-minute check got there first: On my way says so and Today drops the ride
+01:24 +209: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run bottom bar: Today, Requests, Earnings, Account
+01:24 +210: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run a day with no rides says so instead of an empty timeline
+01:24 +211: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_1_today_test.dart: D3.1 Today's run fits a small phone without overflow
+01:24 +212: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart
+01:25 +212: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: title, when the riders come back, Who's covering with "Finding cover", the note, both buttons
+01:26 +213: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: leave.list: both rides finding cover, no cover yet
+01:27 +214: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: a cover is picked: the row turns to "{cover} · {vehicle}" while the screen is open
+01:27 +215: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: no cover found: the row says "No cover found"
+01:27 +216: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: Back to your week goes to Your week
+01:28 +217: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: the change sheet: a new To date, Cancel time off and "Rides already covered stay with their cover"
+01:28 +218: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: Cancel time off before any cover: both rides come back to Ravi; the leave is gone
+01:29 +219: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: Cancel time off after Priya's cover: Priya stays with Suresh, Ankit comes back
+01:29 +220: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: shorten Wed–Fri to Wed only: Thursday and Friday come back, Wednesday stays off
+01:30 +221: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_2_time_off_test.dart: Your week's Time off opens this screen again with the leave
+01:30 +222: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart
+01:30 +222: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart: the summary: title, collect the fare, UPI or cash, commission 0, next regular ride, keep the switch
+01:32 +223: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart: Received by UPI: the mark is saved; today's one-time count and amount go up
+01:32 +224: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart: Not paid yet: counted, nothing received
+01:32 +225: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart: the switch stays on after the ride; turning it off here turns it off
+01:33 +226: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_2_summary_test.dart: Back to today's run: Today with the one-time ride done and Priya next
+01:33 +227: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart
+01:34 +227: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: Requests card: "One ride", route, "{date} · {time} · cover for another driver", minutes left
+01:34 +228: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: a round-2 offer is tagged "Still open"
+01:35 +229: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: D4.4: One ride, Closes in, Cover one ride, date line, one ride only, route, fare, payment, the note
+01:35 +230: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: I'm interested → "Interested" with "Not interested any more"; withdrawing undoes it
+01:35 +231: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: Not for me: the offer leaves Requests
+01:35 +232: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: D4.5: picked → "You're covering Kavya, …" on Requests; the ride joins Tuesday with a Cover tag
+01:36 +233: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d4_4_one_ride_test.dart: D4.5: went to another driver → "This one went to another driver"; nothing joins the run
+01:36 +234: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart
+01:36 +234: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: the card: chip, fare, you keep all of it, pickup and trip lines, the note, both buttons
+01:37 +235: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: the ring: 30 at the start, 10 after 20 seconds, 0 at the end; then interest is offer_closed
+01:38 +236: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: I'm interested → "Interested · waiting"; the offer records the interest
+01:38 +237: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: Not for me closes the card and dismisses the offer
+01:38 +238: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: interested, then another driver is picked: "This one went to another driver."
+01:38 +239: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d6_1_request_test.dart: interested, then picked: Pickup opens straight away; the ride is on the way, no series
+01:38 +240: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart
+01:39 +240: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 Your week D2.3 header: week range and ride count
+01:40 +241: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 Your week D2.3 win banner names the rider and the start date
+01:40 +242: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 Your week D2.3 the new rider has a row tagged "New rider" with rides on their days
+01:40 +243: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 Your week D2.3 free time and buttons
+01:41 +244: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 Your week D2.3 rides.week: the won rides from the start date, flagged new, 14 days ahead
+01:41 +245: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d2_3_week_test.dart: D2.3 opened from the bottom bar without a win shows no banner
+01:41 +246: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart
+01:41 +246: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: "Priya hasn't come out", "You arrived at {time} · {pickup}", contact attempts, the note, both buttons
+01:43 +247: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: the ring timer shows minutes waited and stops at 10:00
+01:43 +248: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: Call again dials Priya and counts the call
+01:43 +249: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: Keep waiting goes back to the pickup; the ride stays on the way
+01:43 +250: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: Mark no-show and leave: rider_no_show, Today moves on to Ankit; Priya's Friday ride stays
+01:44 +251: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: API timing (R2-I7, R2-I8) arrived 8:33: no-show at 8:42 is too_soon, at 8:43 it works
+01:44 +252: /home/runner/work/uber-auto/uber-auto/apps/driver/test/features/d3_3_rider_not_here_test.dart: API timing (R2-I7, R2-I8) arrived 8:20 (early): counted from pickup, 8:35 → too_soon, 8:40 → works
+01:44 +253: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart
+01:44 +253: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.preview Wed 18 Nov: 2 rides need a cover, Priya 08:30 and Ankit 09:50
+01:44 +254: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.preview Wed 18 – Fri 20: 3 days, 5 rides; nothing changes
+01:44 +255: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.preview bad_range: From before today, To before From, over 30 days
+01:44 +256: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.preview from today is allowed
+01:44 +257: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.preview rides on the way or within 15 minutes are left out
+01:44 +258: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.add / leave.list the rides go to cover: needs_driver, out of the run, cover_status finding
+01:44 +259: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.add / leave.list back on: the day after the leave
+01:44 +260: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.add / leave.list 409 leave_overlaps for any shared day; adjacent is fine
+01:44 +261: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.add / leave.list add: bad_range as for the preview
+01:44 +262: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.add / leave.list week() drops the rides on leave
+01:44 +263: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: covers (hooks) coverTaken: covered with the cover's name; noCoverFound: no_cover
+01:44 +264: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change cancel before covers: rides back to Ravi (assigned); the leave goes; again is already_ended
+01:44 +265: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change cancel after a cover: the covered ride stays with the cover; the other comes back
+01:44 +266: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change a ride with no cover found stays failed after a cancel
+01:44 +267: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change shorten Wed–Fri to Wed: Thu and Fri come back; Wed stays on leave
+01:44 +268: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change lengthen Wed to Thu: Thursday's ride goes to cover too
+01:44 +269: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: leave.change a new To date over 30 days in all: bad_range
+01:44 +270: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days Priya Mon/Wed/Fri 08:30 and Ankit Mon–Fri 09:50; day off 7
+01:44 +271: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days release preview lists the slot's future rides; nothing changes
+01:44 +272: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days release: the slot leaves regular days; its rides leave the run; others stay
+01:44 +273: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days someone else's slot: not_your_slot (or not_found)
+01:44 +274: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days day-off preview FRI: Priya's and Ankit's Friday; nothing changes
+01:44 +275: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days day-off preview SAT (no rides): no slots
+01:44 +276: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days change day off to FRI: day off 5; Friday slots and rides go; the rest stay
+01:44 +277: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days change day off to SAT: just the day off, nothing released
+01:44 +278: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_fake_api_test.dart: regular days a bad weekday: bad_weekday
+01:44 +279: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart
+01:45 +279: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.register signup: signing_up, a DRV-nnnnn reference, every item missing
+01:45 +280: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.register "Bengaluru" is accepted as the city
+01:45 +281: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.register 422 terms_not_accepted, invalid_name, city_not_served; 409 already_registered
+01:45 +282: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.register a rider's number: 409 phone_in_use_as_rider
+01:45 +283: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.register offers are 403 not_eligible until live
+01:45 +284: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items upload_url: a path under driver-docs/<driver id>/, 5 MB, JPEG or PNG only
+01:45 +285: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items an uploaded document is "uploaded" and counts towards {n} of 7 added
+01:45 +286: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items uploading again replaces the item (same path) until submit
+01:45 +287: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items over 5 MB: file_too_large, nothing saved
+01:45 +288: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items UPI ID: name@handle, counted as the seventh document
+01:45 +289: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items all six photos and the UPI ID: 7 of 7 added
+01:45 +290: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items vehicle: the plate is upper-cased; the type is saved
+01:45 +291: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items vehicle: a cab with its class; 422 bad_vehicle_type
+01:45 +292: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items vehicle: another driver's plate, in lower case and without spaces, is 409 plate_in_use
+01:45 +293: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items vehicle photos are items too
+01:45 +294: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: items day off: one ISO weekday, or none ("No fixed day off")
+01:45 +295: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.submit missing items: 409 incomplete listing them; still signing_up
+01:45 +296: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.submit without a vehicle or a day off: incomplete
+01:45 +297: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.submit complete: submitted, and everything is locked
+01:45 +298: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: driver.submit plans.get and claim_payment before approval: 409 not_approved
+01:45 +299: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review a rejected item: changes_needed with the reason; the rest verified
+01:45 +300: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review changes_needed: only the rejected item can be replaced; submit again keeps verified items
+01:45 +301: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review changes_needed: submit before replacing is 409 incomplete
+01:45 +302: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review a rejected vehicle: its details can be set again
+01:45 +303: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review approve: approved, every item verified
+01:45 +304: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: review reject: rejected for good with the reason; no plan, no claim
+01:45 +305: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: plan and payment plans.get on Sat 21 Nov: the auto plan, 10 of 30 days due now, rounded up
+01:45 +306: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: plan and payment I've paid: a claimed payment for the period; twice is 409 already_claimed
+01:45 +307: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: plan and payment confirmed: live until 30 Nov, eligible, offers readable
+01:45 +308: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: plan and payment a rejected claim: the reason shows and the driver can claim again
+01:45 +309: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: approved on the last day of the month: one day due
+01:45 +310: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_fake_api_test.dart: a 31-day month: 1 Dec is 31 of 31 days, the whole price
+01:45 +311: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart
+01:45 +311: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: switch off at first; on: requests stop before Priya's pickup less travel and 20 minutes
+01:45 +312: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: switch no regular ride left today: requests_stop_at null
+01:45 +313: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: switch On my way for a regular ride turns it off
+01:45 +314: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: switch location without a ride: accepted while on, 409 not_on_the_way while off
+01:45 +315: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: now-requests a 30-second window; interest in it; after the window 409 offer_closed
+01:45 +316: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: now-requests Not for me dismisses it
+01:45 +317: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: now-requests picked: the ride is Ravi's, on the way, no series; no PIN; end → payment marks
+01:45 +318: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: now-requests lost: no ride; the result says it went to another driver
+01:45 +319: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_fake_api_test.dart: later requests a 5-minute window, even with the switch off; picked: assigned
+01:45 +320: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart
+01:46 +320: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription.get by date 27 Nov: paid; period December, full price; may claim already
+01:46 +321: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription.get by date 28 Nov: due, 6 days left; pay by Fri 4 Dec, 11:59 PM; the warning
+01:46 +322: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription.get by date 1 Dec: 3 days left; 3 Dec: "1 day left"; 4 Dec: due today
+01:46 +323: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription.get by date grace: no offers (403 not_eligible), but the rides go ahead
+01:46 +324: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: driver.claim_payment (renewal) 26 Nov: 409 not_due (more than 4 days before December)
+01:46 +325: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: driver.claim_payment (renewal) 27 Nov: claims December, the full month at the full price; claimed
+01:46 +326: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: driver.claim_payment (renewal) omitted period = the month due; a second claim: 409 already_claimed with that payment
+01:46 +327: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: driver.claim_payment (renewal) December confirmed: claiming it again is already_claimed; January on 20 Dec is not_due
+01:46 +328: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: admin.confirm_payment (renewal) on time: paid till 31 Dec, still live; push driver_payment_confirmed
+01:46 +329: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: admin.confirm_payment (renewal) rejected: can claim again
+01:46 +330: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse 4 Dec 23:00 (still in the grace): no pause
+01:46 +331: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse 5 Dec 00:05 unpaid: paused, hold until 11 Dec; push driver_paused; a repeat does nothing
+01:46 +332: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse a late first run on 7 Dec holds until 13 Dec
+01:46 +333: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse paused: the rides in the hold leave Ravi; riders listed with cover status; no offers
+01:46 +334: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse a claim under 3 days old holds the pause off; once rejected, the next run pauses
+01:46 +335: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse a claim older than 3 days does not hold it off; paused even with the claim waiting
+01:46 +336: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: subscription_lapse 12 Dec, after the hold: "Your riders have been offered to other drivers."
+01:46 +337: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: reactivation within the hold: live, paid to 31 Dec; uncovered held rides come back, covered ones stay; push
+01:46 +338: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: reactivation a paused driver may claim (renewal); 409 already_claimed for a second one
+01:46 +339: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: earnings.month five December rides marked upi, upi, cash, not_paid and none: totals by mark; commission 0
+01:46 +340: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: earnings.month regular riders with days, ways, since and fare
+01:46 +341: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: earnings.month a month with no rides: zeros
+01:46 +342: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_fake_api_test.dart: setSubscriptionUntil: driver.get shows Ravi paid through 30 Nov
+01:46 +343: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart
+01:46 +343: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: driver sign-in uses /v1/driver/auth/* and saves the token
+01:46 +344: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: 403 not_a_driver on sign-in
+01:46 +345: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: offers.list: GET /v1/offers maps offers and result cards
+01:46 +346: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: offers.list: 403 not_eligible
+01:46 +347: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: offer.get: GET /v1/offers/{id}; a closing offer cannot be answered
+01:46 +348: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: mark-interested, withdraw-interest and dismiss are POSTs answered 204
+01:46 +349: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: a late tap: 409 offer_closed carries the offer as state
+01:46 +350: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: rides.week: GET /v1/rides/week?start=… maps rides and the new flag
+01:46 +351: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/http_api_test.dart: rides.week without a start lets the server pick this week
+01:47 +352: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart
+01:47 +352: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.register: POST /v1/driver/signup {name, city, terms_accepted}
+01:47 +353: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.register: 409 phone_in_use_as_rider and already_registered; 422 terms_not_accepted
+01:47 +354: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.get: GET /v1/driver maps status, items, reasons, vehicle, day off
+01:47 +355: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.get: every status maps
+01:47 +356: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.get: a missing item, no vehicle yet, no day off
+01:47 +357: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.get: rejected with a reason; live with subscription_until and the latest payment
+01:47 +358: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.get before signup: 404 not_registered
+01:47 +359: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.upload_url: POST /v1/driver/upload-url {kind, content_type}
+01:47 +360: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: uploadDocument upload-url, PUT the bytes to the signed link, then PUT /v1/driver/documents/{kind}
+01:47 +361: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: uploadDocument the store refuses the file: an ApiException, and the item is not marked uploaded
+01:47 +362: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: uploadDocument 409 locked from upload-url
+01:47 +363: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: uploadDocument 403 not_your_path from documents/{kind}
+01:47 +364: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.set_upi: PUT /v1/driver/upi {upi_id}; 422 bad_upi
+01:47 +365: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.set_vehicle: PUT /v1/driver/vehicle with every field
+01:47 +366: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.set_vehicle: a cab sends its class; 409 plate_in_use
+01:47 +367: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.set_day_off: PUT /v1/driver/day-off {day_off: 1..7 | null}
+01:47 +368: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.submit: POST /v1/driver/submit → submitted
+01:47 +369: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.submit: 409 incomplete keeps the driver (with missing) as state
+01:47 +370: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: plans.get: GET /v1/driver/plan maps price, amount due, period and reference
+01:47 +371: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: plans.get: 409 not_approved
+01:47 +372: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.claim_payment (I've paid): POST /v1/driver/payments → claimed
+01:47 +373: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.claim_payment with a period sends period_start
+01:47 +374: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: driver.claim_payment: 409 already_claimed; a rejected payment maps its reason
+01:47 +375: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d1_http_api_test.dart: 409 locked carries the driver as state
+01:47 +376: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart
+01:48 +376: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.preview: POST /v1/driver/leave/preview {from_date, to_date}; count, message, rides
+01:48 +377: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.preview: 422 bad_range
+01:48 +378: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.add: POST /v1/driver/leave → 201 {leave, rides, offers}; the leave is read
+01:48 +379: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.add: 409 leave_overlaps with the leave in the way
+01:48 +380: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.list: GET /v1/driver/leave; cover status finding / covered (with the cover) / no_cover
+01:48 +381: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.change shorten: POST /v1/driver/leave/{id}/change {to_date}; returned / covered / still open
+01:48 +382: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.change cancel: DELETE /v1/driver/leave/{id} or POST …/change {cancel: true}
+01:48 +383: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: leave leave.change: 409 already_ended
+01:48 +384: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days regular_days.get: GET /v1/driver/regular-days; day off and riders with slots
+01:48 +385: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days a driver with no fixed day off reads day_off null
+01:48 +386: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days slot.release.preview: POST /v1/driver/slots/{id}/release/preview; the rides and message
+01:48 +387: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days slot.release: POST /v1/driver/slots/{id}/release; 409 not_your_slot
+01:48 +388: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days day_off.preview: POST /v1/driver/day-off/preview {day_off: 5 | "FRI"}; slots and message
+01:48 +389: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days day_off.preview for "no fixed day off" sends day_off null
+01:48 +390: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: regular days day_off.change: POST /v1/driver/day-off/change {day_off}; 422 bad_weekday
+01:48 +391: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: covers in rides and offers rides.schedule reads is_cover
+01:48 +392: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: covers in rides and offers a ride without is_cover reads false
+01:48 +393: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d4_http_api_test.dart: covers in rides and offers a one-ride offer in round 2 reads round 2
+01:48 +394: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart
+01:48 +394: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one_time.switch GET /v1/driver/one-time-requests reads open and requests_stop_at
+01:48 +395: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one_time.switch PUT {open: true} turns it on
+01:48 +396: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one_time.switch PUT {open: false} turns it off; no stop time
+01:48 +397: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one_time.switch no regular ride left: next_regular and requests_stop_at null
+01:48 +398: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one_time.switch 409 not_eligible is an ApiException
+01:48 +399: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: location without a ride POST /v1/driver/location {lat, lng, accuracy} → 204
+01:48 +400: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: location without a ride 409 not_on_the_way (switch off, no ride) is an ApiException
+01:48 +401: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one-time offers GET /v1/offers reads a now one-time offer: kind ride, ride_id, 30-second window, the fare
+01:48 +402: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one-time offers a later one-time offer: a 5-minute window
+01:48 +403: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d6_http_api_test.dart: one-time offers interest after the window: 409 offer_closed
+01:48 +404: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart
+01:49 +404: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get due: GET /v1/driver/plan reads state, dates, price and the renewal block
+01:49 +405: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get paid: no chip, no days left
+01:49 +406: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get claimed: the latest claim is read
+01:49 +407: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get paused: hold until, riders with cover lines, the warning
+01:49 +408: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get paused after the hold: hold_passed
+01:49 +409: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: subscription.get an approved (pre-live) driver: no renewal block, D5 dates null
+01:49 +410: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: driver.claim_payment (renewal) POST /v1/driver/payments {period_start: 2026-12-01} → claimed, the whole month
+01:49 +411: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: driver.claim_payment (renewal) 409 not_due
+01:49 +412: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: driver.claim_payment (renewal) 409 already_claimed carries the payment
+01:49 +413: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: driver.claim_payment (renewal) 422 bad_period
+01:49 +414: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: earnings.month GET /v1/driver/earnings?month=2026-12: totals by mark, unpaid rides, regular riders
+01:49 +415: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: earnings.month single-digit months are zero-padded: month=2027-01
+01:49 +416: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d5_http_api_test.dart: earnings.month 422 bad_month
+01:49 +417: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart
+01:49 +417: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: rides.schedule: GET /v1/driver/run?from=&days=; plan, counts and rides in order
+01:49 +418: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: every ride status of API.md is read
+01:49 +419: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: on my way: POST …/on-my-way → the ride on_the_way; 409 too_early, ride_reassigned
+01:49 +420: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: location: POST …/location {lat, lng, accuracy} → 204; 409 not_on_the_way
+01:49 +421: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: arrived: POST …/arrived → arrived_at and when no-show opens
+01:49 +422: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: start: POST …/start with {} (no PIN) → picked_up_at
+01:49 +423: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: no-show: POST …/no-show → rider_no_show; 409 too_soon
+01:49 +424: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: end: POST …/end → completed; 409 not_started
+01:49 +425: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: payment: POST …/payment {mark: upi | cash | not_paid}; 409 too_late
+01:49 +426: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: flag: POST …/flag {tags}
+01:49 +427: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/d3_http_api_test.dart: can't make it: POST …/cant-make-it {reason} → needs_driver; 409 too_late, wrong_status
+01:49 +428: loading /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart
+01:50 +428: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: sign-in takes only the demo code
+01:50 +429: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: the seed: a series offer with a 15-minute window and a one-ride offer with 5
+01:50 +430: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: empty when not seeded
+01:50 +431: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: mark and withdraw interest; marking twice or withdrawing without interest is a no-op
+01:50 +432: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: after expires_at: 409 offer_closed with the offer as state; canRespond false
+01:50 +433: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: dismiss: gone from the list for good; offer.get on an unknown id is not_found
+01:50 +434: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: interested when the window passes: picked, a result card and rides flagged new
+01:50 +435: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: goesToAnotherDriver: "Went to another driver", kept 24 hours
+01:50 +436: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: riderWithdraws: "The rider withdrew this request"
+01:50 +437: /home/runner/work/uber-auto/uber-auto/apps/driver/test/core/fake_api_test.dart: a request the driver ignored leaves no result card
+01:50 +438: All tests passed!
