@@ -412,44 +412,72 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  /// One-ride offer, compact; opens the detail.
+  /// One-ride offer, compact: tapping it opens the detail (D4.4); I'm
+  /// interested right on the card (then "Interested", which opens the detail).
   Widget _rideCard(Offer o, DateTime now) {
     final slot = o.slots.firstOrNull;
     final time = slot == null ? '' : formatTime(slot.pickupTime);
+    final busy = _busy.contains(o.id);
+    final open = o.openAt(now);
     return Material(
       color: AppColors.card,
       borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: Key('requests.card.${o.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _openDetail(o),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    o.stillOpen
-                        ? Chip2('Still open', key: Key('requests.stillOpen.${o.id}'), foreground: AppColors.orange)
-                        : const Chip2('One ride', foreground: AppColors.ink),
-                    const SizedBox(height: 8),
-                    Text('${o.pickup.label} → ${o.drop.label}', style: AppText.body(15, weight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text('${formatDate(o.startDate)} · $time · cover for another driver', style: AppText.body(13, color: AppColors.muted)),
-                    if (o.interested) ...[
-                      const SizedBox(height: 4),
-                      Text("We'll tell you by ${formatClock(o.expiresAt)}", style: AppText.body(13, color: AppColors.green)),
-                    ],
-                  ],
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: Key('requests.card.${o.id}'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _openDetail(o),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        o.stillOpen
+                            ? Chip2('Still open', key: Key('requests.stillOpen.${o.id}'), foreground: AppColors.orange)
+                            : const Chip2('One ride', foreground: AppColors.ink),
+                        const SizedBox(height: 8),
+                        Text('${o.pickup.label} → ${o.drop.label}', style: AppText.body(15, weight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text('${formatDate(o.startDate)} · $time · cover for another driver', style: AppText.body(13, color: AppColors.muted)),
+                        if (o.interested) ...[
+                          const SizedBox(height: 4),
+                          Text("We'll tell you by ${formatClock(o.expiresAt)}", style: AppText.body(13, color: AppColors.green)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(minutesLeft(_secondsLeft(o, now)), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.yellow)),
+                ],
               ),
-              const SizedBox(width: 8),
-              Text(minutesLeft(_secondsLeft(o, now)), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.yellow)),
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: o.interested
+                ? PrimaryButton(
+                    key: Key('requests.interested.${o.id}'),
+                    label: 'Interested',
+                    icon: Icons.check,
+                    height: 44,
+                    color: AppColors.greenDark,
+                    textColor: AppColors.green,
+                    onPressed: () => _openDetail(o),
+                  )
+                : PrimaryButton(
+                    key: Key('requests.interested.${o.id}'),
+                    label: "I'm interested",
+                    height: 44,
+                    loading: busy,
+                    onPressed: open ? () => _interested(o) : null,
+                  ),
+          ),
+        ],
       ),
     );
   }
