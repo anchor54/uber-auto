@@ -37,7 +37,7 @@ void main() {
 
   group('R3.3 one date', () {
     testWidgets('"Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen', (tester) async {
-      final r = await openForDate(tester, wed28Oct);
+      await openForDate(tester, wed28Oct);
       expect(find.text('Change a time'), findsOneWidget);
       expect(find.textContaining('Just Wed 28 Oct'), findsOneWidget);
       expect(find.text('Pick me up at'), findsOneWidget);

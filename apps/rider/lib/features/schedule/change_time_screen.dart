@@ -49,7 +49,7 @@ class ChangeTimeScreen extends StatefulWidget {
   final Set<int>? weekdays;
 
   @override
-  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+  State<ChangeTimeScreen> createState() => _ChangeTimeState();
 }
 
 /// R3.3 for weekdays, for good: "Every" with weekday chips (several allowed)
