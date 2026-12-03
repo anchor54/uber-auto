@@ -154,10 +154,13 @@ class _RideHistoryScreenState extends State<RideHistoryScreen> {
       );
 
   Widget _content(HistoryMonth h) {
-    return ListView(
+    // Not lazy: every row of the month is built (a month has at most ~60).
+    return SingleChildScrollView(
       key: const Key('history.list'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         CardBox(
           child: Text(h.summary.summaryLine, key: const Key('history.summary'), style: AppText.body(14, weight: FontWeight.w600)),
         ),
@@ -178,7 +181,8 @@ class _RideHistoryScreenState extends State<RideHistoryScreen> {
               style: AppText.body(12, color: AppColors.muted, height: 1.4),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 

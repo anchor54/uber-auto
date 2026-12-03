@@ -149,8 +149,24 @@ class R2Robot extends R1Robot {
     await settle();
   }
 
-  /// Reads the demo backend outside the test's fake async zone.
-  Future<T> read<T>(Future<T> Function() call) async => (await tester.runAsync(call)) as T;
+  /// Reads the demo backend outside the test's fake async zone. An error
+  /// the call throws is rethrown here (runAsync would report it and return null).
+  Future<T> read<T>(Future<T> Function() call) async {
+    Object? error;
+    StackTrace? stack;
+    late T value;
+    await tester.runAsync(() async {
+      try {
+        value = await call();
+      } catch (e, s) {
+        error = e;
+        stack = s;
+      }
+    });
+    final e = error;
+    if (e != null) Error.throwWithStackTrace(e, stack ?? StackTrace.current);
+    return value;
+  }
 
   Future<Ride> nextRide() async => (await read(api.nextRides)).first;
 

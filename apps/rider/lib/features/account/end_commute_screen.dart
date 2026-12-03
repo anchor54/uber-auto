@@ -56,6 +56,10 @@ class _EndCommuteScreenState extends State<EndCommuteScreen> {
     return p.lastRideChoices.where((c) => c.rideId == _pickedId).firstOrNull ?? p.lastRideChoices.first;
   }
 
+  void _pauseInstead(EndPreview p) {
+    Navigator.of(context).pushReplacement(MaterialPageRoute<bool>(builder: (_) => PauseScreen(series: p.series)));
+  }
+
   String _who(EndPreview p) => p.driverName.startsWith('Your ') ? p.driverName.toLowerCase() : p.driverName;
 
   Future<void> _submit(EndPreview p) async {
@@ -158,10 +162,13 @@ class _EndCommuteScreenState extends State<EndCommuteScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
+          // Not lazy: every choice, reason and the Pause box are built.
+          child: SingleChildScrollView(
             key: const Key('end.list'),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
                 child: Text(p.line, key: const Key('end.line'), style: AppText.body(14, color: AppColors.muted, height: 1.45)),
@@ -211,31 +218,38 @@ class _EndCommuteScreenState extends State<EndCommuteScreen> {
               ),
               if (canPause) ...[
                 const SizedBox(height: 14),
-                CardBox(
+                // The whole box opens Pause (R3.4) in place of this screen.
+                Material(
                   color: AppColors.greenTint,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(p.pauseInstead, style: AppText.body(15, weight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text("Keep $who and your days while you're away.", style: AppText.body(13, color: AppColors.ink, height: 1.4)),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: LinkButton(
-                          key: const Key('end.pauseInstead'),
-                          label: 'Pause instead',
-                          onPressed: _busy
-                              ? null
-                              : () => Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute<bool>(builder: (_) => PauseScreen(series: p.series)),
-                                  ),
-                        ),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    key: const Key('end.pauseBox'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: _busy ? null : () => _pauseInstead(p),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.pauseInstead, style: AppText.body(15, weight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text("Keep $who and your days while you're away.", style: AppText.body(13, color: AppColors.ink, height: 1.4)),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: LinkButton(
+                              key: const Key('end.pauseInstead'),
+                              label: 'Pause instead',
+                              onPressed: _busy ? null : () => _pauseInstead(p),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
-            ],
+              ],
+            ),
           ),
         ),
         BottomActions(

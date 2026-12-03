@@ -103,7 +103,7 @@ export 'series_fixtures.dart';
 ///   rides)" by its text. Reasons and payment options by their text. The
 ///   series card opens its sheet when its chip is tapped.
 class R5Robot {
-  R5Robot._(this.r3);
+  R5Robot._(this.r3) : seriesId = r3.seriesId;
 
   final R3Robot r3;
 
@@ -111,7 +111,8 @@ class R5Robot {
   FakeRiderApi get api => r3.api;
   TestClock get clock => r3.clock;
   DateTime get now => clock.value;
-  String get seriesId => r3.seriesId;
+  /// The demo commute's id, fixed at start (series added later don't change it).
+  final String seriesId;
 
   /// The demo commute with Ravi, on Home at Wed 21 Oct 9:15 AM.
   static Future<R5Robot> start(
