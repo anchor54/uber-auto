@@ -39,7 +39,9 @@ class _WeekScreenState extends State<WeekScreen> {
     }
   }
 
-  void _load() => _data = AppScope.of(context).api.week(start: _start);
+  void _load() {
+    _data = AppScope.of(context).api.week(start: _start);
+  }
 
   void _move(int weeks) => setState(() {
         _start = addDays(_start!, 7 * weeks);

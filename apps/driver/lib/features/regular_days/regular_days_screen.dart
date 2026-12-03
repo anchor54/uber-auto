@@ -30,7 +30,9 @@ class _RegularDaysScreenState extends State<RegularDaysScreen> {
 
   void _reload() {
     if (!mounted) return;
-    setState(() => _data = AppScope.of(context).api.regularDays());
+    setState(() {
+      _data = AppScope.of(context).api.regularDays();
+    });
   }
 
   Future<void> _refresh() async {

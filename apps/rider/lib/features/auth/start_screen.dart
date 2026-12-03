@@ -24,7 +24,9 @@ class _StartScreenState extends State<StartScreen> {
     _session ??= AppScope.of(context).api.restoreSession();
   }
 
-  void _retry() => setState(() => _session = AppScope.of(context).api.restoreSession());
+  void _retry() => setState(() {
+        _session = AppScope.of(context).api.restoreSession();
+      });
 
   @override
   Widget build(BuildContext context) {

@@ -33,7 +33,9 @@ class _StartScreenState extends State<StartScreen> {
     return driverHome(scope.api, scope.clock.now(), signedIn: profile);
   }
 
-  void _retry() => setState(() => _session = _home());
+  void _retry() => setState(() {
+        _session = _home();
+      });
 
   @override
   Widget build(BuildContext context) {
