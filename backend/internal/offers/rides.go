@@ -43,10 +43,15 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 	if err != nil {
 		return 0, err
 	}
-	if se.Status != "active" {
+	if se.Status != "active" && se.Status != "paused" {
 		return 0, nil
 	}
 	slots, err := readSlots(ctx, tx, seriesID)
+	if err != nil {
+		return 0, err
+	}
+	// R3: dates inside a pause are created already skipped.
+	pauses, err := readPauses(ctx, tx, seriesID)
 	if err != nil {
 		return 0, err
 	}
@@ -62,6 +67,16 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 				continue
 			}
 			drop := pickup.Add(time.Duration(se.TravelMinutes) * time.Minute)
+			if inAnyPause(pauses, date) {
+				id, err := insertSkippedRide(ctx, tx, se, sl, date, pickup, drop, now)
+				if err != nil {
+					return made, err
+				}
+				if id != uuid.Nil {
+					made++
+				}
+				continue
+			}
 			status := "needs_driver"
 			if sl.DriverID != nil {
 				status = "assigned"
@@ -83,6 +98,13 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 			}
 			made++
 			if status == "needs_driver" {
+				// A slot offer is looking for a regular driver: its pick takes the ride.
+				if live, err := liveSlotOffer(ctx, tx, sl.ID); err != nil || live {
+					if err != nil {
+						return made, err
+					}
+					continue
+				}
 				// A ride without a driver opens its one-ride offer in the same transaction.
 				r, err := lockRide(ctx, tx, id)
 				if err != nil {
@@ -131,7 +153,7 @@ func insertRide(ctx context.Context, tx pgx.Tx, se seriesRow, sl slotRow, date, 
 // GenerateDueRides is the sweep's generate_rides step: every active series
 // keeps its rides created 14 days ahead, one transaction per series.
 func (s *Service) GenerateDueRides(ctx context.Context) (int, error) {
-	rows, err := s.DB.Query(ctx, "select id from series where status = 'active' order by id")
+	rows, err := s.DB.Query(ctx, "select id from series where status in ('active', 'paused') order by id")
 	if err != nil {
 		return 0, err
 	}

@@ -10,7 +10,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R1+D2 Create a series, get a driver | done (30 integration tests green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | D1 Driver registration and subscription | done (37 tests; 66 total green) | done (driver CI green, 179 tests, APK + web) | done |
 | R2+D3 Daily ride | done (33 tests; 99 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
-| R3 Skip, change, pause | in progress | – | – |
+| R3 Skip, change, pause | done (41 tests; 140 total green) | in progress | backend committed |
 | R4+D4 Driver can't make it, time off | – | – | – |
 | R6+D6 One-time rides | – | – | – |
 | D5 Subscription renewal | – | – | – |
@@ -31,6 +31,8 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R2+D3 backend implementer | 279,492 |
 | R2+D3 app test writer | 253,600 |
 | R2+D3 app implementer | 437,108 |
+| R3 backend test writer | 199,726 |
+| R3 backend implementer | 316,524 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 

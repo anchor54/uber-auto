@@ -117,6 +117,8 @@ type SlotView struct {
 	DriverID          *uuid.UUID  `json:"driver_id"`
 	Driver            *DriverView `json:"driver"`
 	Active            bool        `json:"active"`
+	// R3: a slot offer is looking for this weekday's regular driver.
+	FindingDriver bool `json:"finding_driver"`
 }
 
 // OfferSummary is a series' latest offer as the rider's app sees it.
@@ -154,6 +156,8 @@ type SeriesView struct {
 	// The open offer's round and closing time (null when none is open).
 	Round     *int       `json:"round"`
 	ExpiresAt *time.Time `json:"expires_at"`
+	// R3: the running or upcoming pause, if any.
+	Pause *PauseView `json:"pause"`
 }
 
 func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (SeriesView, error) {
@@ -197,7 +201,21 @@ func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (Seri
 			}
 			sv.Driver = d
 		}
+		if sl.DriverID == nil {
+			if sv.FindingDriver, err = liveSlotOffer(ctx, q, sl.ID); err != nil {
+				return v, err
+			}
+		}
 		v.Slots = append(v.Slots, sv)
+	}
+	if p, err := openPause(ctx, q, id, false); err != nil {
+		return v, err
+	} else if p != nil {
+		today := s.today(s.Clock.Now())
+		if today.Before(p.BackOn) {
+			pv := pauseView(*p, today)
+			v.Pause = &pv
+		}
 	}
 	var o OfferSummary
 	err = q.QueryRow(ctx, `select id, kind, round, status, opened_at, expires_at, outcome from offers

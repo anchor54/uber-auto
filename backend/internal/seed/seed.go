@@ -279,3 +279,24 @@ func seriesWithDriver(ctx context.Context, pool *pgxpool.Pool, rider, driver uui
 	}
 	return id, nil
 }
+
+// R3 loads the R3 Integration tests seed (after Config): the R2 seed plus
+// Priya's return rides: S-17 gets Mon/Wed/Fri return slots at 18:30
+// (Whitefield → Koramangala), Ravi on all six slots. No rides.
+func R3(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
+	ids, err := R2(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	var seriesID uuid.UUID
+	if err := pool.QueryRow(ctx, "select id from series where rider_id = $1", ids["Priya"]).Scan(&seriesID); err != nil {
+		return nil, err
+	}
+	for _, w := range []int{1, 3, 5} {
+		if _, err := pool.Exec(ctx, `insert into series_slots (series_id, weekday, direction, timing, local_pickup_time, driver_id)
+			values ($1, $2, 'return', 'pickup_at', '18:30'::time, $3)`, seriesID, w, ids["Ravi"]); err != nil {
+			return nil, err
+		}
+	}
+	return ids, nil
+}

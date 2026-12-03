@@ -58,6 +58,8 @@ type OfferView struct {
 	FarePerMonth  int         `json:"fare_per_month"`
 	UsualPayment  string      `json:"usual_payment"`
 	Slots         []OfferSlot `json:"slots"`
+	// Slot offers (kind "slot") only: the weekday offered.
+	SlotID *uuid.UUID `json:"slot_id,omitempty"`
 	// One-ride offers (kind "ride") only: the ride offered.
 	RideID          *uuid.UUID `json:"ride_id,omitempty"`
 	LocalDate       *string    `json:"local_date,omitempty"`
@@ -158,13 +160,13 @@ func (s *Service) GetOffer(ctx context.Context, driverID, offerID uuid.UUID) (Of
 
 func (s *Service) offerView(ctx context.Context, q querier, driverID, offerID uuid.UUID, now time.Time) (OfferView, error) {
 	var v OfferView
-	var seriesID, rideID *uuid.UUID
+	var seriesID, rideID, slotID *uuid.UUID
 	var interestedAt, dismissedAt *time.Time
-	err := q.QueryRow(ctx, `select o.id, o.kind, o.series_id, o.ride_id, o.round, o.status, o.outcome, o.opened_at, o.expires_at,
+	err := q.QueryRow(ctx, `select o.id, o.kind, o.series_id, o.ride_id, o.slot_id, o.round, o.status, o.outcome, o.opened_at, o.expires_at,
 			r.interested_at, r.dismissed_at, r.result
 		from offers o join offer_recipients r on r.offer_id = o.id and r.driver_id = $2
 		where o.id = $1`, offerID, driverID).
-		Scan(&v.ID, &v.Kind, &seriesID, &rideID, &v.Round, &v.Status, &v.Outcome, &v.OpenedAt, &v.ExpiresAt, &interestedAt, &dismissedAt, &v.Result)
+		Scan(&v.ID, &v.Kind, &seriesID, &rideID, &slotID, &v.Round, &v.Status, &v.Outcome, &v.OpenedAt, &v.ExpiresAt, &interestedAt, &dismissedAt, &v.Result)
 	if noRows(err) {
 		return v, errNotFound("offer")
 	}
@@ -213,6 +215,23 @@ func (s *Service) offerView(ctx context.Context, q querier, driverID, offerID uu
 	}
 	v.RidesPerMonth = scheduling.RidesPerMonth(len(slots))
 	v.FarePerMonth = v.RidesPerMonth * v.FarePerRide
+	if v.Kind == "slot" && slotID != nil {
+		// A slot offer: one weekday of the series.
+		v.SlotID = slotID
+		v.Slots = []OfferSlot{}
+		for _, sl := range slots {
+			if sl.ID == *slotID {
+				v.Slots = append(v.Slots, OfferSlot{Weekday: sl.Weekday, Day: scheduling.WeekdayName(sl.Weekday), Direction: sl.Direction,
+					Timing: sl.Timing, LocalPickupTime: scheduling.FormatClock(sl.Pickup), EstimatedDropTime: scheduling.FormatClock(sl.Pickup + se.TravelMinutes)})
+				if sl.Direction == "return" {
+					v.Pickup, v.Drop = se.Drop, se.Pickup
+				}
+			}
+		}
+		v.RidesPerMonth = scheduling.RidesPerMonth(len(v.Slots))
+		v.FarePerMonth = v.RidesPerMonth * v.FarePerRide
+		v.StartDate = scheduling.FormatDate(s.today(now))
+	}
 	if rideID != nil {
 		r, err := readRide(ctx, q, *rideID)
 		if err != nil {

@@ -1,4 +1,4 @@
-# ride-api endpoints (R1 + D2 + D1 + R2 + D3)
+# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3)
 
 JSON in and out, `snake_case`. Times are UTC RFC 3339 (`2026-11-19T04:45:00Z`); dates are
 `YYYY-MM-DD` in the series' zone (Asia/Kolkata); local clock times are `HH:MM`. Weekdays are ISO:
@@ -21,8 +21,8 @@ without another call.
 | 401 | `unauthorized`, `code_expired`, `invalid_code` |
 | 403 | `riders_only`, `drivers_only`, `admins_only`, `forbidden` (not your series or ride), `not_eligible`, `not_a_driver`, `not_your_path` |
 | 404 | `not_found`, `not_registered` |
-| 409 | `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated` |
-| 422 | `ride_type_not_allowed`, `start_too_soon`, `invalid_time`, `invalid_name`, `city_not_served`, `terms_not_accepted`, `bad_kind`, `bad_content_type`, `bad_upi`, `bad_vehicle_type`, `bad_cab_class`, `bad_plate`, `bad_year`, `bad_weekday`, `bad_period`, `bad_decision`, `reason_required`, `bad_mark`, `bad_stars` |
+| 409 | `too_close_to_pickup`, `needs_confirmation`, `not_rider_skipped`, `pause_exists`, `no_pause`, `already_started`, `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated` |
+| 422 | `bad_time`, `bad_range`, `bad_date`, `bad_direction`, `ride_type_not_allowed`, `start_too_soon`, `invalid_time`, `invalid_name`, `city_not_served`, `terms_not_accepted`, `bad_kind`, `bad_content_type`, `bad_upi`, `bad_vehicle_type`, `bad_cab_class`, `bad_plate`, `bad_year`, `bad_weekday`, `bad_period`, `bad_decision`, `reason_required`, `bad_mark`, `bad_stars` |
 | 429 | `resend_too_soon`, `too_many_codes`, `too_many_attempts` |
 
 ## Sign-in (unchanged flow: phone + code; dev builds use `123456`)
@@ -359,6 +359,125 @@ will pick you up at {time} on {day}.", the others "This one went to another driv
 next round opens while it can close before pickup (up to 3 rounds); else the ride fails (`no_driver`)
 and the rider is told to make their own way.
 
+## Skip, change and pause (R3, rider session; another rider's ride or series 403 `forbidden`)
+
+**The one rule:** any change is allowed until 1 hour before the earlier of the old and the new pickup
+(server clock): allowed iff `now < LEAST(old, new) − 1 h`, else 409 `too_close_to_pickup` with
+`ride_ids` (and `cutoff_at`) at the top level. Each write is one transaction: the driver row(s) first
+(in id order), then the series / ride; a conditional update; an events row; the pushes in the outbox.
+The overlap constraint is the backstop: a change it refuses is treated as not fitting.
+
+**Fit check** (no map service): the ride at its new time (drop-off = pickup + `travel_minutes`) must
+leave the driver's previous ride drop-off + travel + 10 min ≤ new pickup, and new drop-off + travel +
+10 min ≤ their next pickup; not on their day off (leave days come with D4). A weekday change checks
+that weekday's dates in the next 14 days against the driver's other slots and rides.
+
+Ride objects gain `skip_reason` (`rider` | `pause` | null) and `rider_changed`. Single-date skips and
+time changes live on the ride (`rider_changed = true`); weekday changes never move them.
+
+### `POST /v1/rides/skip` → 200 (rides.skip)
+`{ "ride_ids": ["…"] }` or, for a date not generated yet, `{ "series_id", "date": "2026-12-09",
+"directions": ["outbound", "return"] }` (the rows are created early, then skipped) →
+`{ "rides": [ <ride> ] }`. Each ride must be `assigned` or `needs_driver` (409 `wrong_status`) and before
+the cutoff; all or nothing (409 `too_close_to_pickup` lists the ride ids). The ride becomes `skipped`,
+`skip_reason: rider`, `rider_changed`, no driver (`previous_driver_id` keeps who had it); any one-ride
+offer for it closes (`cancelled`). Driver push `ride_skipped` "Priya skipped Wed 18 Nov, 08:30."
+`POST /v1/rides/{id}/skip` is the one-ride form (returns the ride; optional `version`).
+
+### `POST /v1/rides/{id}/unskip/preview` → 200 (rides.unskip.preview)
+`{ "ride_id", "local_date", "pickup_at", "local_pickup_time", "cutoff_at", "fits", "reason",
+"driver": { "id", "name", "first_name" } | null, "message", "needs_confirmation" }` for the slot's
+current driver. 409 `not_rider_skipped` (not skipped, or skipped by a pause), `too_close_to_pickup`.
+
+### `POST /v1/rides/{id}/unskip` → 200 (rides.unskip)
+`{ "confirm_driver_change": false }` → the ride. Fits: `assigned` with the slot's driver; push
+"Priya is riding again on Fri 20 Nov, 08:30." Doesn't fit: 409 `needs_confirmation` (with `preview`);
+confirmed: `needs_driver`, a one-ride offer (not to that driver), rider push "We're finding a driver for
+Fri 20 Nov at 08:30." A slot with no driver goes to `needs_driver` without asking.
+
+### `POST /v1/rides/{id}/change-time/preview` → 200 (ride.change_time.preview)
+`{ "pickup_time": "08:45" }` or `{ "arrive_by": "10:00" }` (also `time` + `timing`; with only `time`
+the slot's timing decides) → `{ "ride_id", "local_date", "old_pickup_at", "new_pickup_at", "pickup_at",
+"local_pickup_time", "arrive_by_time", "cutoff_at", "fits", "reason" (`day_off` | `leave` |
+`previous_ride` | `next_ride` | `no_driver`), "clash", "driver", "message", "needs_confirmation" }`.
+Arrive-by: pickup = arrival − trip − 10 min, rounded down to 5. 422 `bad_time`; 409 `too_close_to_pickup`.
+
+### `POST /v1/rides/{id}/change-time` → 200 (ride.change_time)
+Same body plus `confirm_driver_change`. Fits: `pickup_at`, `drop_at`, `busy_until` move,
+`rider_changed`; driver push "Priya moved Wed 18 Nov to 08:45." Doesn't fit: 409 `needs_confirmation`;
+confirmed: the new time, `needs_driver`, no driver, a one-ride offer (5 min, round 1, every eligible
+driver but the old one); old driver "Priya's Wed 18 Nov ride moved to 09:30, which doesn't fit your
+day, so it goes to another driver. Your other rides with Priya stay."; rider "We're finding a driver
+for …". The slot keeps its driver, so the next occurrence stays with them. 409 `wrong_status`.
+
+### `POST /v1/series/{id}/dates/{date}/change-time[/preview]`
+`{ "direction": "outbound" | "return", "pickup_time" | "arrive_by", "confirm_driver_change" }`: as the
+two above, for a date by series; a date not generated yet gets its ride row now (as generation would
+make it), then changes. 422 `bad_date` (no ride that weekday/direction, or in the past).
+
+### `POST /v1/series/{id}/slots/change-time/preview` → 200 (slots.change_time.preview)
+`{ "weekdays": [1, 5], "direction": "outbound", "pickup_time": "09:30" }` →
+`{ "series_id", "weekdays": [ { "weekday", "day", "direction", "slot_id", "old_pickup_time",
+"local_pickup_time", "arrive_by_time", "first_date", "fits", "reason", "driver", "message",
+"needs_confirmation" } ] }`. Nothing is saved. 422 `bad_time`, `bad_weekday`, `bad_direction`.
+
+### `POST /v1/series/{id}/slots/change-time` → 200 (slots.change_time)
+Same plus `confirm_driver_change`. Locks every slot's driver (id order), then the series; each
+weekday in turn, one transaction. Any weekday that doesn't fit and no confirmation: 409
+`needs_confirmation` (`preview` lists every weekday), nothing changes. Per weekday:
+* **fits**: `series_slots.local_pickup_time` changes; the slot's future rides that aren't
+  `rider_changed` and are before the cutoff move (pause-skipped ones too); driver push "Priya now goes
+  at 08:15 every Wednesday from 18 Nov." (`outcome: moved`).
+* **doesn't fit (confirmed)** or no driver: the slot time changes and `driver_id` is cleared; every
+  future ride of the slot (not skipped, not started, before the cutoff) → `needs_driver`, no driver, no
+  one-ride offer while a **slot offer** runs (`kind: slot`, `slot_id`, 15 min, up to 3 rounds, not to the
+  old driver — `offers.exclude_driver_id`); old driver "Priya's Wednesday ride moved to 09:30, which
+  doesn't fit your day, so it goes to another driver. Your other rides with Priya stay."; rider "We're
+  finding a driver for Wednesdays at 09:30." (`outcome: offered`). Other weekdays keep their driver.
+Returns `{ "weekdays": [ { …, "outcome", "rides_moved", "rides_waiting", "slot": <slot> } ], "series" }`.
+
+**Slot offers** use the D2 offer endpoints (the offer object adds `slot_id`; `slots` holds the one
+weekday). Push `offer_slot` "New regular ride" / "Koramangala → Whitefield, every Wed at 09:30, ₹197 a
+ride". At the close the interested drivers are shuffled and tried under driver → series → offer
+locks; the first whose day the slot fits becomes that weekday's regular driver and takes each waiting
+ride that fits (others get their own one-ride offer); rider "Suresh will drive you on Wednesdays at
+09:30.", winner "You're Priya's regular driver on Wednesdays at 09:30 from 25 Nov.". No fit after 3
+rounds (or nobody to offer it to): the slot keeps no driver, each waiting ride gets a one-ride offer,
+rider "No regular driver for Wednesdays yet. We'll try for each ride." Series slots show
+`finding_driver: true` while a slot offer runs.
+
+### `POST /v1/series/{id}/pause` → 201 (series.pause)
+`{ "from_date": "2026-11-23", "back_on": "2026-12-07" }` → `{ "pause": <pause>, "rides_skipped":
+[ids], "commute_days": n, "series" }`. From today on; back on at least a day later and at most 90 days
+after the start (422 `bad_range`); one running or future pause per series (409 `pause_exists`, with
+`pause`); 409 `wrong_status` unless active or paused. Rides from the start to the day before back-on
+→ `skipped`, `skip_reason: pause` (except those past the cutoff, which stay booked; open one-ride
+offers close `cancelled`); rows not generated yet are created early, already skipped. Drivers keep
+every slot; push "Priya is paused from Mon 23 Nov to Sun 6 Dec. You keep their days." A pause from
+today makes the series `paused` at once.
+
+Pause object: `{ "id", "series_id", "from_date", "back_on", "last_day", "status": "scheduled" |
+"running" | "ended" | "cancelled", "created_at", "ended_early_at", "cancelled_at" }`. The series object
+has `pause` (the running or upcoming one, or null).
+
+### `POST /v1/series/{id}/end-pause` → 200 (series.end_pause; alias `/resume`)
+`{ "back_on": "2026-11-30" }` (default tomorrow) → `{ "pause", "rides_restored": [ids], "rides_offered":
+[ids], "series" }`. The new date is tomorrow or later, after the start and before the current back-on
+(422 `bad_range`); 409 `no_pause`. Each paused ride from the new date: `assigned` with its slot's driver
+if it fits their day, else `needs_driver` with a one-ride offer (no warning). Push "Priya is back from
+Mon 30 Nov."
+
+### `POST /v1/series/{id}/cancel-pause` → 204 (series.cancel_pause)
+Before the pause starts only (409 `already_started`; 409 `no_pause`). Every paused ride comes back as
+for end-pause; rides the rider skipped themselves stay skipped (`rider`).
+
+### `GET /v1/series/{id}/schedule?month=2026-11` → 200 (schedule.month)
+`{ "series_id", "month", "days": [ { "date", "day", "paused", "rides": [ { "id" (null: not generated
+yet), "direction", "pickup_at", "local_pickup_time", "status" (ride status, or `scheduled`), "state_label",
+"skip_reason", "rider_changed", "driver": <driver> | null, "paid_mark", "payment_status", "fare",
+"can_change", "cutoff_at" } ] } ], "pauses": [ <pause> ], "summary": { "rides_taken", "rides_total",
+"rides_skipped", "paid_amount" } }`.
+
 ## Driver sign-up and verification (D1)
 
 All with a driver session (403 `drivers_only` otherwise). Every error carries the driver as it is
@@ -500,8 +619,9 @@ offsets and marker columns (no deadlines table):
 
 | Step | Due | Action | Too-late limit |
 |---|---|---|---|
-| `close_offers` | `expires_at` passed | the pick (series and one-ride offers) | a one-ride pick after pickup: failed (`missed_by_outage` when the round was due well before pickup, + admin push) |
-| `generate_rides` | every run | rides up to max(start + 13, today + 14), `assigned` with the slot's driver, else `needs_driver` with its one-ride offer | — |
+| `close_offers` | `expires_at` passed | the pick (series, slot and one-ride offers) | a one-ride pick after pickup: failed (`missed_by_outage` when the round was due well before pickup, + admin push) |
+| `pause_status` | every run (due at local midnight) | a series with a pause covering today → `paused`; a paused series whose pause is over → `active`; conditional, repeats change nothing; finished pauses marked closed | — |
+| `generate_rides` | every run | rides up to max(start + 13, today + 14) for active and paused series, `assigned` with the slot's driver, else `needs_driver` with its one-ride offer (none while a slot offer runs for the slot); dates inside a pause are created `skipped` (`pause`); existing rows are left alone | — |
 | `on_my_way_check` | `assigned` and now ≥ pickup − 15 min | driver → ride locks; `needs_driver`; rider "{driver} hasn't started yet. We're finding you another driver."; one-ride offer | now ≥ pickup: `failed`, `missed_by_outage`, no offer, one admin push "{n} rides missed by outage" per run |
 | `fail_unfilled` | `needs_driver`, pickup passed, no live offer | `failed`, `no_driver`; rider told | — |
 | `evening_reminder` | `assigned`, `reminder_sent_at` null, 20:00 local the day before | one push per driver "Tomorrow: 2 rides. First at 08:30, Priya, Koramangala → Whitefield." (`data.ride_ids`), marker set | from 23:00 no push, markers still set |
@@ -509,7 +629,7 @@ offsets and marker columns (no deadlines table):
 | `send_outbox` | unsent rows | FCM, retries with backoff, 5 tries | — |
 
 Needs `Authorization: Bearer $SWEEP_TOKEN` when `SWEEP_TOKEN` is set.
-`{ "close_offers": { "closed": 1, "assigned": 1, "errors": 0 }, "generate_rides": 0,
+`{ "close_offers": { "closed": 1, "assigned": 1, "errors": 0 }, "pause_status": 0, "generate_rides": 0,
   "rides": { "evening_reminder": 1, "evening_reminder_too_late": 0, "on_my_way_check": 0, "missed_by_outage": 0,
              "failed_no_driver": 0, "close_stale_rides": 0 }, "send_outbox": 7 }`
 
@@ -553,6 +673,16 @@ Written to `notification_outbox` in the same transaction as the change; sent by 
 | `ride_failed` | rider | "No driver for this ride" / "We couldn't find a driver for your 08:30 ride on Wednesday. Please make your own way." |
 | `offer_ride` | eligible drivers | "One ride" (later rounds "Still open") / "Wed 18 Nov at 08:30 · Koramangala → Whitefield · ₹197" |
 | `admin_rides_missed` | every admin | "Rides missed" / "1 ride missed by outage" |
+| `ride_skipped` / `ride_unskipped` | driver | "Ride skipped" / "Priya skipped Wed 18 Nov, 08:30." · "Ride back on" / "Priya is riding again on Fri 20 Nov, 08:30." |
+| `ride_time_changed` | driver | "Ride time changed" / "Priya moved Wed 18 Nov to 08:45." |
+| `ride_taken_away` / `slot_taken_away` | driver | "Ride moved" / "Priya's Wednesday ride moved to 09:30, which doesn't fit your day, so it goes to another driver. Your other rides with Priya stay." |
+| `slot_time_changed` | driver | "Regular time changed" / "Priya now goes at 08:15 every Wednesday from 18 Nov." |
+| `series_paused` / `series_unpaused` | slot drivers | "Priya is paused from Mon 23 Nov to Sun 6 Dec. You keep their days." / "Priya is back from Mon 30 Nov." |
+| `ride_finding_driver` / `slot_finding_driver` | rider | "We're finding a driver for Fri 20 Nov at 08:30." / "… for Wednesdays at 09:30." |
+| `offer_slot` | eligible drivers | "New regular ride" / "Koramangala → Whitefield, every Wed at 09:30, ₹197 a ride" |
+| `slot_driver_found` | rider | "New regular driver" / "Suresh will drive you on Wednesdays at 09:30." |
+| `slot_no_driver` | rider | "No regular driver yet" / "No regular driver for Wednesdays yet. We'll try for each ride." |
+| `offer_withdrawn` (ride) | interested drivers | "Request withdrawn" / "The rider no longer needs this ride." |
 | `admin_ride_auto_closed` | every admin | "Ride closed" / "Ride {id} closed automatically" |
 
 Ride pushes carry `ride_id` (and `series_id`) in `data`.

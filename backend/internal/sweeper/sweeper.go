@@ -34,6 +34,7 @@ type Sweeper struct {
 // Counts is what one run did, per step.
 type Counts struct {
 	CloseOffers   offers.CloseCounts `json:"close_offers"`
+	PauseStatus   int                `json:"pause_status"`
 	GenerateRides int                `json:"generate_rides"`
 	Rides         offers.RideCounts  `json:"rides"`
 	SendOutbox    int                `json:"send_outbox"`
@@ -46,7 +47,7 @@ func (s *Sweeper) log() *slog.Logger {
 	return s.Log
 }
 
-// RunOnce runs close_offers, generate_rides, the ride tasks
+// RunOnce runs close_offers, pause_status, generate_rides, the ride tasks
 // (on_my_way_check with its outage limit, unfilled rides, evening_reminder,
 // close_stale_rides) and send_outbox once, and records the run in
 // sweeper_runs.
@@ -69,6 +70,8 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Counts, error) {
 	var err error
 	c.CloseOffers, err = s.Offers.CloseDueOffers(ctx)
 	note("close_offers", err)
+	c.PauseStatus, err = s.Offers.PauseStatuses(ctx)
+	note("pause_status", err)
 	c.GenerateRides, err = s.Offers.GenerateDueRides(ctx)
 	note("generate_rides", err)
 	c.Rides, err = s.Offers.RunRideTasks(ctx)

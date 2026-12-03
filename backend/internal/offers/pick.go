@@ -69,17 +69,20 @@ type offerRow struct {
 	Kind      string
 	SeriesID  *uuid.UUID
 	RideID    *uuid.UUID
+	SlotID    *uuid.UUID
 	Attempt   int
 	Round     int
 	Status    string
 	ExpiresAt time.Time
+	// Slot offers: the driver who had the slot and isn't offered it again.
+	ExcludeDriverID *uuid.UUID
 }
 
-const offerCols = "id, kind, series_id, ride_id, attempt, round, status, expires_at"
+const offerCols = "id, kind, series_id, ride_id, slot_id, attempt, round, status, expires_at, exclude_driver_id"
 
 func scanOffer(row pgx.Row) (offerRow, error) {
 	var o offerRow
-	err := row.Scan(&o.ID, &o.Kind, &o.SeriesID, &o.RideID, &o.Attempt, &o.Round, &o.Status, &o.ExpiresAt)
+	err := row.Scan(&o.ID, &o.Kind, &o.SeriesID, &o.RideID, &o.SlotID, &o.Attempt, &o.Round, &o.Status, &o.ExpiresAt, &o.ExcludeDriverID)
 	return o, err
 }
 
@@ -106,8 +109,10 @@ func (s *Service) pick(ctx context.Context, offerID uuid.UUID) (bool, error) {
 	if o.Kind == "ride" && o.RideID != nil {
 		return s.pickRide(ctx, o)
 	}
+	if o.Kind == "slot" && o.SlotID != nil && o.SeriesID != nil {
+		return s.pickSlot(ctx, o)
+	}
 	if o.Kind != "series" || o.SeriesID == nil {
-		// Slot offers are raised by a later flow (R3).
 		_, err := s.DB.Exec(ctx, "update offers set status = 'closed', outcome = 'no_fit', closed_at = $2 where id = $1 and status = 'closing'",
 			o.ID, s.Clock.Now())
 		return false, err
@@ -454,6 +459,22 @@ func (s *Service) speed(ctx context.Context, q querier, vehicleType string) (flo
 // assigned rides, and their other active slots on dates that have no ride
 // yet (beyond the rides already created).
 func (s *Service) driverTrips(ctx context.Context, tx pgx.Tx, driverID, exceptSeries uuid.UUID, lo, hi time.Time) ([]scheduling.Trip, error) {
+	return s.driverTripsExcept(ctx, tx, driverID, tripExcept{Series: exceptSeries}, lo, hi)
+}
+
+// tripExcept is what driverTripsExcept leaves out: a series' slots, some
+// slots, some rides (the ride or slot being changed).
+type tripExcept struct {
+	Series uuid.UUID
+	Slots  []uuid.UUID
+	Rides  []uuid.UUID
+}
+
+func (e tripExcept) ride(id uuid.UUID) bool { return slices.Contains(e.Rides, id) }
+func (e tripExcept) slot(id uuid.UUID) bool { return slices.Contains(e.Slots, id) }
+
+func (s *Service) driverTripsExcept(ctx context.Context, tx pgx.Tx, driverID uuid.UUID, except tripExcept, lo, hi time.Time) ([]scheduling.Trip, error) {
+	exceptSeries := except.Series
 	var trips []scheduling.Trip
 	rows, err := tx.Query(ctx, `select r.id, r.pickup_at, r.drop_at, coalesce(sl.direction, 'outbound'),
 			s.pickup_lat, s.pickup_lng, s.drop_lat, s.drop_lng
@@ -478,6 +499,9 @@ func (s *Service) driverTrips(ctx context.Context, tx pgx.Tx, driverID, exceptSe
 				p, d = d, p
 			}
 			t.From, t.To = p, d
+		}
+		if except.ride(id) {
+			continue
 		}
 		t.Label = "ride " + id.String()
 		trips = append(trips, t)
@@ -507,6 +531,9 @@ func (s *Service) driverTrips(ctx context.Context, tx pgx.Tx, driverID, exceptSe
 		if err := rows.Scan(&p.id, &p.weekday, &p.dir, &p.pickup, &p.travel, &p.tz, &p.pLat, &p.pLng, &p.dLat, &p.dLng); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if except.slot(p.id) {
+			continue
 		}
 		pats = append(pats, p)
 	}

@@ -51,12 +51,15 @@ type rideRow struct {
 	FlaggedAt        *time.Time
 	Fare             int
 	Version          int
+	SkipReason       *string
+	RiderChanged     bool
 }
 
 const rideCols = `id, series_id, slot_id, rider_id, driver_id, previous_driver_id, local_date, pickup_at, drop_at, busy_until,
 	status, reminder_sent_at, on_the_way_at, arrived_at, picked_up_at, completed_at, no_show_at, failed_at, pin,
 	late_notice_at, give_up_reason, fail_reason, close_reason, driver_paid_mark, driver_paid_at, rider_paid_mark,
-	rider_paid_at, rider_stars, rider_tags, rider_note, rated_at, driver_flags, flagged_at, fare_snapshot, version`
+	rider_paid_at, rider_stars, rider_tags, rider_note, rated_at, driver_flags, flagged_at, fare_snapshot, version,
+	skip_reason, rider_changed`
 
 func scanRide(row pgx.Row) (rideRow, error) {
 	var r rideRow
@@ -64,7 +67,7 @@ func scanRide(row pgx.Row) (rideRow, error) {
 		&r.DropAt, &r.BusyUntil, &r.Status, &r.ReminderSentAt, &r.OnTheWayAt, &r.ArrivedAt, &r.PickedUpAt, &r.CompletedAt,
 		&r.NoShowAt, &r.FailedAt, &r.Pin, &r.LateNoticeAt, &r.GiveUpReason, &r.FailReason, &r.CloseReason,
 		&r.DriverPaidMark, &r.DriverPaidAt, &r.RiderPaidMark, &r.RiderPaidAt, &r.RiderStars, &r.RiderTags, &r.RiderNote,
-		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version)
+		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version, &r.SkipReason, &r.RiderChanged)
 	return r, err
 }
 
@@ -205,6 +208,8 @@ type RideView struct {
 	DriverID        *uuid.UUID  `json:"driver_id"`
 	Driver          *RideDriver `json:"driver"`
 	Version         int         `json:"version"`
+	SkipReason      *string     `json:"skip_reason"`
+	RiderChanged    bool        `json:"rider_changed"`
 
 	ReminderSentAt *time.Time `json:"reminder_sent_at"`
 	OnTheWayAt     *time.Time `json:"on_the_way_at"`
@@ -253,7 +258,7 @@ func (s *Service) buildRideView(r rideRow, c rideCtx, forRider bool) RideView {
 		LocalPickupTime: s.localClock(r.PickupAt, tz), LocalDropTime: s.localClock(r.DropAt, tz), TimeZone: label(tz, s.cfg().TimeZone),
 		Status: r.Status, Fare: r.Fare, UsualPayment: label(c.Series.UsualPayment, "upi"), VehicleType: c.Series.VehicleType,
 		TravelMinutes: c.Series.TravelMinutes, DistanceKm: c.Series.DistanceKm, Pickup: c.From, Drop: c.To,
-		RiderID: r.RiderID, DriverID: r.DriverID, Version: r.Version,
+		RiderID: r.RiderID, DriverID: r.DriverID, Version: r.Version, SkipReason: r.SkipReason, RiderChanged: r.RiderChanged,
 		ReminderSentAt: r.ReminderSentAt, OnTheWayAt: r.OnTheWayAt, ArrivedAt: r.ArrivedAt, PickedUpAt: r.PickedUpAt,
 		CompletedAt: r.CompletedAt, NoShowAt: r.NoShowAt, FailedAt: r.FailedAt, LateNoticeAt: r.LateNoticeAt,
 		RunningLate:    r.LateNoticeAt != nil,
