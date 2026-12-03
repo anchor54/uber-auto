@@ -22,7 +22,11 @@ class NextRideCard extends StatelessWidget {
     this.onTrack,
     this.onSkip,
     this.onPayRate,
+    this.pauseStarts,
   });
+
+  /// R3.5: a pause is scheduled from this date ("Pause starts {date}").
+  final DateTime? pauseStarts;
 
   final Series series;
   final Ride? ride;
@@ -71,7 +75,9 @@ class NextRideCard extends StatelessWidget {
   Widget _slotLine(int day) {
     final slot = series.slotFor(day, RideDirection.outbound);
     final d = slot?.driver;
-    final text = d == null ? 'no driver yet' : '${d.firstName} · ${series.rideType.noun} ${d.plate}';
+    final text = d == null
+        ? (slot?.findingDriver ?? false ? 'finding a driver' : 'no driver yet')
+        : '${d.firstName} · ${series.rideType.noun} ${d.plate}';
     return Padding(
       key: Key('home.slot.${dayCode(day)}'),
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -174,6 +180,22 @@ class NextRideCard extends StatelessWidget {
           const SizedBox(height: 10),
           // R1.6: each weekday's driver, one line per day.
           for (final d in (series.weekdays.toList()..sort())) _slotLine(d),
+          // R3.3: weekdays a slot offer is finding a new regular driver for.
+          for (final x in series.findingSlots)
+            Padding(
+              key: Key('home.findingSlot.${dayCode(x.weekday)}${x.direction == RideDirection.outbound ? '' : '.return'}'),
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                "We're finding a driver for ${weekdayLong(x.weekday)}s${x.direction == RideDirection.outbound ? '' : ' (return)'} at ${formatTime(x.pickupTime)}.",
+                style: AppText.body(13, weight: FontWeight.w600, color: AppColors.orangeText),
+              ),
+            ),
+          if (pauseStarts != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Pause starts ${formatDateCompact(pauseStarts!)}',
+                  key: const Key('home.pauseStarts'), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.muted)),
+            ),
           if (track || skip || payRate) const SizedBox(height: 14),
           if (track)
             PrimaryButton(key: const Key('home.track'), label: 'Track ride', height: 48, onPressed: onTrack)

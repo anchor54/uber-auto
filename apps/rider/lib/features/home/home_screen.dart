@@ -15,7 +15,11 @@ import '../commute_setup/setup_controller.dart';
 import '../commute_setup/setup_screen.dart';
 import '../ride/arrived_screen.dart';
 import '../ride/track_ride_screen.dart';
+import '../schedule/schedule_screen.dart';
+import '../schedule/skip_screen.dart';
+import '../../ui/calendar.dart';
 import 'next_ride_card.dart';
+import 'paused_card.dart';
 
 /// Home, with a card for every series that isn't ended:
 /// * R1.5 `finding_driver`: "Finding your driver", with Cancel request.
@@ -23,6 +27,10 @@ import 'next_ride_card.dart';
 ///   rides.next, with its state, Track ride and Skip; R2.5's no-show notice.
 /// * R1.7 `no_driver_found`: "No driver yet": Try again, Change times or
 ///   ride type, Cancel request.
+/// * R3.5 a running pause: the paused card ([PausedCard]) with End pause
+///   early and View schedule; a scheduled one adds "Pause starts {date}" to
+///   the next ride card. Skip opens R3.1, the Schedule tab and "Full
+///   schedule" open R3.2.
 /// * R1.6b no series (or only ended ones): "Set up a daily or weekly ride".
 ///
 /// The series are read again whenever Home opens, comes back to the
@@ -51,6 +59,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const rideRefresh = Duration(seconds: 15);
 
   Future<HomeData>? _data;
+
+  /// The last Home that loaded (the Schedule tab opens its series).
+  HomeData? _lastData;
   Timer? _poll;
 
   /// rides.next: each active or paused series' next ride (flow R2).
@@ -132,6 +143,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _data = next;
     next.then((d) {
       if (!mounted) return;
+      _lastData = d;
       _poll?.cancel();
       final now = scope.clock.now();
       final soon = _next.any((r) =>
@@ -331,7 +343,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (end == true && mounted) _comingSoon('Ending a series', 'R3');
+    if (end == true && mounted) _comingSoon('Ending a series', 'R5');
   }
 
   void _comingSoon(String what, String flow) => showInfo(context, '$what comes with flow $flow.');
@@ -393,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             case RiderTab.home:
               _reload();
             case RiderTab.schedule:
-              _comingSoon('The schedule', 'R3');
+              _openSchedule();
             case RiderTab.account:
               _comingSoon('Your account', 'R5');
           }
@@ -688,16 +700,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // ---------------------------------------------------------------- R1.6 / R2.1
 
+  /// R3.2, for the active or paused series (or an empty schedule).
+  void _openSchedule() {
+    final data = _lastData;
+    final s = data?.series.where((x) => x.status == SeriesStatus.active || x.status == SeriesStatus.paused).firstOrNull;
+    _push(ScheduleScreen(seriesId: s?.id));
+  }
+
+  /// R3.5 End pause early: a new back-on date, tomorrow or later and before
+  /// the current one.
+  Future<void> _endPauseEarly(Series s) async {
+    final p = s.pause;
+    if (p == null) return;
+    final tomorrow = addDays(_today, 1);
+    final afterStart = addDays(p.from, 1);
+    final first = tomorrow.isAfter(afterStart) ? tomorrow : afterStart;
+    final last = addDays(p.backOn, -1);
+    if (last.isBefore(first)) {
+      showInfo(context, 'Your rides start again on ${formatDateCompact(p.backOn)}.');
+      return;
+    }
+    final picked = await showCalendarPicker(context, title: 'Back on', first: first, last: last, initial: first);
+    if (picked == null || !mounted || !_busy.add(s.id)) return;
+    setState(() {});
+    try {
+      await AppScope.of(context).api.endPause(s.id, backOn: picked);
+      if (mounted) showInfo(context, 'Welcome back. Rides start again on ${formatDateCompact(picked)}.');
+    } on ApiException catch (e) {
+      if (mounted) showInfo(context, e.message);
+    } finally {
+      await _settle(s);
+    }
+  }
+
   Widget _activeCard(Series s, DateTime now) {
+    final pause = s.pause;
+    if (s.status == SeriesStatus.paused || (pause != null && pause.isRunning)) {
+      return PausedCard(
+        series: s,
+        busy: _busy.contains(s.id),
+        onEndEarly: () => _endPauseEarly(s),
+        onViewSchedule: _openSchedule,
+      );
+    }
     final ride = _rideFor(s);
     return NextRideCard(
+      pauseStarts: pause != null && pause.isScheduled ? pause.from : null,
       series: s,
       ride: ride,
       now: now,
       etaMinutes: ride == null ? null : _eta[ride.id],
       onTrack: ride == null ? null : () => _openRide(ride.id, ride: ride),
       onPayRate: ride == null ? null : () => _openArrived(ride),
-      onSkip: () => _comingSoon('Skipping a ride', 'R3'),
+      onSkip: () => _push(SkipScreen(series: s, date: ride?.date)),
     );
   }
 
@@ -718,7 +773,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 label: 'Full schedule',
                 size: 13,
                 height: 32,
-                onPressed: () => _comingSoon('The schedule', 'R3'),
+                onPressed: _openSchedule,
               ),
             ],
           ),

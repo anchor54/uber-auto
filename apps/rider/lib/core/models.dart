@@ -258,6 +258,7 @@ class SeriesSlot {
     this.estimatedDropTime,
     this.driver,
     this.active = true,
+    this.findingDriver = false,
   });
 
   final String? id;
@@ -266,6 +267,10 @@ class SeriesSlot {
   final int weekday;
   final RideDirection direction;
   final TimingMode timing;
+
+  /// R3: a slot offer is looking for a new regular driver for this weekday
+  /// (the rider moved it to a time its driver can't make).
+  final bool findingDriver;
 
   /// Minutes after midnight, for an arrive-by slot.
   final int? arriveByTime;
@@ -289,6 +294,29 @@ class SeriesSlot {
         estimatedDropTime: estimatedDropTime,
         driver: d,
         active: active,
+        findingDriver: findingDriver,
+      );
+
+  /// The slot at a new time (R3 weekday change), with [driver] (null clears it).
+  SeriesSlot moved({
+    required TimingMode timing,
+    int? arriveByTime,
+    required int pickupTime,
+    required int travelMinutes,
+    required Driver? driver,
+    required bool findingDriver,
+  }) =>
+      SeriesSlot(
+        id: id,
+        weekday: weekday,
+        direction: direction,
+        timing: timing,
+        arriveByTime: arriveByTime,
+        pickupTime: pickupTime,
+        estimatedDropTime: pickupTime + travelMinutes,
+        driver: driver,
+        active: active,
+        findingDriver: findingDriver,
       );
 }
 
@@ -311,10 +339,14 @@ class Series {
     this.city = 'blr',
     this.version = 1,
     this.offer,
+    this.pause,
   });
 
   final String id;
   final SeriesStatus status;
+
+  /// R3: the running or upcoming pause, or null.
+  final SeriesPause? pause;
   final String city;
   final RideType rideType;
   final Set<RidePreference> preferences;
@@ -375,6 +407,8 @@ class Series {
     double? distanceKm,
     DateTime? requestedAt,
     PaymentMethod? usualPayment,
+    SeriesPause? pause,
+    bool clearPause = false,
   }) =>
       Series(
         id: id,
@@ -393,7 +427,15 @@ class Series {
         version: version + 1,
         slots: slots ?? this.slots,
         offer: clearOffer ? null : (offer ?? this.offer),
+        pause: clearPause ? null : (pause ?? this.pause),
       );
+
+  /// The first slot's driver: "{driver} keeps your days".
+  Driver? get mainDriver => slots.map((x) => x.driver).whereType<Driver>().firstOrNull;
+
+  /// Weekdays (outbound) whose slot offer is looking for a new regular driver.
+  List<SeriesSlot> get findingSlots => [for (final x in slots) if (x.findingDriver) x]
+    ..sort((a, b) => a.weekday != b.weekday ? a.weekday.compareTo(b.weekday) : a.direction.index.compareTo(b.direction.index));
 }
 
 class Driver {
@@ -462,12 +504,20 @@ class HomeData {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.state});
+  const ApiException(this.code, this.message, {this.state, this.extra = const {}});
   final String code;
   final String message;
 
   /// The object as it is now (e.g. the series after a 409), when the server sent it.
   final Object? state;
+
+  /// Other top-level fields of the error (R3: `ride_ids` and `cutoff_at` of
+  /// too_close_to_pickup, `preview` of needs_confirmation, `pause` of
+  /// pause_exists), as sent.
+  final Map<String, Object?> extra;
+
+  /// too_close_to_pickup: the rides past the cutoff.
+  List<String> get rideIds => [for (final x in (extra['ride_ids'] as List? ?? const [])) '$x'];
 
   @override
   String toString() => 'ApiException($code): $message';
@@ -558,10 +608,18 @@ class Ride {
     this.riderTags = const [],
     this.riderNote,
     this.route,
+    this.skipReason,
+    this.riderChanged = false,
   });
 
   final String id;
   final String? seriesId;
+
+  /// R3: why a skipped ride is skipped (the rider, or a pause).
+  final SkipReason? skipReason;
+
+  /// R3: the rider skipped or moved this date by hand; weekday changes leave it.
+  final bool riderChanged;
 
   /// The local date of the pickup.
   final DateTime date;
@@ -644,6 +702,9 @@ class Ride {
     return now.isBefore(pickupAt.subtract(const Duration(hours: 1)));
   }
 
+  /// R3's one rule: changes until 1 hour before pickup.
+  DateTime get cutoffAt => pickupAt.subtract(changeCutoff);
+
   Ride copyWith({
     RideStatus? status,
     Driver? driver,
@@ -667,6 +728,10 @@ class Ride {
     List<String>? riderTags,
     String? riderNote,
     String? stateLabel,
+    DateTime? dropAt,
+    SkipReason? skipReason,
+    bool clearSkipReason = false,
+    bool? riderChanged,
   }) =>
       Ride(
         id: id,
@@ -677,7 +742,7 @@ class Ride {
         pickup: pickup,
         drop: drop,
         pickupAt: pickupAt ?? this.pickupAt,
-        dropAt: dropAt,
+        dropAt: dropAt ?? this.dropAt,
         travelMinutes: travelMinutes,
         distanceKm: distanceKm,
         fare: fare,
@@ -703,6 +768,8 @@ class Ride {
         riderTags: riderTags ?? this.riderTags,
         riderNote: riderNote ?? this.riderNote,
         route: route,
+        skipReason: clearSkipReason ? null : (skipReason ?? this.skipReason),
+        riderChanged: riderChanged ?? this.riderChanged,
       );
 }
 
@@ -765,4 +832,311 @@ extension RideLabels on Ride {
         RidePhase.skipped => 'Skipped',
         RidePhase.cancelled => 'Cancelled',
       };
+}
+
+// ---------------------------------------------------------------- flow R3
+
+/// The one rule riders see: any change is allowed until 1 hour before the
+/// earlier of the old and the new pickup (the server's clock decides).
+const changeCutoff = Duration(hours: 1);
+
+/// Whether a change from [oldPickup] to [newPickup] (null: no new time) is
+/// still allowed at [now].
+bool beforeCutoff(DateTime now, DateTime oldPickup, [DateTime? newPickup]) {
+  final earlier = newPickup != null && newPickup.isBefore(oldPickup) ? newPickup : oldPickup;
+  return now.isBefore(earlier.subtract(changeCutoff));
+}
+
+/// Why a ride is skipped: the rider skipped that date, or a pause covers it.
+enum SkipReason { rider, pause }
+
+enum PauseStatus { scheduled, running, ended, cancelled }
+
+/// A pause of a series: rides from [from] to the day before [backOn] are
+/// skipped; the drivers keep their days.
+class SeriesPause {
+  const SeriesPause({
+    required this.id,
+    required this.seriesId,
+    required this.from,
+    required this.backOn,
+    required this.status,
+    this.createdAt,
+    this.endedEarlyAt,
+    this.cancelledAt,
+  });
+
+  final String id;
+  final String seriesId;
+
+  /// The first paused day (local date).
+  final DateTime from;
+
+  /// The first day the rides start again (local date).
+  final DateTime backOn;
+  final PauseStatus status;
+  final DateTime? createdAt;
+  final DateTime? endedEarlyAt;
+  final DateTime? cancelledAt;
+
+  /// The last paused day: the day before [backOn].
+  DateTime get lastDay => DateTime(backOn.year, backOn.month, backOn.day - 1);
+
+  bool get isScheduled => status == PauseStatus.scheduled;
+  bool get isRunning => status == PauseStatus.running;
+
+  /// Scheduled or running.
+  bool get isLive => isScheduled || isRunning;
+
+  /// Whether [date] is a paused day.
+  bool covers(DateTime date) {
+    final d = DateTime(date.year, date.month, date.day);
+    return !d.isBefore(from) && d.isBefore(backOn);
+  }
+
+  SeriesPause copyWith({DateTime? backOn, PauseStatus? status, DateTime? endedEarlyAt, DateTime? cancelledAt}) => SeriesPause(
+        id: id,
+        seriesId: seriesId,
+        from: from,
+        backOn: backOn ?? this.backOn,
+        status: status ?? this.status,
+        createdAt: createdAt,
+        endedEarlyAt: endedEarlyAt ?? this.endedEarlyAt,
+        cancelledAt: cancelledAt ?? this.cancelledAt,
+      );
+}
+
+/// One ride on R3.2's Schedule (schedule.month): a generated ride, or one
+/// that will be generated ([id] null, status `scheduled`, shown as Booked).
+class ScheduleRide {
+  const ScheduleRide({
+    this.id,
+    required this.date,
+    required this.direction,
+    required this.pickupAt,
+    required this.status,
+    this.stateLabel,
+    this.skipReason,
+    this.riderChanged = false,
+    this.driver,
+    this.paidMark,
+    this.paymentStatus = PaymentStatus.unmarked,
+    this.fare = 0,
+    this.canChange = false,
+    this.cutoffAt,
+  });
+
+  /// Null: not generated yet (more than 14 days away).
+  final String? id;
+  final DateTime date;
+  final RideDirection direction;
+  final DateTime pickupAt;
+
+  /// The ride's status; null for a date not generated yet (`scheduled`).
+  final RideStatus? status;
+  final String? stateLabel;
+  final SkipReason? skipReason;
+  final bool riderChanged;
+  final Driver? driver;
+
+  /// The payment mark (`upi`, `cash`, `not_paid`), as sent.
+  final String? paidMark;
+  final PaymentStatus paymentStatus;
+  final int fare;
+
+  /// The server's view: the 1-hour cutoff hasn't passed and the ride can be changed.
+  final bool canChange;
+  final DateTime? cutoffAt;
+
+  bool get generated => id != null;
+  bool get isScheduled => status == null;
+
+  /// Minutes after midnight of the pickup (local).
+  int get pickupTime => pickupAt.hour * 60 + pickupAt.minute;
+
+  /// Booked, with or without a driver: can be skipped or moved.
+  bool get isOpen => status == null || status == RideStatus.assigned || status == RideStatus.needsDriver;
+
+  bool get isSkipped => status == RideStatus.skipped;
+  bool get riderSkipped => isSkipped && skipReason != SkipReason.pause;
+
+  /// Before the 1-hour cutoff, by the server's mark and the app's clock.
+  bool beforeCutoff(DateTime now) => canChange && now.isBefore(cutoffAt ?? pickupAt.subtract(changeCutoff));
+
+  /// "Morning" for the outbound ride, "Return" for the way back (R3.1).
+  String get legLabel => direction == RideDirection.outbound ? 'Morning' : 'Return';
+
+  String get label => stateLabel ?? (status == null ? 'Booked' : _statusLabel(status!));
+
+  static String _statusLabel(RideStatus s) => switch (s) {
+        RideStatus.assigned => 'Driver confirmed',
+        RideStatus.needsDriver => 'Finding another driver',
+        RideStatus.onTheWay => 'On the way',
+        RideStatus.completed => 'Completed',
+        RideStatus.riderNoShow => 'Missed',
+        RideStatus.failed => 'No driver found',
+        RideStatus.skipped => 'Skipped',
+        RideStatus.cancelled => 'Cancelled',
+      };
+}
+
+/// One date on the Schedule with its rides (only dates that have rides).
+class ScheduleDay {
+  const ScheduleDay({required this.date, this.paused = false, this.rides = const []});
+  final DateTime date;
+  final bool paused;
+
+  /// Outbound first.
+  final List<ScheduleRide> rides;
+}
+
+/// R3.2's "This month" card.
+class ScheduleSummary {
+  const ScheduleSummary({this.ridesTaken = 0, this.ridesTotal = 0, this.ridesSkipped = 0, this.paidAmount = 0});
+  final int ridesTaken;
+  final int ridesTotal;
+  final int ridesSkipped;
+
+  /// Rupees the rider marked as paid.
+  final int paidAmount;
+}
+
+/// schedule.month: a series' rides in one month, its pauses, the summary.
+class ScheduleMonth {
+  const ScheduleMonth({
+    required this.seriesId,
+    required this.month,
+    required this.days,
+    this.pauses = const [],
+    this.summary = const ScheduleSummary(),
+  });
+
+  final String seriesId;
+
+  /// The first of the month.
+  final DateTime month;
+  final List<ScheduleDay> days;
+  final List<SeriesPause> pauses;
+  final ScheduleSummary summary;
+
+  ScheduleDay? day(DateTime date) {
+    for (final d in days) {
+      if (d.date.year == date.year && d.date.month == date.month && d.date.day == date.day) return d;
+    }
+    return null;
+  }
+}
+
+/// The server's answer to "can the driver still do this?" for one ride
+/// (rides.unskip.preview, ride.change_time.preview and the by-date form).
+class ChangePreview {
+  const ChangePreview({
+    this.rideId,
+    required this.date,
+    this.oldPickupAt,
+    required this.pickupAt,
+    this.arriveByTime,
+    this.cutoffAt,
+    required this.fits,
+    this.reason,
+    this.driver,
+    this.message = '',
+    this.needsConfirmation = false,
+  });
+
+  final String? rideId;
+  final DateTime date;
+  final DateTime? oldPickupAt;
+
+  /// The (new) pickup.
+  final DateTime pickupAt;
+
+  /// Minutes after midnight, when the rider gave an arrival time.
+  final int? arriveByTime;
+  final DateTime? cutoffAt;
+  final bool fits;
+
+  /// `day_off` | `leave` | `previous_ride` | `next_ride` | `no_driver`.
+  final String? reason;
+
+  /// The driver asked (only id and name are sent).
+  final Driver? driver;
+
+  /// The server's sentence (its own time format); the app writes its own.
+  final String message;
+
+  /// The ride would go to another driver: the rider must confirm.
+  final bool needsConfirmation;
+
+  int get pickupTime => pickupAt.hour * 60 + pickupAt.minute;
+}
+
+/// One weekday of slots.change_time (preview or result).
+class SlotChange {
+  const SlotChange({
+    required this.weekday,
+    required this.direction,
+    this.slotId,
+    required this.oldPickupTime,
+    required this.pickupTime,
+    this.arriveByTime,
+    this.firstDate,
+    required this.fits,
+    this.reason,
+    this.driver,
+    this.message = '',
+    this.needsConfirmation = false,
+    this.outcome,
+    this.ridesMoved = 0,
+    this.ridesWaiting = 0,
+  });
+
+  final int weekday;
+  final RideDirection direction;
+  final String? slotId;
+
+  /// Minutes after midnight.
+  final int oldPickupTime;
+  final int pickupTime;
+  final int? arriveByTime;
+
+  /// The first date the change applies to (the 1-hour cutoff decides).
+  final DateTime? firstDate;
+  final bool fits;
+  final String? reason;
+  final Driver? driver;
+  final String message;
+  final bool needsConfirmation;
+
+  /// After the change: `moved` (same driver) or `offered` (a slot offer looks
+  /// for a new regular driver).
+  final String? outcome;
+  final int ridesMoved;
+  final int ridesWaiting;
+}
+
+/// slots.change_time's result: each weekday, and the series as it is now.
+class SlotChangeResult {
+  const SlotChangeResult({required this.weekdays, this.series});
+  final List<SlotChange> weekdays;
+  final Series? series;
+}
+
+/// series.pause / series.end_pause.
+class PauseResult {
+  const PauseResult({
+    required this.pause,
+    this.ridesSkipped = const [],
+    this.ridesRestored = const [],
+    this.ridesOffered = const [],
+    this.commuteDays = 0,
+    this.series,
+  });
+
+  final SeriesPause pause;
+  final List<String> ridesSkipped;
+  final List<String> ridesRestored;
+  final List<String> ridesOffered;
+  final int commuteDays;
+  final Series? series;
 }

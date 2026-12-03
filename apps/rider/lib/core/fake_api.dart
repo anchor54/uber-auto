@@ -357,6 +357,8 @@ class FakeRiderApi implements RiderApi {
       }
       _series[i] = s;
     }
+    _closeSlotOffers(now);
+    _pauseStatus();
   }
 
   bool _someoneInterested(Series s) => driversInterested && !s.preferences.contains(RidePreference.womanDriver);
@@ -403,18 +405,30 @@ class FakeRiderApi implements RiderApi {
   }
 
   void _addRide(Series s, SeriesSlot slot, DateTime day, Place pickup, Place drop) {
+    final r = _makeRide(s, slot, day);
+    if (r != null) _rides[r.id] = r;
+  }
+
+  /// The ride generation makes for [slot] on [day]: `assigned` with the
+  /// slot's driver (`needs_driver` while a slot offer looks for one),
+  /// `skipped` (pause) inside a pause. Null once its pickup has passed.
+  Ride? _makeRide(Series s, SeriesSlot slot, DateTime day) {
     final minute = slot.pickupTime;
     final pickupAt = DateTime(day.year, day.month, day.day, minute ~/ 60, minute % 60);
-    if (!pickupAt.isAfter(_now())) return;
+    if (!pickupAt.isAfter(_now())) return null;
+    final out = slot.direction == RideDirection.outbound;
     final id = 'ride_${s.id}_${dateKey(day)}_${slot.direction.name}';
-    _rides[id] = Ride(
+    final driver = slot.findingDriver ? null : (slot.driver ?? demoDriverFor(s.rideType).withPhone(demoDriverPhone));
+    final paused = _livePauses(s.id).any((p) => p.covers(day));
+    return Ride(
       id: id,
       seriesId: s.id,
-      date: day,
+      date: dateOnly(day),
       direction: slot.direction,
-      status: RideStatus.assigned,
-      pickup: pickup,
-      drop: drop,
+      status: paused ? RideStatus.skipped : (driver == null ? RideStatus.needsDriver : RideStatus.assigned),
+      skipReason: paused ? SkipReason.pause : null,
+      pickup: out ? s.pickup : s.drop,
+      drop: out ? s.drop : s.pickup,
       pickupAt: pickupAt,
       dropAt: pickupAt.add(Duration(minutes: s.travelMinutes)),
       travelMinutes: s.travelMinutes,
@@ -422,7 +436,7 @@ class FakeRiderApi implements RiderApi {
       fare: s.suggestedFare,
       rideType: s.rideType,
       usualPayment: s.usualPayment,
-      driver: slot.driver ?? demoDriverFor(s.rideType).withPhone(demoDriverPhone),
+      driver: paused ? null : driver,
       onMyWayOpensAt: pickupAt.subtract(const Duration(minutes: 60)),
       setsOffBy: pickupAt.subtract(const Duration(minutes: 15)),
     );
@@ -761,7 +775,747 @@ class FakeRiderApi implements RiderApi {
   /// The rider skipped it (as R3 will do it): `skipped`.
   Ride skipRide({String? rideId}) {
     final id = _target(rideId);
-    return _set(id, _rides[id]!.copyWith(status: RideStatus.skipped));
+    return _set(id, _rides[id]!.copyWith(status: RideStatus.skipped, skipReason: SkipReason.rider, riderChanged: true));
+  }
+
+  // ---------------------------------------------------------------- flow R3
+  //
+  // Skip, change and pause with the backend's rules (backend/API.md, "Skip,
+  // change and pause"): the 1-hour cutoff on the shared clock, all-or-nothing
+  // skips, the fit check against the demo driver's day, needs_confirmation
+  // before a ride or weekday goes to another driver, one pause at a time.
+
+  /// The demo driver's weekly day off (ISO weekday; null: none). Ravi's is Sunday.
+  int? driverDayOff = 7;
+
+  /// The demo driver's other regular work, per ISO weekday, as (pickup,
+  /// drop-off) in minutes after midnight. As in the spec, Ravi drives Ankit
+  /// at 09:50 every weekday (until 10:30), [otherRideTravel] minutes away.
+  final Map<int, List<(int, int)>> driverOtherRides = {
+    for (var d = 1; d <= 5; d++) d: [(590, 630)],
+  };
+
+  /// Travel between the rider's rides and the driver's other work, in minutes.
+  int otherRideTravel = 14;
+
+  /// The gap the fit check keeps after travel, as on the backend.
+  static const fitBuffer = 10;
+
+  /// Extra work the driver took on single dates (a cover ride), by date key.
+  final Map<String, List<(int, int)>> _extraWork = {};
+
+  /// Pauses per series, oldest first.
+  final Map<String, List<SeriesPause>> _pauses = {};
+
+  /// Open slot offers: (series id, slot id) → (round, closes at).
+  final Map<(String, String), (int, DateTime)> _slotOffers = {};
+
+  /// The driver takes another ride on [date] from [from] to [to] (minutes
+  /// after midnight), e.g. a cover ride, so undoing a skip or ending a pause
+  /// may no longer fit (tests).
+  void driverTakesRide(DateTime date, int from, int to) =>
+      (_extraWork[dateKey(date)] ??= []).add((from, to));
+
+  /// The demo driver takes another ride from [pickupAt] to [dropAt] (same
+  /// day): a ride of ours overlapping it, with the 10-minute buffer, no
+  /// longer fits (tests).
+  void addCoverRide(DateTime pickupAt, DateTime dropAt) => driverTakesRide(
+        dateOnly(pickupAt),
+        pickupAt.hour * 60 + pickupAt.minute,
+        sameDay(pickupAt, dropAt) ? dropAt.hour * 60 + dropAt.minute : 1440,
+      );
+
+  /// Closes every open slot offer now, as if its window had passed.
+  void closeSlotOffers() {
+    final now = _now();
+    for (final k in _slotOffers.keys.toList()) {
+      _slotOffers[k] = (_slotOffers[k]!.$1, now);
+    }
+    _catchUp();
+  }
+
+  /// The pauses of series [seriesId] (tests).
+  List<SeriesPause> pausesOf(String seriesId) => List.unmodifiable(_pauses[seriesId] ?? const []);
+
+  Iterable<SeriesPause> _livePauses(String seriesId) => (_pauses[seriesId] ?? const <SeriesPause>[]).where((p) => p.isLive);
+
+  SeriesPause? _livePause(String seriesId) => _livePauses(seriesId).firstOrNull;
+
+  /// The sweeper's pause_status: a pause covering today runs and the series
+  /// is `paused`; once it is over, `ended` and the series `active` again.
+  void _pauseStatus() {
+    final today = _today;
+    for (var i = 0; i < _series.length; i++) {
+      final s = _series[i];
+      final list = _pauses[s.id];
+      if (list == null) continue;
+      for (var j = 0; j < list.length; j++) {
+        final p = list[j];
+        if (!p.isLive) continue;
+        final status = today.isBefore(p.from)
+            ? PauseStatus.scheduled
+            : (today.isBefore(p.backOn) ? PauseStatus.running : PauseStatus.ended);
+        if (status != p.status) list[j] = p.copyWith(status: status);
+      }
+      _syncSeries(i);
+    }
+  }
+
+  /// The series' status and `pause` as the pauses say.
+  void _syncSeries(int i) {
+    final s = _series[i];
+    final live = _livePause(s.id);
+    var status = s.status;
+    if (status == SeriesStatus.active && live != null && live.isRunning) status = SeriesStatus.paused;
+    if (status == SeriesStatus.paused && (live == null || !live.isRunning)) status = SeriesStatus.active;
+    final p = s.pause;
+    final same = status == s.status &&
+        ((p == null && live == null) ||
+            (p != null && live != null && p.id == live.id && p.status == live.status && p.backOn == live.backOn));
+    if (same) return;
+    _series[i] = s.copyWith(status: status, pause: live, clearPause: live == null);
+  }
+
+  /// The slot offers' close: Suresh becomes the weekday's regular driver
+  /// (while drivers are interested) and takes its waiting rides; after 3
+  /// empty rounds the slot keeps no driver and its rides stay waiting.
+  void _closeSlotOffers(DateTime now) {
+    for (final e in _slotOffers.entries.toList()) {
+      final (seriesId, slotId) = e.key;
+      final (round, closes) = e.value;
+      if (closes.isAfter(now)) continue;
+      final i = _series.indexWhere((x) => x.id == seriesId);
+      if (i < 0) {
+        _slotOffers.remove(e.key);
+        continue;
+      }
+      final s = _series[i];
+      final slot = s.slots.where((x) => x.id == slotId).firstOrNull;
+      if (slot == null) {
+        _slotOffers.remove(e.key);
+        continue;
+      }
+      if (driversInterested) {
+        final suresh = demoCoverDriver(s.rideType);
+        _series[i] = s.copyWith(slots: [
+          for (final x in s.slots) x.id == slotId ? x.moved(timing: x.timing, arriveByTime: x.arriveByTime, pickupTime: x.pickupTime, travelMinutes: s.travelMinutes, driver: suresh, findingDriver: false) : x,
+        ]);
+        for (final r in _rides.entries.toList()) {
+          final v = r.value;
+          if (v.seriesId != s.id || v.date.weekday != slot.weekday || v.direction != slot.direction) continue;
+          if (v.status != RideStatus.needsDriver || !v.pickupAt.isAfter(now)) continue;
+          _rides[r.key] = v.copyWith(status: RideStatus.assigned, driver: suresh);
+        }
+        _slotOffers.remove(e.key);
+      } else if (round < maxRounds) {
+        _slotOffers[e.key] = (round + 1, closes.add(roundLength));
+      } else {
+        _series[i] = s.copyWith(slots: [
+          for (final x in s.slots) x.id == slotId ? x.moved(timing: x.timing, arriveByTime: x.arriveByTime, pickupTime: x.pickupTime, travelMinutes: s.travelMinutes, driver: null, findingDriver: false) : x,
+        ]);
+        _slotOffers.remove(e.key);
+      }
+    }
+  }
+
+  Series _seriesById(String id) {
+    _catchUp();
+    return _series[_indexOf(id)];
+  }
+
+  /// The ride id of [seriesId]'s [direction] ride on [date], if generated.
+  String? _rideIdAt(String seriesId, DateTime date, RideDirection direction) {
+    for (final e in _rides.entries) {
+      final r = e.value;
+      if (r.seriesId == seriesId && r.direction == direction && sameDay(r.date, date)) return e.key;
+    }
+    return null;
+  }
+
+  /// The ride row for [date], made now if generation hasn't reached it.
+  String? _ensureRide(Series s, SeriesSlot slot, DateTime date) {
+    final have = _rideIdAt(s.id, date, slot.direction);
+    if (have != null) return have;
+    final r = _makeRide(s, slot, dateOnly(date));
+    if (r == null) return null;
+    _rides[r.id] = r;
+    return r.id;
+  }
+
+  DateTime _at(DateTime date, int minutes) => DateTime(date.year, date.month, date.day, minutes ~/ 60, minutes % 60);
+
+  ApiException _tooClose(List<String> ids, DateTime cutoff, {Object? state}) => ApiException(
+        'too_close_to_pickup',
+        'Too close to pickup. Changes are allowed until 1 hour before pickup.',
+        state: state,
+        extra: {'ride_ids': ids, 'cutoff_at': cutoff.toUtc().toIso8601String()},
+      );
+
+  /// The fit check: can [driver] do [s]'s [direction] ride on [date] at
+  /// [pickup]? Null when it fits, else `no_driver`, `day_off`,
+  /// `previous_ride` or `next_ride`.
+  String? _fitReason(Series s, Driver? driver, DateTime date, int pickup, RideDirection direction) {
+    if (driver == null) return 'no_driver';
+    if (driverDayOff == date.weekday && driver.id == demoDriverFor(s.rideType).id) return 'day_off';
+    final drop = pickup + s.travelMinutes;
+    // (pickup, drop-off, travel between) of the driver's other work that day.
+    final work = <(int, int, int)>[
+      if (driver.id == demoDriverFor(s.rideType).id) ...[
+        for (final w in driverOtherRides[date.weekday] ?? const <(int, int)>[]) (w.$1, w.$2, otherRideTravel),
+        // A cover ride sits right where we'd meet it: only the buffer counts.
+        for (final w in _extraWork[dateKey(date)] ?? const <(int, int)>[]) (w.$1, w.$2, 0),
+      ],
+    ];
+    // The rider's other leg that day, when the same driver has it.
+    for (final other in s.slots) {
+      if (other.weekday != date.weekday || other.direction == direction || !other.active) continue;
+      final id = _rideIdAt(s.id, date, other.direction);
+      final r = id == null ? null : _rides[id];
+      if (r != null) {
+        if (r.driver?.id != driver.id || (r.status != RideStatus.assigned && r.status != RideStatus.onTheWay)) continue;
+        final at = r.pickupAt.hour * 60 + r.pickupAt.minute;
+        work.add((at, at + s.travelMinutes, 0));
+      } else if (other.driver?.id == driver.id) {
+        work.add((other.pickupTime, other.pickupTime + s.travelMinutes, 0));
+      }
+    }
+    for (final (start, end, travel) in work) {
+      if (start <= pickup) {
+        if (end + travel + fitBuffer > pickup) return 'previous_ride';
+      } else if (drop + travel + fitBuffer > start) {
+        return 'next_ride';
+      }
+    }
+    return null;
+  }
+
+  /// The weekday form: every date of [weekday] in the next 14 days.
+  String? _slotFitReason(Series s, Driver? driver, int weekday, int pickup, RideDirection direction) {
+    if (driver == null) return 'no_driver';
+    var d = _today;
+    for (var i = 0; i <= 14; i++, d = DateTime(d.year, d.month, d.day + 1)) {
+      if (d.weekday != weekday) continue;
+      final reason = _fitReason(s, driver, d, pickup, direction);
+      if (reason != null) return reason;
+    }
+    return null;
+  }
+
+  /// The pickup for [time] given as [timing] (null: the slot's), or 422 `bad_time`.
+  (int, int?) _pickupFor(Series s, SeriesSlot? slot, int time, TimingMode? timing) {
+    final t = timing ?? slot?.timing ?? TimingMode.pickupAt;
+    if (time < 0 || time >= 1440) throw const ApiException('bad_time', 'Pick a time between 12:00 AM and 11:55 PM.');
+    if (t == TimingMode.arriveBy) {
+      final pickup = pickupForArrival(time, s.travelMinutes);
+      if (pickup < 0) throw const ApiException('bad_time', 'That arrival time is too early for this trip.');
+      return (pickup, time);
+    }
+    return (time, null);
+  }
+
+  static String _hhmm(int m) => '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
+  static const _dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  String _fitMessage(Driver? driver, bool fits, String when, {bool weekday = false}) {
+    final name = driver?.firstName ?? 'Your driver';
+    if (driver == null) return "We're finding a driver for $when.";
+    if (fits) return "$name can still drive you. We'll let him know.";
+    return weekday
+        ? "$name can't make it on $when. We'll find a new regular driver."
+        : "$name can't make it on $when. We'll find another driver for that ride. $name stays your driver on other days.";
+  }
+
+  Ride _rideFor(String id) {
+    _catchUp();
+    final r = _find(id);
+    if (r.seriesId == null) throw const ApiException('forbidden', 'This ride is not yours.');
+    return r;
+  }
+
+  @override
+  Future<ScheduleMonth> schedule(String seriesId, DateTime month) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    _runScript();
+    final now = _now();
+    final today = _today;
+    final first = DateTime(month.year, month.month);
+    final pauses = [for (final p in _pauses[s.id] ?? const <SeriesPause>[]) if (p.status != PauseStatus.cancelled) p];
+    final days = <ScheduleDay>[];
+    var taken = 0, total = 0, skipped = 0, paid = 0;
+    for (var d = first; d.month == first.month; d = DateTime(d.year, d.month, d.day + 1)) {
+      final rides = <ScheduleRide>[];
+      final generated = [
+        for (final r in _rides.values)
+          if (r.seriesId == s.id && sameDay(r.date, d)) _view(r),
+      ];
+      for (final r in generated) {
+        rides.add(ScheduleRide(
+          id: r.id,
+          date: d,
+          direction: r.direction,
+          pickupAt: r.pickupAt,
+          status: r.status,
+          stateLabel: r.chipLabel,
+          skipReason: r.skipReason,
+          riderChanged: r.riderChanged,
+          driver: r.driver,
+          paidMark: r.riderPaidMark?.name ?? (r.driverPaidMark == null ? null : (r.driverPaidMark == DriverPaymentMark.notPaid ? 'not_paid' : r.driverPaidMark!.name)),
+          paymentStatus: r.paymentStatus,
+          fare: r.fare,
+          canChange: (r.status == RideStatus.assigned || r.status == RideStatus.needsDriver || r.status == RideStatus.skipped) &&
+              beforeCutoff(now, r.pickupAt),
+          cutoffAt: r.cutoffAt,
+        ));
+      }
+      final active = s.status == SeriesStatus.active || s.status == SeriesStatus.paused;
+      if (active && !d.isBefore(s.startDate) && !d.isBefore(today)) {
+        for (final slot in s.slots) {
+          if (slot.weekday != d.weekday || !slot.active) continue;
+          if (rides.any((r) => r.direction == slot.direction)) continue;
+          final at = _at(d, slot.pickupTime);
+          if (!at.isAfter(now)) continue;
+          rides.add(ScheduleRide(
+            date: d,
+            direction: slot.direction,
+            pickupAt: at,
+            status: null,
+            stateLabel: 'Booked',
+            driver: slot.driver,
+            fare: s.suggestedFare,
+            canChange: beforeCutoff(now, at),
+            cutoffAt: at.subtract(changeCutoff),
+          ));
+        }
+      }
+      if (rides.isEmpty) continue;
+      rides.sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+      for (final r in rides) {
+        if (r.status == RideStatus.completed) {
+          taken++;
+          if (r.paidMark == 'upi' || r.paidMark == 'cash') paid += r.fare;
+        }
+        if (r.status == RideStatus.skipped) {
+          skipped++;
+        } else if (r.status != RideStatus.cancelled) {
+          total++;
+        }
+      }
+      days.add(ScheduleDay(date: d, paused: pauses.any((p) => p.covers(d)), rides: rides));
+    }
+    return ScheduleMonth(
+      seriesId: s.id,
+      month: first,
+      days: days,
+      pauses: pauses,
+      summary: ScheduleSummary(ridesTaken: taken, ridesTotal: total, ridesSkipped: skipped, paidAmount: paid),
+    );
+  }
+
+  @override
+  Future<List<Ride>> skipRides(List<String> rideIds) async {
+    await _wait();
+    _catchUp();
+    final now = _now();
+    final rides = [for (final id in rideIds) _rideFor(id)];
+    for (final r in rides) {
+      if (r.status != RideStatus.assigned && r.status != RideStatus.needsDriver) {
+        throw _conflict('wrong_status', "This ride can't be skipped any more.", r.id);
+      }
+    }
+    final late = [for (final r in rides) if (!beforeCutoff(now, r.pickupAt)) r];
+    if (late.isNotEmpty) throw _tooClose([for (final r in late) r.id], late.first.cutoffAt, state: late.first);
+    for (final r in rides) {
+      _rides[r.id] = _rides[r.id]!.copyWith(
+        status: RideStatus.skipped,
+        skipReason: SkipReason.rider,
+        riderChanged: true,
+        clearDriver: true,
+      );
+    }
+    return [for (final r in rides) _find(r.id)];
+  }
+
+  @override
+  Future<List<Ride>> skipDate(String seriesId, DateTime date, Set<RideDirection> directions) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    final ids = <String>[];
+    for (final slot in s.slots) {
+      if (slot.weekday != date.weekday || !directions.contains(slot.direction) || !slot.active) continue;
+      if (dateOnly(date).isBefore(s.startDate) || dateOnly(date).isBefore(_today)) continue;
+      final id = _ensureRide(s, slot, date);
+      if (id == null) throw _tooClose(const [], _at(date, slot.pickupTime).subtract(changeCutoff));
+      ids.add(id);
+    }
+    if (ids.isEmpty) throw const ApiException('bad_date', 'There is no ride on that date.');
+    return skipRides(ids);
+  }
+
+  ChangePreview _unskipPreview(String rideId) {
+    final r = _rideFor(rideId);
+    if (r.status != RideStatus.skipped || r.skipReason == SkipReason.pause) {
+      throw _conflict('not_rider_skipped', "This ride isn't one you skipped.", r.id);
+    }
+    if (!beforeCutoff(_now(), r.pickupAt)) throw _tooClose([r.id], r.cutoffAt, state: r);
+    final s = _seriesById(r.seriesId!);
+    final driver = s.slotFor(r.date.weekday, r.direction)?.driver;
+    final at = r.pickupAt.hour * 60 + r.pickupAt.minute;
+    final reason = driver == null ? 'no_driver' : _fitReason(s, driver, r.date, at, r.direction);
+    return ChangePreview(
+      rideId: r.id,
+      date: r.date,
+      oldPickupAt: r.pickupAt,
+      pickupAt: r.pickupAt,
+      cutoffAt: r.cutoffAt,
+      fits: reason == null,
+      reason: reason,
+      driver: driver,
+      message: _fitMessage(driver, reason == null, formatDateCompact(r.date)),
+      needsConfirmation: reason != null && driver != null,
+    );
+  }
+
+  @override
+  Future<ChangePreview> unskipPreview(String rideId) async {
+    await _wait();
+    return _unskipPreview(rideId);
+  }
+
+  @override
+  Future<Ride> unskip(String rideId, {bool confirmDriverChange = false}) async {
+    await _wait();
+    final p = _unskipPreview(rideId);
+    if (p.needsConfirmation && !confirmDriverChange) {
+      throw ApiException('needs_confirmation', p.message, state: _find(rideId), extra: {'preview': p});
+    }
+    final r = _rides[rideId]!;
+    _rides[rideId] = p.fits
+        ? r.copyWith(status: RideStatus.assigned, driver: p.driver, clearSkipReason: true)
+        : r.copyWith(status: RideStatus.needsDriver, clearDriver: true, clearSkipReason: true);
+    return _find(rideId);
+  }
+
+  ChangePreview _changePreview(String rideId, int time, TimingMode? timing) {
+    final r = _rideFor(rideId);
+    if (r.status != RideStatus.assigned && r.status != RideStatus.needsDriver) {
+      throw _conflict('wrong_status', "This ride can't be changed any more.", r.id);
+    }
+    final s = _seriesById(r.seriesId!);
+    final (pickup, arriveBy) = _pickupFor(s, s.slotFor(r.date.weekday, r.direction), time, timing);
+    final newAt = _at(r.date, pickup);
+    if (!beforeCutoff(_now(), r.pickupAt, newAt)) {
+      final earlier = newAt.isBefore(r.pickupAt) ? newAt : r.pickupAt;
+      throw _tooClose([r.id], earlier.subtract(changeCutoff), state: r);
+    }
+    final driver = r.driver;
+    final reason = driver == null ? 'no_driver' : _fitReason(s, driver, r.date, pickup, r.direction);
+    final earlier = newAt.isBefore(r.pickupAt) ? newAt : r.pickupAt;
+    return ChangePreview(
+      rideId: r.id,
+      date: r.date,
+      oldPickupAt: r.pickupAt,
+      pickupAt: newAt,
+      arriveByTime: arriveBy,
+      cutoffAt: earlier.subtract(changeCutoff),
+      fits: reason == null,
+      reason: reason,
+      driver: driver,
+      message: _fitMessage(driver, reason == null, '${_hhmm(pickup)} on ${formatDateCompact(r.date)}'),
+      needsConfirmation: reason != null && driver != null,
+    );
+  }
+
+  Ride _retime(Ride r, DateTime at) => r.copyWith(
+        pickupAt: at,
+        dropAt: at.add(Duration(minutes: r.travelMinutes)),
+        onMyWayOpensAt: at.subtract(const Duration(minutes: 60)),
+        setsOffBy: at.subtract(const Duration(minutes: 15)),
+      );
+
+  Ride _applyChange(String rideId, ChangePreview p, bool confirm) {
+    if (p.needsConfirmation && !confirm) {
+      throw ApiException('needs_confirmation', p.message, state: _find(rideId), extra: {'preview': p});
+    }
+    var r = _retime(_rides[rideId]!, p.pickupAt).copyWith(riderChanged: true);
+    if (!p.fits && r.driver != null) r = r.copyWith(status: RideStatus.needsDriver, clearDriver: true);
+    _rides[rideId] = r;
+    return _find(rideId);
+  }
+
+  @override
+  Future<ChangePreview> changeTimePreview(String rideId, {required int time, TimingMode? timing}) async {
+    await _wait();
+    return _changePreview(rideId, time, timing);
+  }
+
+  @override
+  Future<Ride> changeTime(String rideId, {required int time, TimingMode? timing, bool confirmDriverChange = false}) async {
+    await _wait();
+    return _applyChange(rideId, _changePreview(rideId, time, timing), confirmDriverChange);
+  }
+
+  /// The ride row of a series' date, for the by-date forms. 422 `bad_date`.
+  String _dateRide(String seriesId, DateTime date, RideDirection direction) {
+    final s = _seriesById(seriesId);
+    final slot = s.slotFor(date.weekday, direction);
+    final d = dateOnly(date);
+    if (slot == null || !slot.active || d.isBefore(_today) || d.isBefore(s.startDate)) {
+      throw const ApiException('bad_date', 'There is no ride on that date.');
+    }
+    final id = _ensureRide(s, slot, d);
+    if (id == null) throw _tooClose(const [], _at(d, slot.pickupTime).subtract(changeCutoff));
+    return id;
+  }
+
+  @override
+  Future<ChangePreview> changeDatePreview(String seriesId, DateTime date, RideDirection direction,
+      {required int time, TimingMode? timing}) async {
+    await _wait();
+    return _changePreview(_dateRide(seriesId, date, direction), time, timing);
+  }
+
+  @override
+  Future<Ride> changeDate(String seriesId, DateTime date, RideDirection direction,
+      {required int time, TimingMode? timing, bool confirmDriverChange = false}) async {
+    await _wait();
+    final id = _dateRide(seriesId, date, direction);
+    return _applyChange(id, _changePreview(id, time, timing), confirmDriverChange);
+  }
+
+  List<SlotChange> _slotPreview(String seriesId, Set<int> weekdays, RideDirection direction, int time, TimingMode? timing) {
+    final s = _seriesById(seriesId);
+    if (direction == RideDirection.returnLeg && !s.returnTrip) {
+      throw const ApiException('bad_direction', 'This commute has no return ride.');
+    }
+    if (weekdays.isEmpty) throw const ApiException('bad_weekday', 'Pick at least one day.');
+    final now = _now();
+    final out = <SlotChange>[];
+    for (final day in weekdays.toList()..sort()) {
+      final slot = s.slotFor(day, direction);
+      if (slot == null || !slot.active) throw ApiException('bad_weekday', 'You have no ride on ${_dayNames[(day - 1) % 7]}s.');
+      final (pickup, arriveBy) = _pickupFor(s, slot, time, timing);
+      final driver = slot.driver;
+      final reason = driver == null ? 'no_driver' : _slotFitReason(s, driver, day, pickup, direction);
+      // The first date both times are still more than an hour away.
+      DateTime? first;
+      var d = s.startDate.isAfter(_today) ? s.startDate : _today;
+      for (var i = 0; i < 21 && first == null; i++, d = DateTime(d.year, d.month, d.day + 1)) {
+        if (d.weekday == day && beforeCutoff(now, _at(d, slot.pickupTime), _at(d, pickup))) first = d;
+      }
+      out.add(SlotChange(
+        weekday: day,
+        direction: direction,
+        slotId: slot.id,
+        oldPickupTime: slot.pickupTime,
+        pickupTime: pickup,
+        arriveByTime: arriveBy,
+        firstDate: first,
+        fits: reason == null,
+        reason: reason,
+        driver: driver,
+        message: _fitMessage(driver, reason == null, '${_dayNames[day - 1]}s at ${_hhmm(pickup)}', weekday: true),
+        needsConfirmation: reason != null && driver != null,
+      ));
+    }
+    return out;
+  }
+
+  @override
+  Future<List<SlotChange>> changeSlotsPreview(String seriesId,
+      {required Set<int> weekdays, RideDirection direction = RideDirection.outbound, required int time, TimingMode? timing}) async {
+    await _wait();
+    return _slotPreview(seriesId, weekdays, direction, time, timing);
+  }
+
+  @override
+  Future<SlotChangeResult> changeSlots(String seriesId,
+      {required Set<int> weekdays,
+      RideDirection direction = RideDirection.outbound,
+      required int time,
+      TimingMode? timing,
+      bool confirmDriverChange = false}) async {
+    await _wait();
+    final previews = _slotPreview(seriesId, weekdays, direction, time, timing);
+    if (previews.any((p) => p.needsConfirmation) && !confirmDriverChange) {
+      throw ApiException('needs_confirmation', previews.firstWhere((p) => p.needsConfirmation).message,
+          state: _seriesById(seriesId), extra: {'preview': previews});
+    }
+    final now = _now();
+    final i = _indexOf(seriesId);
+    final results = <SlotChange>[];
+    for (final p in previews) {
+      final s = _series[i];
+      final slot = s.slotFor(p.weekday, direction)!;
+      final keep = p.fits;
+      _series[i] = s.copyWith(slots: [
+        for (final x in s.slots)
+          x.id == slot.id
+              ? x.moved(
+                  timing: p.arriveByTime != null ? TimingMode.arriveBy : TimingMode.pickupAt,
+                  arriveByTime: p.arriveByTime,
+                  pickupTime: p.pickupTime,
+                  travelMinutes: s.travelMinutes,
+                  driver: keep ? x.driver : null,
+                  findingDriver: !keep,
+                )
+              : x,
+      ]);
+      var moved = 0, waiting = 0;
+      for (final e in _rides.entries.toList()) {
+        final r = e.value;
+        if (r.seriesId != s.id || r.date.weekday != p.weekday || r.direction != direction) continue;
+        if (r.date.isBefore(_today)) continue;
+        final open = r.status == RideStatus.assigned || r.status == RideStatus.needsDriver;
+        final paused = r.status == RideStatus.skipped && r.skipReason == SkipReason.pause;
+        if (!open && !paused) continue;
+        final newAt = _at(r.date, p.pickupTime);
+        if (!beforeCutoff(now, r.pickupAt, newAt)) continue;
+        var x = r;
+        if (!r.riderChanged) {
+          x = _retime(x, newAt);
+          moved++;
+        }
+        if (!keep && open) {
+          x = x.copyWith(status: RideStatus.needsDriver, clearDriver: true);
+          waiting++;
+        }
+        _rides[e.key] = x;
+      }
+      if (!keep) _slotOffers[(s.id, slot.id!)] = (1, now.add(roundLength));
+      results.add(SlotChange(
+        weekday: p.weekday,
+        direction: direction,
+        slotId: p.slotId,
+        oldPickupTime: p.oldPickupTime,
+        pickupTime: p.pickupTime,
+        arriveByTime: p.arriveByTime,
+        firstDate: p.firstDate,
+        fits: p.fits,
+        reason: p.reason,
+        driver: p.driver,
+        message: p.message,
+        needsConfirmation: p.needsConfirmation,
+        outcome: keep ? 'moved' : 'offered',
+        ridesMoved: moved,
+        ridesWaiting: waiting,
+      ));
+    }
+    return SlotChangeResult(weekdays: results, series: _series[i]);
+  }
+
+  /// A paused ride comes back: `assigned` with its slot's driver if it fits
+  /// their day, else `needs_driver`. Returns whether it went to an offer.
+  bool _restore(Series s, String id) {
+    final r = _rides[id]!;
+    final driver = s.slotFor(r.date.weekday, r.direction)?.driver;
+    final at = r.pickupAt.hour * 60 + r.pickupAt.minute;
+    final fits = driver != null && _fitReason(s, driver, r.date, at, r.direction) == null;
+    _rides[id] = fits
+        ? r.copyWith(status: RideStatus.assigned, driver: driver, clearSkipReason: true)
+        : r.copyWith(status: RideStatus.needsDriver, clearDriver: true, clearSkipReason: true);
+    return !fits;
+  }
+
+  ApiException _badRange(String message, Series s) => ApiException('bad_range', message, state: s);
+
+  @override
+  Future<PauseResult> pause(String seriesId, {required DateTime from, required DateTime backOn}) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    final start = dateOnly(from);
+    final back = dateOnly(backOn);
+    if (s.status != SeriesStatus.active && s.status != SeriesStatus.paused) {
+      throw ApiException('wrong_status', 'Only a commute with a driver can be paused.', state: s);
+    }
+    if (start.isBefore(_today)) throw _badRange('Pause from today or later.', s);
+    if (!back.isAfter(start)) throw _badRange('Back on must be after the start.', s);
+    if (back.isAfter(DateTime(start.year, start.month, start.day + 90))) throw _badRange('Up to 90 days.', s);
+    final live = _livePause(s.id);
+    if (live != null) {
+      throw ApiException('pause_exists', "There's already a pause. Change or end it instead.", state: s, extra: {'pause': live});
+    }
+    final now = _now();
+    final skipped = <String>[];
+    var commuteDays = 0;
+    for (var d = start; d.isBefore(back); d = DateTime(d.year, d.month, d.day + 1)) {
+      if (d.isBefore(s.startDate)) continue;
+      var any = false;
+      for (final slot in s.slots) {
+        if (slot.weekday != d.weekday || !slot.active) continue;
+        any = true;
+        final id = _ensureRide(s, slot, d);
+        if (id == null) continue;
+        final r = _rides[id]!;
+        if (r.status != RideStatus.assigned && r.status != RideStatus.needsDriver) continue;
+        if (!beforeCutoff(now, r.pickupAt)) continue; // past the cutoff: stays booked
+        _rides[id] = r.copyWith(status: RideStatus.skipped, skipReason: SkipReason.pause, clearDriver: true);
+        skipped.add(id);
+      }
+      if (any) commuteDays++;
+    }
+    _ids++;
+    final p = SeriesPause(
+      id: 'pa_$_ids',
+      seriesId: s.id,
+      from: start,
+      backOn: back,
+      status: start.isAfter(_today) ? PauseStatus.scheduled : PauseStatus.running,
+      createdAt: now,
+    );
+    (_pauses[s.id] ??= []).add(p);
+    final i = _indexOf(s.id);
+    _syncSeries(i);
+    return PauseResult(pause: p, ridesSkipped: skipped, commuteDays: commuteDays, series: _series[i]);
+  }
+
+  @override
+  Future<PauseResult> endPause(String seriesId, {DateTime? backOn}) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    final live = _livePause(s.id);
+    if (live == null) throw ApiException('no_pause', "There's no pause to end.", state: s);
+    final tomorrow = DateTime(_today.year, _today.month, _today.day + 1);
+    final back = dateOnly(backOn ?? tomorrow);
+    if (back.isBefore(tomorrow)) throw _badRange('The back-on date must be tomorrow or later.', s);
+    if (!back.isAfter(live.from)) throw _badRange('Back on must be after the start.', s);
+    if (!back.isBefore(live.backOn)) throw _badRange('The back-on date must be before the current one.', s);
+    final now = _now();
+    final restored = <String>[], offered = <String>[];
+    for (final e in _rides.entries.toList()) {
+      final r = e.value;
+      if (r.seriesId != s.id || r.status != RideStatus.skipped || r.skipReason != SkipReason.pause) continue;
+      if (r.date.isBefore(back) || !beforeCutoff(now, r.pickupAt)) continue;
+      (_restore(s, e.key) ? offered : restored).add(e.key);
+    }
+    final list = _pauses[s.id]!;
+    final j = list.indexWhere((p) => p.id == live.id);
+    list[j] = live.copyWith(backOn: back, endedEarlyAt: now);
+    final i = _indexOf(s.id);
+    _pauseStatus();
+    return PauseResult(pause: list[j], ridesRestored: restored, ridesOffered: offered, series: _series[i]);
+  }
+
+  @override
+  Future<void> cancelPause(String seriesId) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    final live = _livePause(s.id);
+    if (live == null) throw ApiException('no_pause', "There's no pause to cancel.", state: s);
+    if (!live.isScheduled) {
+      throw ApiException('already_started', 'The pause has started. End it early instead.', state: s, extra: {'pause': live});
+    }
+    final now = _now();
+    for (final e in _rides.entries.toList()) {
+      final r = e.value;
+      if (r.seriesId != s.id || r.status != RideStatus.skipped || r.skipReason != SkipReason.pause) continue;
+      if (!live.covers(r.date) || !beforeCutoff(now, r.pickupAt)) continue;
+      _restore(s, e.key);
+    }
+    final list = _pauses[s.id]!;
+    list[list.indexWhere((p) => p.id == live.id)] = live.copyWith(status: PauseStatus.cancelled, cancelledAt: now);
+    _syncSeries(_indexOf(s.id));
   }
 
   @override
@@ -788,6 +1542,18 @@ const demoPlaces = <Place>[
   Place(id: 'indiranagar', title: 'Indiranagar Metro', detail: '100 Feet Road', lat: 12.9784, lng: 77.6408),
   Place(id: 'airport', title: 'Kempegowda Airport', detail: 'Terminal 2', lat: 13.1989, lng: 77.7068),
 ];
+
+/// Suresh, who takes rides and weekdays that went to another driver.
+Driver demoCoverDriver(RideType type) => Driver(
+      id: 'd_suresh',
+      name: 'Suresh Babu',
+      vehicle: type == RideType.auto ? 'Yellow auto · 3 seats' : 'Silver ${type.shortLabel} · AC',
+      plate: 'KA 01 CD 5678',
+      rating: 4.7,
+      upiId: 'suresh@okicici',
+      phone: '9000000204',
+      rideType: type,
+    );
 
 /// Ravi, the demo driver who takes every request, in a vehicle of [type].
 Driver demoDriverFor(RideType type) {

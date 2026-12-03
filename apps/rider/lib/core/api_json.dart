@@ -124,6 +124,7 @@ SeriesSlot seriesSlotFromJson(Map<String, Object?> j) => SeriesSlot(
       estimatedDropTime: _clockOrNull(j['estimated_drop_time']),
       driver: j['driver'] is Map<String, Object?> ? driverFromJson(j['driver'] as Map<String, Object?>) : null,
       active: (j['active'] as bool?) ?? true,
+      findingDriver: (j['finding_driver'] as bool?) ?? false,
     );
 
 List<SeriesSlot> _slots(Object? list) => [for (final s in (list as List? ?? const [])) seriesSlotFromJson(s as Map<String, Object?>)];
@@ -169,6 +170,7 @@ Series seriesFromJson(Map<String, Object?> j) => Series(
       version: (j['version'] as num?)?.toInt() ?? 1,
       slots: _slots(j['slots']),
       offer: _offerFrom(j['offer']),
+      pause: j['pause'] is Map<String, Object?> ? pauseFromJson(j['pause'] as Map<String, Object?>) : null,
     );
 
 RiderProfile riderFromJson(Map<String, Object?> j) {
@@ -260,6 +262,8 @@ Ride rideFromJson(Map<String, Object?> j) {
     riderTags: _strings(j['rider_tags']),
     riderNote: j['rider_note'] as String?,
     route: j['route'] as String?,
+    skipReason: skipReasonFrom(j['skip_reason']),
+    riderChanged: (j['rider_changed'] as bool?) ?? false,
   );
 }
 
@@ -276,3 +280,130 @@ LiveRide liveRideFromJson(Map<String, Object?> j) {
     arrivalAt: _time(j['arrival_at']),
   );
 }
+
+// ---------------------------------------------------------------- flow R3
+
+SkipReason? skipReasonFrom(Object? s) => switch (s) {
+      'rider' => SkipReason.rider,
+      'pause' => SkipReason.pause,
+      _ => null,
+    };
+
+PauseStatus pauseStatusFrom(Object? s) => switch (s) {
+      'running' => PauseStatus.running,
+      'ended' => PauseStatus.ended,
+      'cancelled' => PauseStatus.cancelled,
+      _ => PauseStatus.scheduled,
+    };
+
+SeriesPause pauseFromJson(Map<String, Object?> j) => SeriesPause(
+      id: j['id'] as String,
+      seriesId: (j['series_id'] as String?) ?? '',
+      from: dateFrom((j['from_date'] ?? j['from']) as String),
+      backOn: dateFrom(j['back_on'] as String),
+      status: pauseStatusFrom(j['status']),
+      createdAt: _time(j['created_at']),
+      endedEarlyAt: _time(j['ended_early_at']),
+      cancelledAt: _time(j['cancelled_at']),
+    );
+
+/// "2026-11" for schedule.month.
+String monthKey(DateTime m) => '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
+
+/// A time body: `pickup_time` or `arrive_by` ("HH:MM"), or `time` alone
+/// (the slot's timing decides).
+Map<String, Object?> timeToJson(int time, TimingMode? timing) => switch (timing) {
+      TimingMode.pickupAt => {'pickup_time': clockKey(time)},
+      TimingMode.arriveBy => {'arrive_by': clockKey(time)},
+      null => {'time': clockKey(time)},
+    };
+
+Driver? _driverOrNull(Object? j) => j is Map<String, Object?> ? driverFromJson(j) : null;
+
+ScheduleRide scheduleRideFromJson(DateTime date, Map<String, Object?> j) {
+  final status = j['status'];
+  return ScheduleRide(
+    id: j['id'] as String?,
+    date: date,
+    direction: directionFrom(j['direction']),
+    pickupAt: _time(j['pickup_at'])!,
+    status: status == 'scheduled' || status == null ? null : rideStatusFrom(status),
+    stateLabel: j['state_label'] as String?,
+    skipReason: skipReasonFrom(j['skip_reason']),
+    riderChanged: (j['rider_changed'] as bool?) ?? false,
+    driver: _driverOrNull(j['driver']),
+    paidMark: j['paid_mark'] as String?,
+    paymentStatus: paymentStatusFrom(j['payment_status']),
+    fare: (j['fare'] as num?)?.toInt() ?? 0,
+    canChange: (j['can_change'] as bool?) ?? false,
+    cutoffAt: _time(j['cutoff_at']),
+  );
+}
+
+ScheduleMonth scheduleFromJson(Map<String, Object?> j) {
+  final days = <ScheduleDay>[];
+  for (final d in (j['days'] as List? ?? const [])) {
+    final m = d as Map<String, Object?>;
+    final date = dateFrom(m['date'] as String);
+    final rides = [for (final r in (m['rides'] as List? ?? const [])) scheduleRideFromJson(date, r as Map<String, Object?>)]
+      ..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    days.add(ScheduleDay(date: date, paused: (m['paused'] as bool?) ?? false, rides: rides));
+  }
+  final summary = j['summary'] is Map<String, Object?> ? j['summary'] as Map<String, Object?> : const <String, Object?>{};
+  int n(String k) => (summary[k] as num?)?.toInt() ?? 0;
+  final month = (j['month'] as String?) ?? '';
+  final mp = month.split('-');
+  return ScheduleMonth(
+    seriesId: (j['series_id'] as String?) ?? '',
+    month: mp.length == 2 ? DateTime(int.parse(mp[0]), int.parse(mp[1])) : (days.isEmpty ? DateTime(2000) : DateTime(days.first.date.year, days.first.date.month)),
+    days: days,
+    pauses: [for (final p in (j['pauses'] as List? ?? const [])) pauseFromJson(p as Map<String, Object?>)],
+    summary: ScheduleSummary(ridesTaken: n('rides_taken'), ridesTotal: n('rides_total'), ridesSkipped: n('rides_skipped'), paidAmount: n('paid_amount')),
+  );
+}
+
+ChangePreview changePreviewFromJson(Map<String, Object?> j) {
+  final pickup = _time(j['new_pickup_at'] ?? j['pickup_at'])!;
+  return ChangePreview(
+    rideId: j['ride_id'] as String?,
+    date: j['local_date'] is String ? dateFrom(j['local_date'] as String) : DateTime(pickup.year, pickup.month, pickup.day),
+    oldPickupAt: _time(j['old_pickup_at']),
+    pickupAt: pickup,
+    arriveByTime: _clockOrNull(j['arrive_by_time']),
+    cutoffAt: _time(j['cutoff_at']),
+    fits: (j['fits'] as bool?) ?? false,
+    reason: j['reason'] as String?,
+    driver: _driverOrNull(j['driver']),
+    message: (j['message'] as String?) ?? '',
+    needsConfirmation: (j['needs_confirmation'] as bool?) ?? false,
+  );
+}
+
+SlotChange slotChangeFromJson(Map<String, Object?> j) => SlotChange(
+      weekday: (j['weekday'] as num).toInt(),
+      direction: directionFrom(j['direction']),
+      slotId: j['slot_id'] as String?,
+      oldPickupTime: _clockOrNull(j['old_pickup_time']) ?? 0,
+      pickupTime: _clockOrNull(j['new_pickup_time'] ?? j['local_pickup_time']) ?? 0,
+      arriveByTime: _clockOrNull(j['arrive_by_time']),
+      firstDate: j['first_date'] is String ? dateFrom(j['first_date'] as String) : null,
+      fits: (j['fits'] as bool?) ?? false,
+      reason: j['reason'] as String?,
+      driver: _driverOrNull(j['driver']),
+      message: (j['message'] as String?) ?? '',
+      needsConfirmation: (j['needs_confirmation'] as bool?) ?? false,
+      outcome: j['outcome'] as String?,
+      ridesMoved: (j['rides_moved'] as num?)?.toInt() ?? 0,
+      ridesWaiting: (j['rides_waiting'] as num?)?.toInt() ?? 0,
+    );
+
+List<String> _ids(Object? list) => [for (final x in (list as List? ?? const [])) '$x'];
+
+PauseResult pauseResultFromJson(Map<String, Object?> j) => PauseResult(
+      pause: pauseFromJson(j['pause'] as Map<String, Object?>),
+      ridesSkipped: _ids(j['rides_skipped']),
+      ridesRestored: _ids(j['rides_restored']),
+      ridesOffered: _ids(j['rides_offered']),
+      commuteDays: (j['commute_days'] as num?)?.toInt() ?? 0,
+      series: j['series'] is Map<String, Object?> ? seriesFromJson(j['series'] as Map<String, Object?>) : null,
+    );

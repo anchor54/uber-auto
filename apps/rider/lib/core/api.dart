@@ -81,4 +81,72 @@ abstract class RiderApi {
 
   /// Registers this device's push token.
   Future<void> registerDevice(String pushToken, String platform);
+
+  // ---- flow R3: skip, change and pause (backend/API.md, "Skip, change and pause") ----
+  //
+  // The one rule: a change is allowed until 1 hour before the earlier of the
+  // old and the new pickup, else [ApiException] `too_close_to_pickup` (its
+  // [ApiException.rideIds] lists which). Times are minutes after midnight;
+  // [TimingMode.arriveBy] gives an arrival time and the server works out the
+  // pickup (arrival − trip − 10 min, rounded down to 5); a null timing uses
+  // the slot's. A change the driver can't make answers 409
+  // `needs_confirmation` unless [confirmDriverChange] is true.
+
+  /// schedule.month: each date of [month] that has rides (generated or not
+  /// yet), the series' pauses, and "This month".
+  Future<ScheduleMonth> schedule(String seriesId, DateTime month);
+
+  /// rides.skip: all or nothing. 409 `wrong_status` (not assigned or
+  /// needs_driver), `too_close_to_pickup`.
+  Future<List<Ride>> skipRides(List<String> rideIds);
+
+  /// rides.skip for a date whose rides aren't generated yet (they are
+  /// created, then skipped).
+  Future<List<Ride>> skipDate(String seriesId, DateTime date, Set<RideDirection> directions);
+
+  /// rides.unskip.preview: whether the slot's driver can still do it.
+  /// 409 `not_rider_skipped`, `too_close_to_pickup`.
+  Future<ChangePreview> unskipPreview(String rideId);
+
+  /// rides.unskip: `assigned` with the slot's driver, or (confirmed)
+  /// `needs_driver` and a one-ride offer.
+  Future<Ride> unskip(String rideId, {bool confirmDriverChange = false});
+
+  /// ride.change_time.preview. 422 `bad_time`; 409 `too_close_to_pickup`.
+  Future<ChangePreview> changeTimePreview(String rideId, {required int time, TimingMode? timing});
+
+  /// ride.change_time. 409 `needs_confirmation`, `too_close_to_pickup`, `wrong_status`.
+  Future<Ride> changeTime(String rideId, {required int time, TimingMode? timing, bool confirmDriverChange = false});
+
+  /// The one-date change by series and date (the ride row is made if it
+  /// isn't generated yet). 422 `bad_date`.
+  Future<ChangePreview> changeDatePreview(String seriesId, DateTime date, RideDirection direction, {required int time, TimingMode? timing});
+
+  Future<Ride> changeDate(String seriesId, DateTime date, RideDirection direction,
+      {required int time, TimingMode? timing, bool confirmDriverChange = false});
+
+  /// slots.change_time.preview: per weekday, the new pickup and whether its
+  /// driver can still do it. Nothing is saved. 422 `bad_time`, `bad_weekday`, `bad_direction`.
+  Future<List<SlotChange>> changeSlotsPreview(String seriesId,
+      {required Set<int> weekdays, RideDirection direction = RideDirection.outbound, required int time, TimingMode? timing});
+
+  /// slots.change_time: every weekday changes for good, or (409
+  /// `needs_confirmation`) none does.
+  Future<SlotChangeResult> changeSlots(String seriesId,
+      {required Set<int> weekdays,
+      RideDirection direction = RideDirection.outbound,
+      required int time,
+      TimingMode? timing,
+      bool confirmDriverChange = false});
+
+  /// series.pause from [from] (today or later) until the day before
+  /// [backOn]. 422 `bad_range`; 409 `pause_exists`, `wrong_status`.
+  Future<PauseResult> pause(String seriesId, {required DateTime from, required DateTime backOn});
+
+  /// series.end_pause: rides start again on [backOn] (default tomorrow).
+  /// 409 `no_pause`; 422 `bad_range`.
+  Future<PauseResult> endPause(String seriesId, {DateTime? backOn});
+
+  /// series.cancel_pause, before the pause starts. 409 `already_started`, `no_pause`.
+  Future<void> cancelPause(String seriesId);
 }

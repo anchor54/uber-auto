@@ -64,6 +64,10 @@ class HttpRiderApi implements RiderApi {
       state: state is Map<String, Object?> && state.containsKey('slots') && state.containsKey('rider_id')
           ? _seriesOrRaw(state)
           : (state is Map<String, Object?> && state.containsKey('pickup_at') ? _rideOrRaw(state) : state),
+      extra: {
+        for (final e in err.entries)
+          if (e.key != 'code' && e.key != 'message' && e.key != 'state' && e.key != 'error') e.key: e.value,
+      },
     );
   }
 
@@ -221,5 +225,102 @@ class HttpRiderApi implements RiderApi {
   @override
   Future<void> registerDevice(String pushToken, String platform) async {
     await _send('PUT', '/v1/devices', body: {'fcm_token': pushToken, 'platform': platform});
+  }
+  // ---- flow R3 ----
+
+  Map<String, Object?> _map(Object? v) => v as Map<String, Object?>;
+
+  @override
+  Future<ScheduleMonth> schedule(String seriesId, DateTime month) async =>
+      scheduleFromJson(await _get('/v1/series/$seriesId/schedule', query: {'month': monthKey(month)}));
+
+  @override
+  Future<List<Ride>> skipRides(List<String> rideIds) async => _rideList(_map(await _post('/v1/rides/skip', {'ride_ids': rideIds})));
+
+  @override
+  Future<List<Ride>> skipDate(String seriesId, DateTime date, Set<RideDirection> directions) async =>
+      _rideList(_map(await _post('/v1/rides/skip', {
+        'series_id': seriesId,
+        'date': dateKey(date),
+        'directions': [for (final d in RideDirection.values) if (directions.contains(d)) directionKey(d)],
+      })));
+
+  @override
+  Future<ChangePreview> unskipPreview(String rideId) async =>
+      changePreviewFromJson(_map(await _post('/v1/rides/$rideId/unskip/preview', const <String, Object?>{})));
+
+  @override
+  Future<Ride> unskip(String rideId, {bool confirmDriverChange = false}) async =>
+      rideFromJson(_map(await _post('/v1/rides/$rideId/unskip', {'confirm_driver_change': confirmDriverChange})));
+
+  @override
+  Future<ChangePreview> changeTimePreview(String rideId, {required int time, TimingMode? timing}) async =>
+      changePreviewFromJson(_map(await _post('/v1/rides/$rideId/change-time/preview', timeToJson(time, timing))));
+
+  @override
+  Future<Ride> changeTime(String rideId, {required int time, TimingMode? timing, bool confirmDriverChange = false}) async =>
+      rideFromJson(_map(await _post('/v1/rides/$rideId/change-time', {
+        ...timeToJson(time, timing),
+        'confirm_driver_change': confirmDriverChange,
+      })));
+
+  @override
+  Future<ChangePreview> changeDatePreview(String seriesId, DateTime date, RideDirection direction,
+          {required int time, TimingMode? timing}) async =>
+      changePreviewFromJson(_map(await _post('/v1/series/$seriesId/dates/${dateKey(date)}/change-time/preview', {
+        'direction': directionKey(direction),
+        ...timeToJson(time, timing),
+      })));
+
+  @override
+  Future<Ride> changeDate(String seriesId, DateTime date, RideDirection direction,
+          {required int time, TimingMode? timing, bool confirmDriverChange = false}) async =>
+      rideFromJson(_map(await _post('/v1/series/$seriesId/dates/${dateKey(date)}/change-time', {
+        'direction': directionKey(direction),
+        ...timeToJson(time, timing),
+        'confirm_driver_change': confirmDriverChange,
+      })));
+
+  Map<String, Object?> _slotsBody(Set<int> weekdays, RideDirection direction, int time, TimingMode? timing) => {
+        'weekdays': weekdays.toList()..sort(),
+        'direction': directionKey(direction),
+        ...timeToJson(time, timing),
+      };
+
+  @override
+  Future<List<SlotChange>> changeSlotsPreview(String seriesId,
+      {required Set<int> weekdays, RideDirection direction = RideDirection.outbound, required int time, TimingMode? timing}) async {
+    final res = _map(await _post('/v1/series/$seriesId/slots/change-time/preview', _slotsBody(weekdays, direction, time, timing)));
+    return [for (final w in res['weekdays'] as List) slotChangeFromJson(_map(w))];
+  }
+
+  @override
+  Future<SlotChangeResult> changeSlots(String seriesId,
+      {required Set<int> weekdays,
+      RideDirection direction = RideDirection.outbound,
+      required int time,
+      TimingMode? timing,
+      bool confirmDriverChange = false}) async {
+    final res = _map(await _post('/v1/series/$seriesId/slots/change-time', {
+      ..._slotsBody(weekdays, direction, time, timing),
+      'confirm_driver_change': confirmDriverChange,
+    }));
+    return SlotChangeResult(
+      weekdays: [for (final w in res['weekdays'] as List) slotChangeFromJson(_map(w))],
+      series: res['series'] is Map<String, Object?> ? seriesFromJson(_map(res['series'])) : null,
+    );
+  }
+
+  @override
+  Future<PauseResult> pause(String seriesId, {required DateTime from, required DateTime backOn}) async =>
+      pauseResultFromJson(_map(await _post('/v1/series/$seriesId/pause', {'from_date': dateKey(from), 'back_on': dateKey(backOn)})));
+
+  @override
+  Future<PauseResult> endPause(String seriesId, {DateTime? backOn}) async => pauseResultFromJson(
+      _map(await _post('/v1/series/$seriesId/end-pause', {if (backOn != null) 'back_on': dateKey(backOn)})));
+
+  @override
+  Future<void> cancelPause(String seriesId) async {
+    await _post('/v1/series/$seriesId/cancel-pause', const <String, Object?>{});
   }
 }

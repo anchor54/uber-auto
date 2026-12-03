@@ -158,3 +158,29 @@ String relativeDay(DateTime day, DateTime today) {
 
 /// "22 Oct"
 String formatDayMonth(DateTime d) => '${d.day} ${_monthShort[d.month - 1]}';
+
+const _monthLong = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const _weekdayLong = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/// "December 2026"
+String formatMonth(DateTime d) => '${_monthLong[d.month - 1]} ${d.year}';
+
+/// 3 -> "Wednesday"
+String weekdayLong(int isoWeekday) => _weekdayLong[isoWeekday - 1];
+
+/// "Monday", "Monday and Friday", "Monday, Wednesday and Friday"
+String joinAnd(List<String> items) {
+  if (items.isEmpty) return '';
+  if (items.length == 1) return items.first;
+  return '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}';
+}
+
+/// The first of [d]'s month, [add] months on.
+DateTime monthOf(DateTime d, [int add = 0]) => DateTime(d.year, d.month + add);
+
+/// [d] plus [days] calendar days (safe across daylight-saving changes).
+DateTime addDays(DateTime d, int days) => DateTime(d.year, d.month, d.day + days);
