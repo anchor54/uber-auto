@@ -147,10 +147,40 @@ class Offer {
     this.slotId,
     this.pickupAt,
     this.reason,
+    this.oneTime = false,
+    this.bookedForLater = false,
+    this.windowSeconds,
+    this.radiusKm,
+    this.tripMinutes,
+    this.pickupKm,
+    this.pickupMinutes,
+    this.keepAll = false,
   });
 
   final String id;
   final OfferKind kind;
+
+  /// D6: a one-time ride's offer (`one_time`), not a cover.
+  final bool oneTime;
+
+  /// D6: booked for later (`booked_for = 'later'`): a card on Requests with
+  /// a 5-minute window. Now: the 30-second full-screen request.
+  final bool bookedForLater;
+
+  /// The round's window: 30 (now) or 300 (later) seconds.
+  final int? windowSeconds;
+  final double? radiusKm;
+
+  /// D6.1: the trip's minutes; the driver's distance and minutes to the pickup (now).
+  final int? tripMinutes;
+  final double? pickupKm;
+  final int? pickupMinutes;
+
+  /// "You keep all of it": no commission.
+  final bool keepAll;
+
+  /// A now one-time request: rings full screen (D6.1).
+  bool get ringsNow => oneTime && !bookedForLater;
   final String? seriesId;
   final int round;
   final OfferStatus status;
@@ -255,6 +285,14 @@ class Offer {
         slotId: slotId,
         pickupAt: pickupAt,
         reason: reason,
+        oneTime: oneTime,
+        bookedForLater: bookedForLater,
+        windowSeconds: windowSeconds,
+        radiusKm: radiusKm,
+        tripMinutes: tripMinutes,
+        pickupKm: pickupKm,
+        pickupMinutes: pickupMinutes,
+        keepAll: keepAll,
       );
 }
 
@@ -427,10 +465,17 @@ class DriverRide {
     this.giveUpReason,
     this.isNew = false,
     this.isCover = false,
+    this.isOneTime = false,
+    this.bookedForLater = false,
   });
 
   final String id;
   final String? seriesId;
+
+  /// D6: a one-time ride (`kind = 'one_time'`): no series; the rider pays
+  /// the driver directly, no commission.
+  final bool isOneTime;
+  final bool bookedForLater;
 
   /// The local date of the pickup.
   final DateTime date;
@@ -554,6 +599,8 @@ class DriverRide {
         giveUpReason: giveUpReason ?? this.giveUpReason,
         isNew: isNew,
         isCover: isCover,
+        isOneTime: isOneTime,
+        bookedForLater: bookedForLater,
       );
 }
 
@@ -567,7 +614,11 @@ class DriverRun {
     required this.rideCount,
     required this.regularRiders,
     required this.rides,
+    this.oneTime,
   });
+
+  /// D6.0: the one-time switch (`one_time`), when the backend sends it.
+  final OneTimeStatus? oneTime;
 
   final DateTime from;
   final DateTime to;
@@ -1257,4 +1308,72 @@ class DayOffChange {
   final int? dayOff;
   final List<String> slotsReleased;
   final List<String> offerIds;
+}
+
+// ---------------------------------------------------------------------------
+// D6: one-time rides (backend/API.md, "One-time rides").
+// ---------------------------------------------------------------------------
+
+/// The next regular ride today, as the one-time switch sees it.
+class NextRegularRide {
+  const NextRegularRide({
+    this.rideId,
+    required this.pickupAt,
+    required this.rider,
+    this.from = '',
+    this.to = '',
+    this.distanceKm,
+  });
+
+  final String? rideId;
+  final DateTime pickupAt;
+
+  /// The rider's first name.
+  final String rider;
+  final String from;
+  final String to;
+
+  /// The driver's distance to its pickup, when the backend knows it.
+  final double? distanceKm;
+}
+
+/// Today's one-time rides: how many completed, and what was received.
+class OneTimeToday {
+  const OneTimeToday({this.count = 0, this.received = 0, this.fares = 0});
+  final int count;
+
+  /// Rupees marked received (UPI or cash).
+  final int received;
+
+  /// Rupees of every completed one-time ride's fare.
+  final int fares;
+}
+
+/// one_time.switch: "Take one-time rides" and when requests stop.
+class OneTimeStatus {
+  const OneTimeStatus({
+    this.enabled = true,
+    required this.open,
+    this.onAt,
+    this.requestsStopAt,
+    this.nextRegular,
+    this.today = const OneTimeToday(),
+    this.commission = 0,
+    this.locationAt,
+  });
+
+  /// The feature is on for this driver.
+  final bool enabled;
+
+  /// The switch is on.
+  final bool open;
+  final DateTime? onAt;
+
+  /// No request is sent that wouldn't finish before this (next regular
+  /// pickup − travel − 10 − 10 minutes); null with no regular ride left today.
+  final DateTime? requestsStopAt;
+  final NextRegularRide? nextRegular;
+  final OneTimeToday today;
+  final int commission;
+  final DateTime? locationAt;
 }

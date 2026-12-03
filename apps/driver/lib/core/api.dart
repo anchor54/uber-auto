@@ -191,4 +191,18 @@ abstract class DriverApi {
   /// day_off.change: the new day off applies at once; every slot on it is
   /// released with a slot offer. 422 `bad_weekday`.
   Future<DayOffChange> changeDayOff(int? weekday);
+
+  // D6: one-time rides (backend/API.md, "One-time rides").
+
+  /// one_time.switch read: whether "Take one-time rides" is on, when
+  /// requests stop, the next regular ride and today's one-time totals.
+  Future<OneTimeStatus> oneTimeRequests();
+
+  /// one_time.switch: on or off ([lat], [lng]: where the phone is, saved as
+  /// the location). 409 `not_eligible` (not live, or the plan has lapsed).
+  Future<OneTimeStatus> setOneTimeRequests(bool open, {double? lat, double? lng});
+
+  /// ride.location without a ride: every 30 seconds while the switch is on.
+  /// 409 `not_on_the_way` while it is off and no ride is on the way.
+  Future<void> sendLocationIdle(double lat, double lng, double accuracy);
 }

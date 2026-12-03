@@ -8,6 +8,9 @@ import '../../core/models.dart';
 import '../../core/schedule.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../one_time/one_time_controller.dart';
+import '../one_time/one_time_summary_screen.dart';
+import '../one_time/one_time_switch.dart';
 import '../week/week_screen.dart';
 import 'cant_do_ride_screen.dart';
 import 'navigate_screen.dart';
@@ -87,12 +90,28 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       _run = run;
       _shown = _clockState(run);
+      _oneTime(run);
     }, onError: (Object _) {});
   }
 
   void _reload() {
     if (!mounted) return;
     setState(_load);
+  }
+
+  /// D6.0: the switch as the run carries it, and where the driver is when
+  /// the phone can't say (their last drop-off, else their next pickup).
+  void _oneTime(DriverRun run) {
+    final c = OneTimeController.of(AppScope.of(context).api);
+    if (c == null) return;
+    c.take(run.oneTime);
+    final now = AppScope.of(context).clock.now();
+    final last = run.rides.where((r) => r.phase == RunPhase.completed).lastOrNull;
+    final next = run.rides.where((r) => r.phase == RunPhase.upcoming && r.pickupAt.isAfter(now)).firstOrNull;
+    final at = last?.drop ?? next?.pickup;
+    if (at != null) c.fallback = LocationFix(lat: at.lat, lng: at.lng, accuracy: 50);
+    // A ringing request the app hasn't shown yet.
+    if (c.open) c.onLookForRequests?.call();
   }
 
   Future<void> _pullDown() async {
@@ -143,7 +162,9 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openRide(DriverRide ride) async {
-    final Widget screen = ride.phase == RunPhase.completed ? RideCompleteScreen(ride: ride) : NavigateScreen(ride: ride);
+    final Widget screen = ride.phase == RunPhase.completed
+        ? (ride.isOneTime ? OneTimeSummaryScreen(ride: ride) : RideCompleteScreen(ride: ride))
+        : NavigateScreen(ride: ride);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
     _reload();
   }
@@ -248,8 +269,10 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     // A ride given up (or taken by the On my way check) has left the run.
     const covered = <DriverRide>[];
     final rows = run.rides;
+    final oneTime = _oneTimeSwitch(run, now);
     if (rows.isEmpty) {
       return [
+        if (oneTime != null) ...[oneTime, const SizedBox(height: 10)],
         CardBox(
           key: const Key('today.empty'),
           child: Text('No rides today. Your week shows what is coming.', style: AppText.body(14, color: AppColors.muted, height: 1.4)),
@@ -258,7 +281,9 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     }
     // The next ride: one under way, else the first still to be driven.
     final next = run.rides.where((r) => r.phase.isLive).firstOrNull ?? run.rides.where((r) => r.phase == RunPhase.upcoming).firstOrNull;
-    final out = <Widget>[];
+    final out = <Widget>[
+      if (oneTime != null) ...[oneTime, const SizedBox(height: 10)],
+    ];
     DriverRide? prev;
     if (next != null && next.phase == RunPhase.upcoming) {
       // Free until it's time to leave for the first ride still to come.
@@ -286,6 +311,18 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
       if (!isCovered) prev = r;
     }
     return out;
+  }
+
+  /// D6.0: the one-time switch on the free stretch from now (none while a
+  /// ride is under way): "{from} – {to} · Free", to when the driver must
+  /// leave for the next ride.
+  Widget? _oneTimeSwitch(DriverRun run, DateTime now) {
+    final c = OneTimeController.of(AppScope.of(context).api);
+    if (c == null || run.rides.any((r) => r.phase.isLive)) return null;
+    final next = run.rides.where((r) => r.phase == RunPhase.upcoming && r.pickupAt.isAfter(now)).firstOrNull;
+    final until = next == null ? null : leaveBy(next, _previous(run.rides, next)?.drop);
+    if (until != null && !until.isAfter(now)) return null;
+    return OneTimeSwitch(controller: c, from: now, to: until);
   }
 
   /// The ride before [r] in the run that ended (its drop-off is where the driver will be).

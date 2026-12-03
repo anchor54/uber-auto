@@ -14,6 +14,7 @@ class AppScope extends InheritedWidget {
     this.push = const NoPush(),
     this.mapStyleUrl,
     this.livePollEvery = const Duration(seconds: 10),
+    this.findingPollEvery = const Duration(seconds: 3),
     required super.child,
   });
 
@@ -29,6 +30,10 @@ class AppScope extends InheritedWidget {
   /// that want none); the screen still asks when it opens and on a push.
   final Duration? livePollEvery;
 
+  /// How often R6.3 Finding a driver asks for its ride (3 s, so a
+  /// 30-second round's result shows at once). Null: no timer.
+  final Duration? findingPollEvery;
+
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
     assert(scope != null, 'AppScope missing above $context');
@@ -37,5 +42,5 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      api != oldWidget.api || clock != oldWidget.clock || demoMode != oldWidget.demoMode || push != oldWidget.push || mapStyleUrl != oldWidget.mapStyleUrl || livePollEvery != oldWidget.livePollEvery;
+      api != oldWidget.api || clock != oldWidget.clock || demoMode != oldWidget.demoMode || push != oldWidget.push || mapStyleUrl != oldWidget.mapStyleUrl || livePollEvery != oldWidget.livePollEvery || findingPollEvery != oldWidget.findingPollEvery;
 }

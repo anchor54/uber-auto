@@ -33,10 +33,13 @@ tokens and widgets).
 | R4 + D4 Driver can't make it and time off: backend (one-ride and slot offers, leave, regular days, day-off change) | Built |
 | R4 rider app: Finding another driver (R4.1), cover line and Replacement found (R4.2), No driver found (R4.3), new weekday driver line (R4.4), running-late banner on Track ride (R4.5) | Built: demo and real mode |
 | D4 driver app: Take time off (D4.1), Time off with live cover status, change or cancel (D4.2), Your regular days with Stop a weekday and Change day off (D4.3), One ride to cover (D4.4), covering lines and Cover tags (D4.5) | Built: demo and real mode |
-| R5 Account, R6 One-time ride | To do |
+| R6 + D6 One-time rides: backend (quote, book now or later, 30-second and 5-minute rounds, pick on read, cancel, retry, the driver switch and location, sweeper switch-off) | Built |
+| R6 rider app: "Where to?" on Home and R4.3's "Book a one-time ride" (only while `GET /v1/me` says `one_time_rides_enabled`), Plan a ride with saved places and Schedule for later (R6.1), Choose a ride (R6.2), Finding a driver with Try again / Try another ride type (R6.3), Track ride with Call and Cancel (R6.4, cancel sheet with reasons after arrival), Arrived with "Make it a weekly ride" (R6.6), the Home card for one-time rides (R6.7). No PIN (HLD) | Built: demo and real mode |
+| D6 driver app: "Take one-time rides" on Today with "Requests stop at" (D6.0; the position every 30 s while on), the full-screen 30-second request (D6.1), "One-time ride" cards on Requests (D6.1b), Pickup straight away when picked, the one-time Ride complete with today's totals (D6.2) | Built: demo and real mode (real builds have no GPS: the switch sends the last drop-off or next pickup) |
+| R5 Account | To do |
 | D1 Driver registration, verification and subscription: backend and `cmd/admin` | Built |
 | D1 driver app: Sign up, Documents, Vehicle, Day off, Verification, Plan, Pay and go live, "You're live" on Requests | Built: demo and real mode |
-| D5–D6 Driver app screens (Earnings, Account, one-time rides) | To do |
+| D5 Driver app screens (Earnings, Account) | To do |
 
 ## Rider app
 

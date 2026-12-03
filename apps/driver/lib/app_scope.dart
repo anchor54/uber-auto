@@ -18,8 +18,18 @@ class AppScope extends InheritedWidget {
     this.locationSource,
     this.locationEvery,
     this.tickEvery,
+    this.oneTimeLocationEvery = const Duration(seconds: 30),
+    this.oneTimeRequestsEvery = const Duration(seconds: 5),
     required super.child,
   });
+
+  /// D6: how often the position is sent while one-time rides are on (30 s).
+  /// Null: never on a timer.
+  final Duration? oneTimeLocationEvery;
+
+  /// D6: how often the app looks for a ringing request while one-time rides
+  /// are on (real builds have no push channel yet). Null: only on pushes.
+  final Duration? oneTimeRequestsEvery;
 
   final DriverApi api;
   final Clock clock;
@@ -69,5 +79,7 @@ class AppScope extends InheritedWidget {
       refreshEvery != oldWidget.refreshEvery ||
       locationSource != oldWidget.locationSource ||
       locationEvery != oldWidget.locationEvery ||
-      tickEvery != oldWidget.tickEvery;
+      tickEvery != oldWidget.tickEvery ||
+      oneTimeLocationEvery != oldWidget.oneTimeLocationEvery ||
+      oneTimeRequestsEvery != oldWidget.oneTimeRequestsEvery;
 }

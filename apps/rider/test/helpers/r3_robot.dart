@@ -148,8 +148,9 @@ class R3Robot {
     WidgetTester tester, {
     Size size = phoneSize,
     PushService push = const NoPush(),
+    FakeRiderApi Function(DateTime Function() now)? backend,
   }) async =>
-      R3Robot._(await R2Robot.start(tester, size: size, push: push));
+      R3Robot._(await R2Robot.start(tester, size: size, push: push, backend: backend));
 
   // ------------------------------------------------------------ finders
 

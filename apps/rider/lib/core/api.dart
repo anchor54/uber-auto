@@ -154,4 +154,40 @@ abstract class RiderApi {
 
   /// series.cancel_pause, before the pause starts. 409 `already_started`, `no_pause`.
   Future<void> cancelPause(String seriesId);
+
+  // ---- flow R6: one-time rides (backend/API.md, "One-time rides") ----
+  //
+  // With the feature switch off every one-time call answers 409 `one_time_off`.
+
+  /// GET /v1/me: the rider, with [RiderProfile.oneTimeRidesEnabled].
+  Future<RiderProfile> me();
+
+  /// R6.1's saved and recent places: Home and Office first, then places
+  /// recently booked to, newest first.
+  Future<List<SavedPlace>> savedPlaces();
+
+  /// one_time.quote: a fare per ride type, and for now ([pickupAt] null) the
+  /// nearest available driver's minutes or "None nearby". 422 `bad_time`
+  /// (under 1 hour, over 7 days, not on a 5-minute step).
+  Future<OneTimeQuote> oneTimeQuote({required Place pickup, required Place drop, DateTime? pickupAt});
+
+  /// one_time.book: the ride, `needs_driver`, with round 1 of its offer open
+  /// (30 seconds now, 5 minutes later) as [Ride.offer]. 409 `none_nearby`
+  /// (now), 409 `active_one_time_exists`, 422 `bad_time`, `bad_ride_type`.
+  Future<Ride> bookOneTime({
+    required Place pickup,
+    required Place drop,
+    DateTime? pickupAt,
+    required RideType rideType,
+    PaymentMethod? payment,
+  });
+
+  /// one_time.retry ("Try again" on a failed one-time ride): a new ride and
+  /// round 1 with the same details. 409 `not_failed`.
+  Future<Ride> retryOneTime(String rideId);
+
+  /// ride.cancel: free while searching and until the driver arrives; after
+  /// that [reason] is needed (422 `reason_required`). Later rides: 409
+  /// `too_close_to_pickup` under 1 hour before pickup. 409 `wrong_status`.
+  Future<Ride> cancelRide(String id, {String? reason});
 }

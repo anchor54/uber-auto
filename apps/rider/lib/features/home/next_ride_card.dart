@@ -16,7 +16,8 @@ import '../../ui/widgets.dart';
 /// R4 states: R4.1 "Finding another driver" with the reason, the promise,
 /// "Skip this ride" and "Details"; R4.2 a cover ride: the cover's name with a
 /// "Cover" tag, "{cover} is covering for {regular}. {regular} is back on
-/// {date}." and Details; R4.3 "No driver found": make your own way, Got it;
+/// {date}." and Details; R4.3 "No driver found": make your own way, "Book a
+/// one-time ride" (only while one-time rides are on), Got it;
 /// R4.4 a new regular driver for a weekday; R4.5 "Running late".
 class NextRideCard extends StatelessWidget {
   const NextRideCard({
@@ -33,7 +34,11 @@ class NextRideCard extends StatelessWidget {
     this.onSkipRide,
     this.onGotIt,
     this.lateMinutes,
+    this.onBookOneTime,
   });
+
+  /// R4.3 "Book a one-time ride" (R6.1); null while one-time rides are off.
+  final VoidCallback? onBookOneTime;
 
   /// R4.1 / R4.2: opens the ride's details ("Replacement found").
   final VoidCallback? onDetails;
@@ -311,8 +316,13 @@ class NextRideCard extends StatelessWidget {
                 Expanded(child: OutlineButtonBox(key: const Key('home.details'), label: 'Details', onPressed: onDetails)),
               ],
             )
-          else if (failed)
-            OutlineButtonBox(key: const Key('home.gotIt'), label: 'Got it', onPressed: onGotIt)
+          else if (failed) ...[
+            if (onBookOneTime != null) ...[
+              PrimaryButton(label: 'Book a one-time ride', height: 48, onPressed: onBookOneTime),
+              const SizedBox(height: 8),
+            ],
+            OutlineButtonBox(key: const Key('home.gotIt'), label: 'Got it', onPressed: onGotIt),
+          ]
           else if (cover && onDetails != null && !track && !payRate) ...[
             OutlineButtonBox(key: const Key('home.details'), label: 'Details', onPressed: onDetails),
             if (skip) const SizedBox(height: 8),

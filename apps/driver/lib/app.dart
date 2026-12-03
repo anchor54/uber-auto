@@ -19,7 +19,15 @@ class DriverApp extends StatelessWidget {
     this.locationSource,
     this.locationEvery,
     this.tickEvery = const Duration(seconds: 1),
+    this.oneTimeLocationEvery = const Duration(seconds: 30),
+    this.oneTimeRequestsEvery = const Duration(seconds: 5),
   });
+
+  /// D6: how often the position is sent while one-time rides are on (30 s).
+  final Duration? oneTimeLocationEvery;
+
+  /// D6: how often to look for a ringing request while one-time rides are on.
+  final Duration? oneTimeRequestsEvery;
 
   final DriverApi api;
   final Clock clock;
@@ -54,6 +62,8 @@ class DriverApp extends StatelessWidget {
       locationSource: locationSource,
       locationEvery: locationEvery,
       tickEvery: tickEvery,
+      oneTimeLocationEvery: oneTimeLocationEvery,
+      oneTimeRequestsEvery: oneTimeRequestsEvery,
       child: MaterialApp(
         title: 'Commute Driver',
         debugShowCheckedModeBanner: false,

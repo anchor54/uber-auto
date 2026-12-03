@@ -437,13 +437,20 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        o.stillOpen
-                            ? Chip2('Still open', key: Key('requests.stillOpen.${o.id}'), foreground: AppColors.orange)
-                            : const Chip2('One ride', foreground: AppColors.ink),
+                        o.oneTime
+                            ? Chip2(o.ringsNow ? 'One-time ride · now' : 'One-time ride',
+                                key: Key('requests.oneTime.${o.id}'), foreground: AppColors.green)
+                            : o.stillOpen
+                                ? Chip2('Still open', key: Key('requests.stillOpen.${o.id}'), foreground: AppColors.orange)
+                                : const Chip2('One ride', foreground: AppColors.ink),
                         const SizedBox(height: 8),
                         Text('${o.pickup.label} → ${o.drop.label}', style: AppText.body(15, weight: FontWeight.w600)),
                         const SizedBox(height: 2),
-                        Text('${formatDate(o.startDate)} · $time · cover for another driver', style: AppText.body(13, color: AppColors.muted)),
+                        Text(
+                            o.oneTime
+                                ? '${formatDate(o.startDate)} · $time · ₹${o.farePerRide}, you keep all of it'
+                                : '${formatDate(o.startDate)} · $time · cover for another driver',
+                            style: AppText.body(13, color: AppColors.muted)),
                         if (o.interested) ...[
                           const SizedBox(height: 4),
                           Text("We'll tell you by ${formatClock(o.expiresAt)}", style: AppText.body(13, color: AppColors.green)),
@@ -490,8 +497,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final at = o.pickupAt;
     final time = at != null ? formatClock(at) : (slot == null ? '' : formatTime(slot.pickupTime));
     final text = switch (r.result) {
+      'picked' when o.oneTime => "You've got it: ${o.rider.firstName}, ${weekdayShort(o.startDate.weekday)} $time",
       'picked' => "You're covering ${o.rider.firstName}, ${weekdayShort(o.startDate.weekday)} $time",
       'rider_withdrew' => 'The rider no longer needs this ride',
+      _ when o.oneTime => 'This one went to another driver.',
       _ => 'This one went to another driver',
     };
     return CardBox(

@@ -347,4 +347,22 @@ class HttpDriverApi implements DriverApi {
   @override
   Future<DayOffChange> changeDayOff(int? weekday) async =>
       dayOffChangeFromJson(await _json('POST', '/v1/driver/day-off/change', {'day_off': weekday}));
+
+  // D6
+
+  @override
+  Future<OneTimeStatus> oneTimeRequests() async => oneTimeStatusFromJson(await _get('/v1/driver/one-time-requests'));
+
+  @override
+  Future<OneTimeStatus> setOneTimeRequests(bool open, {double? lat, double? lng}) async =>
+      oneTimeStatusFromJson((await _send('PUT', '/v1/driver/one-time-requests', body: {
+        'open': open,
+        if (lat != null && lng != null) 'lat': lat,
+        if (lat != null && lng != null) 'lng': lng,
+      })) as Map<String, Object?>);
+
+  @override
+  Future<void> sendLocationIdle(double lat, double lng, double accuracy) async {
+    await _post('/v1/driver/location', {'lat': lat, 'lng': lng, 'accuracy': accuracy});
+  }
 }

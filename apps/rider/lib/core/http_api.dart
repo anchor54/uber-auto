@@ -352,4 +352,69 @@ class HttpRiderApi implements RiderApi {
   Future<void> cancelPause(String seriesId) async {
     await _post('/v1/series/$seriesId/cancel-pause', const <String, Object?>{});
   }
+
+  // ---- flow R6 ----
+
+  @override
+  Future<RiderProfile> me() async => riderFromJson(await _get('/v1/me'));
+
+  /// The backend keeps no saved-places list yet: the rider's regular pickups
+  /// and drop-offs, then the drop-offs of the last two weeks' one-time rides.
+  @override
+  Future<List<SavedPlace>> savedPlaces() async {
+    final out = <SavedPlace>[];
+    final seen = <String>{};
+    void add(SavedPlace p) {
+      if (seen.add(p.place.title.toLowerCase())) out.add(p);
+    }
+
+    try {
+      for (final s in await listSeries()) {
+        if (s.status == SeriesStatus.ended) continue;
+        add(SavedPlace(label: s.pickup.title, place: s.pickup));
+        add(SavedPlace(label: s.drop.title, place: s.drop));
+      }
+    } on ApiException {
+      // A nicety: the rider can still search.
+    }
+    try {
+      final today = DateTime.now();
+      final recent = await rides(from: DateTime(today.year, today.month, today.day - 14), days: 15);
+      for (final r in recent.reversed) {
+        if (r.isOneTime) add(SavedPlace(label: r.drop.title, place: r.drop, recentAt: r.pickupAt));
+      }
+    } on ApiException {
+      // As above.
+    }
+    return out;
+  }
+
+  @override
+  Future<OneTimeQuote> oneTimeQuote({required Place pickup, required Place drop, DateTime? pickupAt}) async =>
+      oneTimeQuoteFromJson(_map(await _post('/v1/one-time-rides/quote', oneTimeWhereToJson(pickup, drop, pickupAt))),
+          pickup: pickup, drop: drop);
+
+  @override
+  Future<Ride> bookOneTime({
+    required Place pickup,
+    required Place drop,
+    DateTime? pickupAt,
+    required RideType rideType,
+    PaymentMethod? payment,
+  }) async =>
+      oneTimeBookingFromJson(_map(await _post('/v1/one-time-rides', {
+        ...oneTimeWhereToJson(pickup, drop, pickupAt),
+        'ride_type': rideType.configKey,
+        if (payment != null) 'payment_method': paymentKey(payment),
+      })));
+
+  @override
+  Future<Ride> retryOneTime(String rideId) async =>
+      oneTimeBookingFromJson(_map(await _post('/v1/one-time-rides/$rideId/retry', const <String, Object?>{})));
+
+  @override
+  Future<Ride> cancelRide(String id, {String? reason}) async {
+    final why = reason?.trim();
+    return rideFromJson(_map(await _post('/v1/rides/$id/cancel', {if (why != null && why.isNotEmpty) 'reason': why})));
+  }
 }

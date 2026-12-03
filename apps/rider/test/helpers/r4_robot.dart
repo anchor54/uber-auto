@@ -81,8 +81,9 @@ class R4Robot {
   DateTime get now => clock.value;
 
   /// The demo commute with Ravi, on Home at Wed 21 Oct 9:15 AM.
-  static Future<R4Robot> start(WidgetTester tester, {Size size = phoneSize, PushService push = const NoPush()}) async =>
-      R4Robot._(await R3Robot.start(tester, size: size, push: push));
+  static Future<R4Robot> start(WidgetTester tester,
+          {Size size = phoneSize, PushService push = const NoPush(), FakeRiderApi Function(DateTime Function() now)? backend}) async =>
+      R4Robot._(await R3Robot.start(tester, size: size, push: push, backend: backend));
 
   Finder key(String k) => find.byKey(Key(k));
   Future<void> tap(String k) => r3.tap(k);

@@ -26,6 +26,11 @@ import 'schedule.dart';
 ///   [anotherDriverPicked], [noDriverFound]. [playNextRide] makes the next
 ///   ride play itself out on the clock; in demo mode [demoRideAfter] does
 ///   that on its own, sped up by [rideSpeed]. There is no PIN step.
+/// * R6 one-time rides: quote, book (now or 1 hour to 7 days later), retry
+///   and cancel with the backend's rules; 30-second (now) or 5-minute
+///   (later) rounds, the demo driver picked when a round closes. Hooks:
+///   [oneTimeDriverFound], [noneNearby], [setOneTimeEnabled]; types in
+///   [noDriverTypes] are "None nearby" now.
 class FakeRiderApi implements RiderApi {
   FakeRiderApi({
     this.latency = Duration.zero,
@@ -36,6 +41,9 @@ class FakeRiderApi implements RiderApi {
     this.demoRideAfter,
     this.rideSpeed = 1,
     DateTime Function()? now,
+    this.oneTimeRidesEnabled = true,
+    this.oneTimeRound = const Duration(seconds: 30),
+    this.oneTimeLaterRound = const Duration(minutes: 5),
   })  : rideTypes = rideTypes ?? RideType.values,
         noDriverTypes = noDriverTypes ?? <RideType>{},
         _explicitNow = now != null,
@@ -103,7 +111,7 @@ class FakeRiderApi implements RiderApi {
 
   /// Demo sessions live as long as this object: a fresh app starts signed out.
   @override
-  Future<RiderProfile?> restoreSession() async => _profile;
+  Future<RiderProfile?> restoreSession() async => _profile == null ? null : _profileView;
 
   @override
   Future<void> sendOtp(String phone) async {
@@ -119,8 +127,16 @@ class FakeRiderApi implements RiderApi {
     if (code != demoOtp) {
       throw const ApiException('invalid_code', "That code isn't right. Check the SMS and try again.");
     }
-    return _profile = RiderProfile(phone: phone, name: demoRiderName);
+    _profile = RiderProfile(phone: phone, name: demoRiderName);
+    return _profileView;
   }
+
+  /// The signed-in rider with the one-time rides switch as it is now.
+  RiderProfile get _profileView => RiderProfile(
+        phone: _profile?.phone ?? '',
+        name: _profile?.name ?? demoRiderName,
+        oneTimeRidesEnabled: oneTimeRidesEnabled,
+      );
 
   @override
   Future<List<Place>> searchPlaces(String query) async {
@@ -368,7 +384,7 @@ class FakeRiderApi implements RiderApi {
     await _wait();
     _catchUp();
     return HomeData(
-      profile: _profile ?? const RiderProfile(phone: '', name: demoRiderName),
+      profile: _profileView,
       series: [for (final s in _series.reversed) if (s.status != SeriesStatus.ended) s],
     );
   }
@@ -508,6 +524,7 @@ class FakeRiderApi implements RiderApi {
 
   /// Applies the demo script, if one is playing, and the On my way check.
   void _runScript() {
+    _oneTimeSweep();
     _onMyWayCheck();
     final script = _script;
     final id = _scriptedRideId;
@@ -541,7 +558,7 @@ class FakeRiderApi implements RiderApi {
       final from = arrived != null && arrived.isAfter(r.pickupAt) ? arrived : r.pickupAt;
       noShowOpens = from.add(const Duration(minutes: 10));
     }
-    final x = _cover(r.copyWith(paymentStatus: _paymentStatus(r), noShowOpensAt: noShowOpens));
+    final x = _oneTimeView(_cover(r.copyWith(paymentStatus: _paymentStatus(r), noShowOpensAt: noShowOpens)));
     return x.copyWith(stateLabel: x.chipLabel);
   }
 
@@ -622,6 +639,7 @@ class FakeRiderApi implements RiderApi {
       }).firstOrNull;
       if (pick != null) out.add(pick);
     }
+    out.addAll(_oneTimeNext(now));
     return out;
   }
 
@@ -1639,6 +1657,379 @@ class FakeRiderApi implements RiderApi {
   Future<void> registerDevice(String pushToken, String platform) async {
     await _wait();
     pushTokens.add(pushToken);
+  }
+
+  // ---------------------------------------------------------------- flow R6
+  //
+  // One-time rides with the backend's rules (backend/API.md, "One-time
+  // rides"): quote and book now or 1 hour to 7 days later, one now-ride at a
+  // time, rounds of [oneTimeRound] (now) or [oneTimeLaterRound] (later), up
+  // to 3, then `failed`. When a round closes and drivers are taking rides
+  // ([oneTimeDriversInterested]) the demo driver is picked: a now-ride goes
+  // straight to `on_the_way` (pickup in about 6 minutes), a later one to
+  // `assigned`. Hooks: [oneTimeDriverFound], [noneNearby], [setOneTimeEnabled].
+
+  /// The one-time rides feature switch (GET /v1/me).
+  bool oneTimeRidesEnabled;
+
+  /// A now-ride's round (30 seconds, as on the backend).
+  final Duration oneTimeRound;
+
+  /// A later ride's round (5 minutes).
+  final Duration oneTimeLaterRound;
+
+  /// Whether a driver says yes when a round closes.
+  bool oneTimeDriversInterested = true;
+
+  /// The demo driver's minutes to a now-ride's pickup.
+  static const oneTimeApproachMinutes = 6;
+
+  /// Open searches by ride id: (round, closes at).
+  final Map<String, (int, DateTime)> _searches = {};
+
+  /// Every one-time ride booked or retried, oldest first (tests).
+  final List<Ride> oneTimeBookings = [];
+
+  /// Turns the one-time rides feature on or off (env ONE_TIME_RIDES).
+  void setOneTimeEnabled(bool on) => oneTimeRidesEnabled = on;
+
+  /// Nobody takes the rider's searching one-time rides (now or later): they
+  /// run out of rounds now, `failed` with `no_driver` (R6.3 "No {type}
+  /// available right now", R6.7 "No driver found"). Later bookings search
+  /// as usual. Types in [noDriverTypes] are always "None nearby" now.
+  void noneNearby() {
+    _runScript();
+    final now = _now();
+    for (final id in _searches.keys.toList()) {
+      if (_rides[id]?.status == RideStatus.needsDriver) _failSearch(id, now);
+    }
+  }
+
+  /// The search for one-time ride [rideId] (default: the newest still
+  /// searching) picked [name]: a now-ride's driver is on the way, about 6
+  /// minutes from the pickup; a later ride is `assigned`.
+  Ride oneTimeDriverFound([String? rideId, String name = 'Ravi Kumar']) {
+    final id = rideId ?? _newestSearching();
+    if (id == null || !_rides.containsKey(id)) throw StateError('No one-time ride is searching');
+    final r = _rides[id]!;
+    final base = demoDriverFor(r.rideType);
+    final first = name.split(' ').first.toLowerCase();
+    final driver = Driver(
+      id: first == 'ravi' ? base.id : 'd_$first',
+      name: name,
+      vehicle: base.vehicle,
+      plate: base.plate,
+      rating: first == 'ravi' ? base.rating : 4.8,
+      upiId: first == 'ravi' ? base.upiId : '$first@okaxis',
+      phone: demoDriverPhone,
+      rideType: r.rideType,
+    );
+    _assign(id, driver, _now());
+    return _find(id);
+  }
+
+  String? _newestSearching() {
+    String? id;
+    for (final e in _searches.keys) {
+      id = e;
+    }
+    return id;
+  }
+
+  bool _activeNowRide() => _rides.values.any((r) =>
+      r.isOneTime && !r.bookedForLater && (r.status == RideStatus.needsDriver || r.status == RideStatus.onTheWay));
+
+  ApiException get _off => const ApiException('one_time_off', "One-time rides aren't available right now.");
+
+  bool _nearby(RideType t) => !noDriverTypes.contains(t);
+
+  @override
+  Future<RiderProfile> me() async {
+    await _wait();
+    return _profileView;
+  }
+
+  @override
+  Future<List<SavedPlace>> savedPlaces() async {
+    await _wait();
+    final byId = {for (final p in demoPlaces) p.id: p};
+    final out = <SavedPlace>[
+      SavedPlace(label: 'Home', place: byId['home']!),
+      SavedPlace(label: 'Office', place: Place(id: 'office', title: 'Office', detail: 'Embassy Tech Village, Gate 3', lat: 12.9406, lng: 77.6964)),
+      SavedPlace(label: 'Airport', place: byId['airport']!),
+    ];
+    final seen = {for (final x in out) x.place.title, 'Home', 'Embassy Tech Village'};
+    final recent = [for (final r in _rides.values) if (r.isOneTime) r]..sort((a, b) => b.pickupAt.compareTo(a.pickupAt));
+    for (final r in recent) {
+      if (!seen.add(r.drop.title)) continue;
+      out.add(SavedPlace(label: r.drop.title, place: r.drop, recentAt: r.pickupAt));
+    }
+    return out;
+  }
+
+  void _checkPlaces(Place pickup, Place drop) {
+    if (pickup.lat == drop.lat && pickup.lng == drop.lng) {
+      throw const ApiException('invalid_request', 'Pickup and drop-off are the same place');
+    }
+  }
+
+  void _checkLater(DateTime? pickupAt) {
+    if (pickupAt == null) return;
+    final why = oneTimeTimeProblem(pickupAt, _now());
+    if (why != null) throw ApiException('bad_time', why);
+  }
+
+  @override
+  Future<OneTimeQuote> oneTimeQuote({required Place pickup, required Place drop, DateTime? pickupAt}) async {
+    await _wait();
+    if (!oneTimeRidesEnabled) throw _off;
+    _checkPlaces(pickup, drop);
+    _checkLater(pickupAt);
+    final km = roadKm(pickup, drop);
+    final rounded = (km * 10).round() / 10;
+    final later = pickupAt != null;
+    return OneTimeQuote(
+      pickup: pickup,
+      drop: drop,
+      pickupAt: pickupAt,
+      distanceKm: rounded,
+      tripMinutes: travelMinutes(RideType.auto, km),
+      rideTypes: [
+        for (final t in RideType.values)
+          OneTimeOption(
+            type: t,
+            fare: suggestedFare(t, km),
+            seats: switch (t) { RideType.bike => 1, RideType.auto => 3, RideType.cabSuv => 6, _ => 4 },
+            tripMinutes: travelMinutes(t, km),
+            distanceKm: rounded,
+            available: later || _nearby(t),
+            noneNearby: !later && !_nearby(t),
+            minAway: later || !_nearby(t) ? null : (t == RideType.auto ? oneTimeApproachMinutes : oneTimeApproachMinutes - 1),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<Ride> bookOneTime({
+    required Place pickup,
+    required Place drop,
+    DateTime? pickupAt,
+    required RideType rideType,
+    PaymentMethod? payment,
+  }) async {
+    await _wait();
+    if (!oneTimeRidesEnabled) throw _off;
+    _runScript();
+    _checkPlaces(pickup, drop);
+    _checkLater(pickupAt);
+    return _book(pickup, drop, pickupAt, rideType, payment ?? PaymentMethod.upi, null);
+  }
+
+  Ride _book(Place pickup, Place drop, DateTime? pickupAt, RideType type, PaymentMethod payment, String? retryOf) {
+    final now = _now();
+    final later = pickupAt != null;
+    if (!later && _activeNowRide()) {
+      throw const ApiException('active_one_time_exists', 'You already have a ride on its way or being searched for.');
+    }
+    if (!later && !_nearby(type)) {
+      throw ApiException('none_nearby', 'No ${type.shortLabel.toLowerCase()} available near you right now.');
+    }
+    final km = roadKm(pickup, drop);
+    final trip = travelMinutes(type, km);
+    final at = pickupAt ?? now;
+    final id = 'ot_${++_ids}';
+    _rides[id] = Ride(
+      id: id,
+      date: dateOnly(at),
+      direction: RideDirection.outbound,
+      status: RideStatus.needsDriver,
+      pickup: pickup,
+      drop: drop,
+      pickupAt: at,
+      dropAt: at.add(Duration(minutes: trip)),
+      travelMinutes: trip,
+      distanceKm: (km * 10).round() / 10,
+      fare: suggestedFare(type, km),
+      rideType: type,
+      usualPayment: payment,
+      onMyWayOpensAt: at.subtract(const Duration(minutes: 60)),
+      setsOffBy: at.subtract(const Duration(minutes: 15)),
+      isOneTime: true,
+      bookedForLater: later,
+      retryOf: retryOf,
+    );
+    _searches[id] = (1, now.add(later ? oneTimeLaterRound : oneTimeRound));
+    final ride = _find(id);
+    oneTimeBookings.add(ride);
+    return ride;
+  }
+
+  @override
+  Future<Ride> retryOneTime(String rideId) async {
+    await _wait();
+    if (!oneTimeRidesEnabled) throw _off;
+    final r = _find(rideId);
+    if (!r.isOneTime || r.status != RideStatus.failed) {
+      throw ApiException('not_failed', 'Only a ride with no driver found can be tried again.', state: r);
+    }
+    if (r.bookedForLater) _checkLater(r.pickupAt);
+    return _book(r.pickup, r.drop, r.bookedForLater ? r.pickupAt : null, r.rideType, r.usualPayment, r.id);
+  }
+
+  @override
+  Future<Ride> cancelRide(String id, {String? reason}) async {
+    await _wait();
+    final r = _find(id);
+    final why = reason?.trim() ?? '';
+    final now = _now();
+    if (!r.isOneTime) throw _conflict('wrong_status', 'Skip a regular ride instead of cancelling it.', id);
+    final tooClose = r.pickupAt.difference(now) < const Duration(hours: 1);
+    switch (r.status) {
+      case RideStatus.needsDriver:
+        if (r.bookedForLater && tooClose) throw _conflict('too_close_to_pickup', 'Later rides can be cancelled until 1 hour before pickup.', id);
+      case RideStatus.assigned:
+        if (tooClose) throw _conflict('too_close_to_pickup', 'Later rides can be cancelled until 1 hour before pickup.', id);
+      case RideStatus.onTheWay:
+        if (r.pickedUpAt != null) throw _conflict('wrong_status', 'This ride has already started.', id);
+        if (r.arrivedAt != null && why.isEmpty) {
+          throw ApiException('reason_required', "Tell us why you're cancelling: your driver has arrived.", state: r);
+        }
+      default:
+        throw _conflict('wrong_status', 'This ride can no longer be cancelled.', id);
+    }
+    _searches.remove(id);
+    _positions.remove(id);
+    if (_scriptedRideId == id) {
+      _script = null;
+      _scriptedRideId = null;
+    }
+    _rides[id] = _rides[id]!.copyWith(status: RideStatus.cancelled, cancelledAt: now, cancelReason: why.isEmpty ? null : why);
+    return _find(id);
+  }
+
+  /// Closes rounds whose window has passed: a driver is picked when one is
+  /// taking rides, else the next round opens, and after round 3 the ride fails.
+  void _oneTimeSweep() {
+    final now = _now();
+    for (final id in _searches.keys.toList()) {
+      final r = _rides[id];
+      if (r == null || r.status != RideStatus.needsDriver) {
+        _searches.remove(id);
+        continue;
+      }
+      var (round, closes) = _searches[id]!;
+      while (_searches.containsKey(id) && !now.isBefore(closes)) {
+        if (oneTimeDriversInterested) {
+          _assign(id, demoDriverFor(r.rideType).withPhone(demoDriverPhone), closes);
+        } else if (round >= maxRounds) {
+          _failSearch(id, closes);
+        } else {
+          round++;
+          closes = closes.add(r.bookedForLater ? oneTimeLaterRound : oneTimeRound);
+          _searches[id] = (round, closes);
+        }
+      }
+    }
+  }
+
+  void _failSearch(String id, DateTime at) {
+    _searches.remove(id);
+    _rides[id] = _rides[id]!.copyWith(status: RideStatus.failed, failedAt: at, failReason: 'no_driver');
+  }
+
+  /// The pick: a now-ride goes straight to `on_the_way`, its pickup the
+  /// driver's travel away; a later ride is `assigned`.
+  void _assign(String id, Driver driver, DateTime at) {
+    _searches.remove(id);
+    final r = _rides[id]!;
+    if (r.bookedForLater) {
+      _rides[id] = r.copyWith(status: RideStatus.assigned, driver: driver);
+      return;
+    }
+    final pickupAt = at.add(const Duration(minutes: oneTimeApproachMinutes));
+    _rides[id] = r.copyWith(
+      status: RideStatus.onTheWay,
+      driver: driver,
+      onTheWayAt: at,
+      pickupAt: pickupAt,
+      dropAt: pickupAt.add(Duration(minutes: r.travelMinutes)),
+      onMyWayOpensAt: pickupAt.subtract(const Duration(minutes: 60)),
+      setsOffBy: at,
+    );
+    // About 1.3 km from the pickup: 6 minutes by auto.
+    _positions[id] = (GeoPoint(r.pickup.lat + 0.0115, r.pickup.lng), at);
+    if (demoRideAfter != null && _script == null) {
+      // Demo mode: the driver plays the ride out by himself.
+      final script = FakeRideScript(
+        departAt: at,
+        pickup: r.pickup,
+        drop: r.drop,
+        tripMinutes: r.travelMinutes,
+        approachMinutes: oneTimeApproachMinutes,
+        speed: rideSpeed,
+      );
+      _rides[id] = _rides[id]!.copyWith(pickupAt: script.pickupAt, dropAt: script.endAt);
+      _script = script;
+      _scriptedRideId = id;
+    }
+  }
+
+  RideOffer? _offerOf(String id) {
+    final s = _searches[id];
+    if (s == null) return null;
+    return RideOffer(id: 'of_$id', round: s.$1, status: OfferStatus.open, expiresAt: s.$2);
+  }
+
+  /// R6's worked-out fields: cancelling, the ETA, the offer, "Make it a
+  /// weekly ride", "Book a one-time ride".
+  Ride _oneTimeView(Ride r) {
+    final now = _now();
+    final bookOneTime = r.status == RideStatus.failed && oneTimeRidesEnabled;
+    if (!r.isOneTime) return r.copyWith(bookOneTime: bookOneTime);
+    final tooClose = r.pickupAt.difference(now) < const Duration(hours: 1);
+    final canCancel = switch (r.status) {
+      RideStatus.needsDriver => !(r.bookedForLater && tooClose),
+      RideStatus.assigned => !tooClose,
+      RideStatus.onTheWay => r.pickedUpAt == null,
+      _ => false,
+    };
+    final onTheWay = r.status == RideStatus.onTheWay && r.arrivedAt == null;
+    final eta = onTheWay ? (r.pickupAt.difference(now).inSeconds / 60).ceil() : null;
+    return r.copyWith(
+      bookOneTime: bookOneTime,
+      canCancel: canCancel,
+      cancelNeedsReason: r.status == RideStatus.onTheWay && r.arrivedAt != null && r.pickedUpAt == null,
+      cancelUntil: r.bookedForLater ? r.pickupAt.subtract(const Duration(hours: 1)) : null,
+      offer: _offerOf(r.id),
+      clearOffer: !_searches.containsKey(r.id),
+      etaMinutes: eta == null ? null : (eta < 1 ? 1 : eta),
+      clearEta: eta == null,
+      makeItWeekly: r.status == RideStatus.completed
+          ? MakeItWeekly(
+              pickup: r.pickup,
+              drop: r.drop,
+              rideType: r.rideType,
+              weekday: r.date.weekday,
+              pickupTime: r.pickupAt.hour * 60 + r.pickupAt.minute - (r.pickupAt.minute % 5),
+            )
+          : null,
+    );
+  }
+
+  /// rides.next's one-time part (R6.7): searching, booked or on the way, or
+  /// failed or ended in the last hour.
+  List<Ride> _oneTimeNext(DateTime now) {
+    final hourAgo = now.subtract(const Duration(hours: 1));
+    return [
+      for (final r in _sorted())
+        if (r.isOneTime && !_dismissed.contains(r.id))
+          if (r.status == RideStatus.needsDriver ||
+              r.status == RideStatus.assigned ||
+              r.status == RideStatus.onTheWay ||
+              ((r.completedAt ?? r.noShowAt ?? r.failedAt)?.isAfter(hourAgo) ?? false))
+            r,
+    ];
   }
 }
 

@@ -35,6 +35,9 @@ void main() {
         autoReviewAfter: const Duration(seconds: 5),
         demoFirstRideIn: const Duration(minutes: 40),
         autoCoverAfter: const Duration(seconds: 20),
+        // D6: switch on "Take one-time rides" on Today and a ride now rings
+        // 10 seconds later; say "I'm interested" and you get it.
+        demoOneTimeRequestAfter: const Duration(seconds: 10),
       ),
       refreshEvery: const Duration(seconds: 3),
       locationSource: SimulatedLocationSource(),

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rider/core/fake_api.dart';
 import 'package:rider/core/models.dart';
 
 import '../../helpers/app_harness.dart';
@@ -7,8 +8,10 @@ import '../../helpers/r4_robot.dart';
 /// R4.3 No driver found (spec "R4.3 No driver found"): Ravi can't make
 /// Thursday's ride and nobody fits after three rounds.
 void main() {
-  Future<(R4Robot, Ride)> failed(WidgetTester tester) async {
-    final r = await R4Robot.start(tester);
+  Future<(R4Robot, Ride)> failed(WidgetTester tester, {bool oneTime = false}) async {
+    // One-time rides switched off (GET /v1/me one_time_rides_enabled false)
+    // unless [oneTime]: R4.3 then has no "Book a one-time ride".
+    final r = await R4Robot.start(tester, backend: (now) => FakeRiderApi(now: now)..setOneTimeEnabled(oneTime));
     final ride = await r.driverCantMakeIt();
     await r.noCover(ride.id);
     return (r, ride);
@@ -21,6 +24,7 @@ void main() {
     expect(await r.shows("We couldn't find a driver for"), isTrue);
     expect(await r.shows('Please make your own way. Nothing is owed.'), isTrue);
     expect(find.text('Book a one-time ride'), findsNothing, reason: 'one-time rides are off');
+    expect(r.key('book_one_time_ride'), findsNothing);
     await r.see(r.key('got_it'));
     expect(r.tappable('got_it'), isTrue);
     await leave(tester);

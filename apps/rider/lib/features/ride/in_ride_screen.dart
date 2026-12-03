@@ -136,7 +136,7 @@ class _InRideScreenState extends State<InRideScreen> {
               padding: EdgeInsets.only(top: insets.top),
               child: Row(
                 children: [
-                  Expanded(child: FlowHeader(label: '${ride.partOfDay} ride · in progress')),
+                  Expanded(child: FlowHeader(label: ride.isOneTime ? 'One-time ride · in progress' : '${ride.partOfDay} ride · in progress')),
                   Padding(
                     padding: const EdgeInsets.only(right: 16),
                     child: SizedBox(

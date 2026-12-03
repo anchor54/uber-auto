@@ -4,18 +4,25 @@ import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
 import '../../core/dialer.dart';
+import '../../core/fares.dart';
 import '../../core/models.dart';
 import '../../core/push.dart';
+import '../../core/schedule.dart';
 import '../../ui/live_map.dart';
 import '../../ui/ride_map.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../one_time/cancel_ride_sheet.dart';
 import 'arrived_screen.dart';
 import 'in_ride_screen.dart';
 import 'ride_format.dart';
 import 'ride_tracker.dart';
 
 /// R2.2 Track ride for one ride: driver confirmed, on the way, arrived.
+/// A one-time ride (R6.4) reads "One-time ride · driver found", "{driver} is
+/// {n} min away", the driver's rating, Call and Cancel (free until the
+/// driver arrives, then with a reason), and "Fare · pay {driver} after the
+/// ride". No PIN (HLD).
 /// When the ride moves on, it gives way so the rider can't get stuck on the
 /// wrong screen: picked up → replaced by R2.3 [InRideScreen]; completed →
 /// replaced by R2.4 [ArrivedScreen]; a no-show → back to Home, which shows
@@ -167,8 +174,23 @@ class _TrackView extends StatefulWidget {
 class _TrackViewState extends State<_TrackView> {
   bool _sending = false;
   bool _sent = false;
+  bool _cancelling = false;
 
   RideTracker get t => widget.tracker;
+
+  /// R6.4 Cancel: the cancel sheet; once cancelled, back to Home.
+  Future<void> _cancel() async {
+    final ride = t.ride;
+    if (ride == null || _cancelling) return;
+    _cancelling = true;
+    final r = await showCancelRideSheet(context, ride);
+    _cancelling = false;
+    if (r == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Ride cancelled. There is nothing to pay.')));
+    Navigator.of(context).pop();
+  }
 
   Future<void> _runningLate() async {
     setState(() => _sending = true);
@@ -201,6 +223,8 @@ class _TrackViewState extends State<_TrackView> {
     final position = live?.position;
     final age = live?.positionAgeSeconds ?? 0;
     final stale = live?.stale ?? false;
+
+    if (ride.isOneTime) return _oneTime(ride, now);
 
     final String title;
     final String detail;
@@ -328,6 +352,127 @@ class _TrackViewState extends State<_TrackView> {
                     Text('Next ride', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.muted)),
                     const SizedBox(height: 4),
                     Text(nextRideLine(widget.next!, now), key: const Key('ride.nextLeg'), style: AppText.body(14)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// R6.4 for a one-time ride (and a later one before the driver sets off).
+  Widget _oneTime(Ride ride, DateTime now) {
+    final live = t.live;
+    final driver = ride.driver;
+    final first = ride.driverFirstName;
+    final phase = ride.phase;
+    final eta = live?.etaMinutes ?? ride.etaMinutes;
+    final position = live?.position;
+    final started = phase == RidePhase.onTheWay || phase == RidePhase.arrived;
+    final at = clockTime(ride.pickupAt);
+    final (label, title, note) = switch (phase) {
+      RidePhase.onTheWay => (
+          'One-time ride · driver found',
+          eta == null ? '$first is on the way' : '$first is $eta min away',
+          'Free to cancel until $first arrives.',
+        ),
+      RidePhase.arrived => (
+          'One-time ride',
+          '$first has arrived',
+          '$first is waiting at ${ride.pickup.title}. Cancelling now needs a reason, and $first will be told.',
+        ),
+      _ => (
+          'One-time ride · driver found',
+          '$first will pick you up ${weekdayLong(ride.pickupAt.weekday)} at $at',
+          ride.cancelUntil == null ? '' : 'Free to cancel until ${clockTime(ride.cancelUntil!)} on ${formatDateCompact(ride.cancelUntil!)}.',
+        ),
+    };
+    final late = ride.minutesLate(now, etaMinutes: live?.etaMinutes, arrivalAt: live?.arrivalAt);
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            const FlowHeader(label: 'Track ride'),
+            Expanded(
+              child: ListView(
+                key: const Key('ride.track'),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  RideMap(
+                    pickup: ride.pickup,
+                    drop: ride.drop,
+                    phase: MapPhase.approach,
+                    driver: started ? position : null,
+                    fallback: LiveRideMap(pickup: ride.pickup, drop: ride.drop, driver: started ? position : null),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(label, key: const Key('track.oneTime'), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.green)),
+                  const SizedBox(height: 4),
+                  Text(title, key: const Key('track.title'), style: AppText.display(26)),
+                  if (started && (live?.stale ?? false) && position != null) ...[
+                    const SizedBox(height: 6),
+                    Text(lastSeen(live?.positionAgeSeconds ?? 0),
+                        key: const Key('track.lastSeen'), style: AppText.body(13, color: AppColors.orangeText, weight: FontWeight.w600)),
+                  ],
+                  if (late != null) ...[
+                    const SizedBox(height: 8),
+                    Text('$first is running about $late min late',
+                        key: const Key('track.lateBanner'), style: AppText.body(14, weight: FontWeight.w600, color: AppColors.orangeText)),
+                  ],
+                  const SizedBox(height: 14),
+                  if (driver != null)
+                    CardBox(
+                      child: Row(
+                        children: [
+                          Avatar(driver.initials, size: 44),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('${driver.name} · ${driver.rating} rating',
+                                    key: const Key('track.driver'), style: AppText.body(15, weight: FontWeight.w600)),
+                                const SizedBox(height: 2),
+                                Text('${driver.car} · ${driver.plate}', key: const Key('track.vehicle'), style: AppText.body(13, color: AppColors.muted)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlineButtonBox(
+                          key: const Key('track.call'),
+                          label: 'Call',
+                          onPressed: driver?.phone == null ? null : () => callNumber(context, driver!.phone!),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlineButtonBox(
+                          key: const Key('track.cancel'),
+                          label: 'Cancel',
+                          onPressed: ride.canCancel ? _cancel : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  CardBox(
+                    child: PriceRow(
+                      label: 'Fare · pay $first after the ride',
+                      price: formatRupees(ride.fare),
+                      priceKey: const Key('track.fare'),
+                    ),
+                  ),
+                  if (note.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(note, key: const Key('track.cancelNote'), style: AppText.body(13, color: AppColors.muted, height: 1.4)),
                   ],
                 ],
               ),

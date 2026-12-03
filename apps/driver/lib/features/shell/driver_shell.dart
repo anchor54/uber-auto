@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../app_scope.dart';
 import '../../core/models.dart';
+import '../one_time/one_time_controller.dart';
+import '../one_time/one_time_request_card.dart';
 import '../../ui/tab_bar.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
@@ -15,6 +20,10 @@ import '../week/week_screen.dart';
 ///
 /// Today is the daily run (D3.1); Your week (D2.3) opens from it and from
 /// the win banner on Requests. Earnings and Account come with their own flows.
+///
+/// D6: the shell runs the one-time switch ([OneTimeController]: the position
+/// every 30 s while it is on) and shows a ringing request full screen
+/// ([OneTimeRequestCard]) when a push says one came, or a look finds one.
 class DriverShell extends StatefulWidget {
   const DriverShell({super.key, this.profile, this.initialTab = DriverTab.requests, this.showLiveBanner = false});
 
@@ -38,6 +47,56 @@ class _DriverShellState extends State<DriverShell> {
   /// Monday); any tab tap goes back to the tab's own screen.
   bool _week = false;
   DateTime? _weekStart;
+
+  OneTimeController? _oneTime;
+  StreamSubscription<String>? _pushes;
+  bool _looking = false;
+
+  /// Requests already shown full screen, so each rings once.
+  final Set<String> _rung = {};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_oneTime != null) return;
+    final scope = AppScope.of(context);
+    _oneTime = OneTimeController(
+      api: scope.api,
+      source: scope.location,
+      locationEvery: scope.oneTimeLocationEvery,
+      requestsEvery: scope.oneTimeRequestsEvery,
+    )..onLookForRequests = _lookForRequests;
+    _pushes = scope.api.pushes.where((k) => k == 'offer_ride_now').listen((_) => _lookForRequests());
+  }
+
+  @override
+  void dispose() {
+    _pushes?.cancel();
+    _oneTime?.dispose();
+    super.dispose();
+  }
+
+  /// D6.1: a now-request still open that hasn't rung yet opens full screen.
+  Future<void> _lookForRequests() async {
+    if (_looking || !mounted) return;
+    _looking = true;
+    try {
+      final api = AppScope.of(context).api;
+      final now = AppScope.of(context).clock.now();
+      final list = await api.offers();
+      if (!mounted) return;
+      final o = list.offers.where((o) => o.ringsNow && o.openAt(now) && !o.dismissed && !_rung.contains(o.id)).firstOrNull;
+      if (o == null) return;
+      _rung.add(o.id);
+      await Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => OneTimeRequestCard(offer: o)));
+      // Back from the request (or its ride): the tab reads again.
+      if (mounted) setState(() => _opened++);
+    } on ApiException {
+      // Not live, or offline: the next push or look tries again.
+    } finally {
+      _looking = false;
+    }
+  }
 
   void _select(DriverTab tab) => setState(() {
         _tab = tab;

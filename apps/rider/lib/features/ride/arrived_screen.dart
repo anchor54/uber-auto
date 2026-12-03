@@ -4,13 +4,21 @@ import 'package:flutter/services.dart';
 import '../../app_scope.dart';
 import '../../core/fares.dart';
 import '../../core/models.dart';
+import '../../core/schedule.dart';
 import '../../ui/icons.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../commute_setup/setup_controller.dart';
+import '../commute_setup/setup_screen.dart';
 import 'ride_format.dart';
 
 /// R2.4 Arrived, pay and rate. Paying and rating are optional: Done goes
 /// back either way, and both can be done later.
+///
+/// A one-time ride (R6.6) reads "You've arrived", "{drop-off} · {time}",
+/// "How was your ride with {driver}?" and adds the card "Take this ride
+/// often? Make it a weekly ride with a regular driver", which opens
+/// regular-ride setup filled in with this pickup, drop-off, type and time.
 class ArrivedScreen extends StatefulWidget {
   const ArrivedScreen({super.key, required this.ride, this.next});
 
@@ -106,6 +114,25 @@ class _ArrivedScreenState extends State<ArrivedScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// R6.6's card: R1.2 filled in from the ride (or the server's
+  /// `make_it_weekly`): this pickup, drop-off, ride type, weekday and time.
+  void _makeItWeekly() {
+    final w = ride.makeItWeekly;
+    final today = dateOnly(AppScope.of(context).clock.now());
+    final at = ride.pickupAt;
+    final minute = w?.pickupTime ?? (at.hour * 60 + at.minute);
+    final setup = CommuteSetup(today: today)
+      ..pickup = w?.pickup ?? ride.pickup
+      ..drop = w?.drop ?? ride.drop
+      ..rideType = w?.rideType ?? ride.rideType
+      ..usualPayment = ride.usualPayment
+      ..repeat = CommuteRepeat.chosenDays
+      ..chosenDays = {w?.weekday ?? at.weekday}
+      ..time = minute - minute % 5
+      ..returnTrip = false;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NewCommuteScreen(setup: setup)));
+  }
+
   Future<void> _reportProblem() async {
     final text = TextEditingController();
     final sent = await showDialog<bool>(
@@ -158,11 +185,15 @@ class _ArrivedScreenState extends State<ArrivedScreen> {
                 key: const Key('ride.arrived'),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 children: [
-                  Text(ride.direction == RideDirection.returnLeg ? "You're home" : "You're there",
+                  Text(ride.isOneTime ? "You've arrived" : (ride.direction == RideDirection.returnLeg ? "You're home" : "You're there"),
                       key: const Key('arrived.title'), style: AppText.display(26)),
                   const SizedBox(height: 4),
-                  Text(dropped == null ? ride.drop.display : 'Dropped at ${clockTime(dropped)}',
-                      key: const Key('arrived.dropped'), style: AppText.body(14, color: AppColors.muted)),
+                  Text(
+                      ride.isOneTime
+                          ? '${ride.drop.title} · ${clockTime(dropped ?? now)}'
+                          : (dropped == null ? ride.drop.display : 'Dropped at ${clockTime(dropped)}'),
+                      key: const Key('arrived.dropped'),
+                      style: AppText.body(14, color: AppColors.muted)),
                   const SizedBox(height: 14),
                   CardBox(
                     child: Column(
@@ -209,7 +240,8 @@ class _ArrivedScreenState extends State<ArrivedScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text("How was today's ride with $first?", style: AppText.body(15, weight: FontWeight.w600)),
+                  Text(ride.isOneTime ? 'How was your ride with $first?' : "How was today's ride with $first?",
+                      style: AppText.body(15, weight: FontWeight.w600)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -262,6 +294,10 @@ class _ArrivedScreenState extends State<ArrivedScreen> {
                     const SizedBox(height: 4),
                     Text(nextRideLine(next, now), key: const Key('ride.nextLeg'), style: AppText.body(14)),
                   ],
+                  if (ride.isOneTime) ...[
+                    const SizedBox(height: 16),
+                    _weeklyCard(),
+                  ],
                 ],
               ),
             ),
@@ -273,6 +309,43 @@ class _ArrivedScreenState extends State<ArrivedScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _weeklyCard() {
+    return Semantics(
+      button: true,
+      label: 'Take this ride often? Make it a weekly ride with a regular driver',
+      child: Material(
+        color: AppColors.greenTint,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const Key('arrived.makeItWeekly'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: _makeItWeekly,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const AppIcon(AppIcons.repeat, color: AppColors.green),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Take this ride often?', style: AppText.body(15, weight: FontWeight.w600, color: AppColors.greenDark)),
+                      const SizedBox(height: 2),
+                      Text('Make it a weekly ride with a regular driver',
+                          style: AppText.body(13, color: AppColors.greenDark, height: 1.4)),
+                    ],
+                  ),
+                ),
+                const AppIcon(AppIcons.chevronRight, size: 18, color: AppColors.green),
+              ],
+            ),
+          ),
         ),
       ),
     );

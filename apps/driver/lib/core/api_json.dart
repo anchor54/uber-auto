@@ -110,6 +110,14 @@ Offer offerFromJson(Map<String, Object?> j, {required DateTime fetchedAt}) {
     slotId: j['slot_id'] as String?,
     pickupAt: _time(j['pickup_at']),
     reason: _str(j['reason']),
+    oneTime: (j['one_time'] as bool?) ?? false,
+    bookedForLater: j['booked_for'] == 'later',
+    windowSeconds: (j['window_seconds'] as num?)?.toInt(),
+    radiusKm: (j['radius_km'] as num?)?.toDouble(),
+    tripMinutes: (j['trip_minutes'] as num?)?.toInt(),
+    pickupKm: (j['pickup_km'] as num?)?.toDouble(),
+    pickupMinutes: (j['pickup_minutes'] as num?)?.toInt(),
+    keepAll: (j['keep_all'] as bool?) ?? false,
   );
 }
 
@@ -213,6 +221,42 @@ DriverRide driverRideFromJson(Map<String, Object?> j) {
     giveUpReason: j['give_up_reason'] as String?,
     isNew: (j['new'] as bool?) ?? false,
     isCover: (j['is_cover'] as bool?) ?? false,
+    isOneTime: j['kind'] == 'one_time',
+    bookedForLater: j['booked_for'] == 'later',
+  );
+}
+
+// D6 shapes (backend/API.md, "One-time rides").
+
+/// one_time.switch's object (also `GET /v1/driver/run`'s `one_time`).
+OneTimeStatus oneTimeStatusFromJson(Map<String, Object?> j) {
+  final next = j['next_regular'];
+  final today = j['today'];
+  return OneTimeStatus(
+    enabled: (j['enabled'] as bool?) ?? true,
+    open: (j['open'] as bool?) ?? (j['on'] as bool?) ?? false,
+    onAt: _time(j['on_at']),
+    requestsStopAt: _time(j['requests_stop_at']),
+    nextRegular: next is Map<String, Object?> ? nextRegularFromJson(next) : null,
+    today: today is Map<String, Object?>
+        ? OneTimeToday(count: _int(today['count']), received: _int(today['received']), fares: _int(today['fares']))
+        : const OneTimeToday(),
+    commission: _int(j['commission']),
+    locationAt: _time(j['location_at']),
+  );
+}
+
+NextRegularRide nextRegularFromJson(Map<String, Object?> j) {
+  final rider = j['rider'];
+  final name = rider is Map<String, Object?> ? ((rider['first_name'] ?? rider['name']) as String? ?? '') : (rider as String? ?? '');
+  String label(Object? v) => v is Map<String, Object?> ? placeFromJson(v).label : (v as String? ?? '');
+  return NextRegularRide(
+    rideId: j['ride_id'] as String?,
+    pickupAt: _time(j['pickup_at'])!,
+    rider: name.split(' ').first,
+    from: label(j['from']),
+    to: label(j['to']),
+    distanceKm: (j['distance_km'] as num?)?.toDouble(),
   );
 }
 
@@ -226,6 +270,7 @@ DriverRun runFromJson(Map<String, Object?> j) {
     rideCount: j['ride_count'] == null ? rides.length : _int(j['ride_count']),
     regularRiders: j['regular_riders'] == null ? {for (final r in rides) r.rider.id}.length : _int(j['regular_riders']),
     rides: rides,
+    oneTime: j['one_time'] is Map<String, Object?> ? oneTimeStatusFromJson(j['one_time'] as Map<String, Object?>) : null,
   );
 }
 

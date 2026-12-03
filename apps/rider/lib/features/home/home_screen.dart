@@ -18,8 +18,12 @@ import '../ride/replacement_screen.dart';
 import '../ride/track_ride_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../schedule/skip_screen.dart';
+import '../one_time/book_ride_screen.dart';
+import '../one_time/cancel_ride_sheet.dart';
+import '../one_time/finding_driver_screen.dart';
 import '../../ui/calendar.dart';
 import 'next_ride_card.dart';
+import 'one_time_card.dart';
 import 'paused_card.dart';
 
 /// Home, with a card for every series that isn't ended:
@@ -33,6 +37,9 @@ import 'paused_card.dart';
 ///   the next ride card. Skip opens R3.1, the Schedule tab and "Full
 ///   schedule" open R3.2.
 /// * R1.6b no series (or only ended ones): "Set up a daily or weekly ride".
+/// * R6: "Where to?" books a one-time ride (R6.1, only while the one-time
+///   rides switch is on); R6.7 a card per one-time ride from rides.next
+///   (searching, booked, on the way, or failed in the last hour).
 ///
 /// The series are read again whenever Home opens, comes back to the
 /// foreground or a result push arrives, so a missed push never leaves the
@@ -124,10 +131,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final scope = AppScope.of(context);
     final api = scope.api;
     final next = api.home().then((h) async {
-      final active = h.series.any((s) => s.status == SeriesStatus.active || s.status == SeriesStatus.paused);
-      // If the ride calls fail, Home still shows the series.
+      // If the ride calls fail, Home still shows the series. One-time rides
+      // (R6.7) come from rides.next too, with or without a series.
       try {
-        _next = active ? await api.nextRides() : const [];
+        _next = await api.nextRides();
         final eta = <String, int>{};
         for (final r in _next) {
           if (r.phase != RidePhase.onTheWay) continue;
@@ -163,7 +170,80 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// [s]'s entry in rides.next.
-  Ride? _rideFor(Series s) => _next.where((r) => r.seriesId == s.id).firstOrNull;
+  Ride? _rideFor(Series s) => _next.where((r) => r.seriesId == s.id && !r.isOneTime).firstOrNull;
+
+  /// R6.7: the one-time rides in rides.next.
+  List<Ride> get _oneTime => [for (final r in _next) if (r.isOneTime) r];
+
+  // ---------------------------------------------------------------- R6
+
+  /// R6.1 → R6.3; a driver found for a ride now opens Track ride.
+  Future<void> _bookRide() async {
+    _poll?.cancel();
+    _clearMessages();
+    final ride = await Navigator.of(context).push<Ride>(MaterialPageRoute(
+      settings: const RouteSettings(name: BookRideScreen.routeName),
+      builder: (_) => const BookRideScreen(),
+    ));
+    if (!mounted) return;
+    if (ride != null) {
+      await _openRide(ride.id, ride: ride);
+    } else {
+      _reload();
+    }
+  }
+
+  /// R6.3 for a one-time ride still searching.
+  Future<void> _openFinding(Ride ride) async {
+    _poll?.cancel();
+    _clearMessages();
+    final res = await Navigator.of(context).push<FindingResult>(MaterialPageRoute(builder: (_) => FindingDriverScreen(ride: ride)));
+    if (!mounted) return;
+    final found = res?.ride;
+    if (found != null) {
+      await _openRide(found.id, ride: found);
+    } else {
+      _reload();
+    }
+  }
+
+  /// R6.7 Cancel: the cancel sheet, then Home again.
+  Future<void> _cancelOneTime(Ride ride) async {
+    final r = await showCancelRideSheet(context, ride);
+    if (r == null || !mounted) return;
+    showInfo(context, 'Ride cancelled. There is nothing to pay.');
+    _reload();
+  }
+
+  /// R6.7 "Try again" on a one-time ride no driver was found for.
+  Future<void> _retryOneTime(Ride ride) async {
+    if (!_busy.add(ride.id)) return;
+    setState(() {});
+    try {
+      final again = await AppScope.of(context).api.retryOneTime(ride.id);
+      if (!mounted) return;
+      if (!again.bookedForLater) {
+        _busy.remove(ride.id);
+        await _openFinding(again);
+        return;
+      }
+      showInfo(context, "We're looking for a driver again.");
+    } on ApiException catch (e) {
+      if (mounted) showInfo(context, e.message);
+    }
+    _busy.remove(ride.id);
+    if (mounted) setState(_load);
+  }
+
+  Widget _oneTimeCard(Ride r) => OneTimeRideCard(
+        ride: r,
+        busy: _busy.contains(r.id),
+        onCancel: () => _cancelOneTime(r),
+        onDetails: () => r.phase == RidePhase.findingDriver ? _openFinding(r) : _openRide(r.id, ride: r),
+        onTrack: () => _openRide(r.id, ride: r),
+        onTryAgain: () => _retryOneTime(r),
+        onPayRate: () => _openArrived(r),
+      );
 
   Future<void> _afterLoad(HomeData d) async {
     final scope = AppScope.of(context);
@@ -392,7 +472,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   _whereTo(now, data.profile),
                   const SizedBox(height: 14),
-                  if (series.isEmpty) _emptyState() else ..._seriesState(series, now),
+                  for (final r in _oneTime) ...[_oneTimeCard(r), const SizedBox(height: 14)],
+                  if (series.isEmpty) _emptyState() else ..._seriesState(series, now, data.profile),
                 ],
               ),
             );
@@ -428,39 +509,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             key: const Key('home.greeting'),
             style: AppText.body(13, color: AppColors.darkMuted),
           ),
-          const SizedBox(height: 12),
-          Semantics(
-            button: true,
-            label: 'Where to? Book a ride now',
-            excludeSemantics: true,
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                key: const Key('home.whereTo'),
+          if (profile.oneTimeRidesEnabled) ...[
+            const SizedBox(height: 12),
+            Semantics(
+              button: true,
+              label: 'Where to? Book a ride now',
+              excludeSemantics: true,
+              child: Material(
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                onTap: () => _comingSoon('Booking a one-time ride', 'R6'),
-                child: SizedBox(
-                  height: 52,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(
-                      children: [
-                        const AppIcon(AppIcons.search, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text('Where to?', style: AppText.display(20, letterSpacing: 0))),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(color: AppColors.chip, borderRadius: BorderRadius.circular(999)),
-                          child: Text('Now', style: AppText.body(12, weight: FontWeight.w600)),
-                        ),
-                      ],
+                child: InkWell(
+                  key: const Key('home.whereTo'),
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _bookRide,
+                  child: SizedBox(
+                    height: 52,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          const AppIcon(AppIcons.search, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text('Where to?', style: AppText.display(20, letterSpacing: 0))),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(color: AppColors.chip, borderRadius: BorderRadius.circular(999)),
+                            child: Text('Now', style: AppText.body(12, weight: FontWeight.w600)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -500,7 +583,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  List<Widget> _seriesState(List<Series> series, DateTime now) {
+  List<Widget> _seriesState(List<Series> series, DateTime now, RiderProfile profile) {
     final today = dateOnly(now);
     final active = series.where((s) => s.status == SeriesStatus.active || s.status == SeriesStatus.paused).firstOrNull;
     final finding = series.where((s) => s.status == SeriesStatus.findingDriver).firstOrNull;
@@ -556,7 +639,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         switch (s.status) {
           SeriesStatus.findingDriver => _requestCard(s, now, noDriver: false),
           SeriesStatus.noDriverFound => _requestCard(s, now, noDriver: true),
-          _ => _activeCard(s, now),
+          _ => _activeCard(s, now, oneTime: profile.oneTimeRidesEnabled),
         },
         const SizedBox(height: 14),
       ],
@@ -734,7 +817,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _activeCard(Series s, DateTime now) {
+  Widget _activeCard(Series s, DateTime now, {bool oneTime = false}) {
     final pause = s.pause;
     if (s.status == SeriesStatus.paused || (pause != null && pause.isRunning)) {
       return PausedCard(
@@ -757,6 +840,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onDetails: ride == null ? null : () => _push(ReplacementScreen(ride: ride)),
       onSkipRide: ride == null ? null : () => _skipRide(s, ride),
       onGotIt: ride == null ? null : () => _gotIt(s, ride),
+      // R4.3 "Book a one-time ride", only while one-time rides are on.
+      onBookOneTime: oneTime ? _bookRide : null,
       lateMinutes: ride == null ? null : ride.minutesLate(now, etaMinutes: _eta[ride.id]),
     );
   }

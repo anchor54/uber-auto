@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'api.dart';
@@ -63,6 +64,7 @@ class FakeDriverApi implements DriverApi {
     bool seedRun = false,
     this.demoFirstRideIn,
     this.autoCoverAfter,
+    this.demoOneTimeRequestAfter,
   }) : _now = now ?? DateTime.now {
     _seedRavi();
     if (seed) _seed();
@@ -268,6 +270,10 @@ class FakeDriverApi implements DriverApi {
     );
   }
 
+  /// Demo mode (D6): a one-time request rings this long after the switch is
+  /// turned on. Null (tests): only [addOneTimeRequest] sends one.
+  final Duration? demoOneTimeRequestAfter;
+
   /// Runs the sweep: closes windows that have passed and makes the demo pick.
   void _catchUp() {
     final now = _now();
@@ -286,6 +292,10 @@ class FakeDriverApi implements DriverApi {
 
   /// The won offer's rides, 14 days ahead from now, flagged new.
   void _win(_FakeOffer o) {
+    if (o.oneTime) {
+      _winOneTime(o);
+      return;
+    }
     final now = _now();
     final last = addDays(dateOnly(now), 14);
     var day = o.startDate.isAfter(dateOnly(now)) ? o.startDate : addDays(dateOnly(now), 1);
@@ -354,7 +364,7 @@ class FakeDriverApi implements DriverApi {
     return Offer(
       id: o.id,
       kind: o.kind,
-      seriesId: o.seriesId,
+      seriesId: o.oneTime ? null : o.seriesId,
       round: o.round,
       status: o.closedAt != null ? OfferStatus.closed : (open ? OfferStatus.open : OfferStatus.closing),
       outcome: o.outcome,
@@ -384,6 +394,14 @@ class FakeDriverApi implements DriverApi {
           ? DateTime(o.startDate.year, o.startDate.month, o.startDate.day, o.slots.first.pickupTime ~/ 60, o.slots.first.pickupTime % 60)
           : null,
       reason: o.reason,
+      oneTime: o.oneTime,
+      bookedForLater: o.later,
+      windowSeconds: o.oneTime ? o.expiresAt.difference(o.openedAt).inSeconds : null,
+      radiusKm: o.oneTime && !o.later ? 5 : null,
+      tripMinutes: o.oneTime ? o.travelMinutes : null,
+      pickupKm: o.pickupKm,
+      pickupMinutes: o.pickupMinutes,
+      keepAll: o.oneTime,
     );
   }
 
@@ -406,6 +424,7 @@ class FakeDriverApi implements DriverApi {
       final (result, message) = switch ((o.outcome, o.result)) {
         ('cancelled', _) => ('rider_withdrew', 'The rider withdrew this request'),
         (_, 'picked') => ('picked', 'You got it.'),
+        _ when o.oneTime => ('went_to_another_driver', 'This one went to another driver.'),
         _ => ('went_to_another_driver', 'Went to another driver'),
       };
       results.add(OfferResult(offerId: o.id, seriesId: o.seriesId, result: result, message: message, closedAt: closed));
@@ -1168,6 +1187,8 @@ class FakeDriverApi implements DriverApi {
     String? id,
     bool addToWeek = false,
     bool isCover = false,
+    bool isOneTime = false,
+    bool bookedForLater = false,
   }) {
     final rideId = id ?? 'ride_${++_ids}';
     final day = dateOnly(pickupAt);
@@ -1189,6 +1210,8 @@ class FakeDriverApi implements DriverApi {
       rider: rider,
       onMyWayOpensAt: pickupAt.subtract(const Duration(minutes: 60)),
       isCover: isCover,
+      isOneTime: isOneTime,
+      bookedForLater: bookedForLater,
     );
     _run[rideId] = r;
     if (addToWeek) {
@@ -1267,8 +1290,9 @@ class FakeDriverApi implements DriverApi {
       days: days,
       planPaidTill: _drivers[_phone ?? demoPhone]?.subscriptionUntil,
       rideCount: rides.length,
-      regularRiders: {for (final r in rides) r.rider.id}.length,
+      regularRiders: {for (final r in rides) if (!r.isOneTime) r.rider.id}.length,
       rides: rides,
+      oneTime: _oneTimeStatus(),
     );
   }
 
@@ -1289,6 +1313,8 @@ class FakeDriverApi implements DriverApi {
     if (_now().isBefore(r.opensAt)) {
       throw _rideError('too_early', 'On my way opens at ${formatClock(r.opensAt)}.', r);
     }
+    // D6: On my way for a regular ride turns one-time requests off.
+    if (!r.isOneTime) _setSwitch(false);
     return _save(r.copyWith(status: RideStatus.onTheWay, onTheWayAt: _now()));
   }
 
@@ -1853,10 +1879,229 @@ class FakeDriverApi implements DriverApi {
 
   /// Ravi's regular slots still his (tests).
   List<RegularSlot> get regularSlots => [for (final s in _mySlots) _slotView(s)];
+
+  // ---------------------------------------------------------------------------
+  // D6: one-time rides (backend/API.md, "One-time rides").
+  // ---------------------------------------------------------------------------
+  //
+  // The switch ("Take one-time rides"), its stop time (the next regular
+  // pickup today − 20 minutes' travel − 10 − 10), the location without a
+  // ride (accepted only while the switch is on or a ride is on the way), and
+  // one-time offers: now (30 seconds, rings full screen; push
+  // `offer_ride_now`) or later (5 minutes, a card on Requests). The demo pick
+  // runs when a window passes with Ravi interested, or at [oneTimePicked].
+  // A now-ride goes straight to `on_the_way`; a later one is `assigned`.
+  // On my way for a regular ride turns the switch off.
+
+  bool _oneTimeOn = false;
+  DateTime? _oneTimeOnAt;
+  DateTime? _locationAt;
+  LocationFix? _lastFix;
+  Timer? _demoRequest;
+
+  /// Every position sent without a ride, in order (tests).
+  final List<LocationFix> idleFixes = [];
+
+  static const _kavya = OfferRider(firstName: 'Kavya', name: 'Kavya N.', rating: 4.8);
+  static const _hsr14 = OfferPlace(label: '14th Main, HSR Layout', lat: 12.9121, lng: 77.6446);
+  static const _forum = OfferPlace(label: 'Forum Mall', lat: 12.9346, lng: 77.6113);
+
+  void _setSwitch(bool open) {
+    _oneTimeOn = open;
+    _oneTimeOnAt = open ? _now() : null;
+    _demoRequest?.cancel();
+    _demoRequest = null;
+    final after = demoOneTimeRequestAfter;
+    if (open && after != null) _demoRequest = Timer(after, () => addOneTimeRequest());
+  }
+
+  /// The next regular (not one-time) ride today still to be driven.
+  DriverRide? _nextRegular() {
+    final now = _now();
+    final today = dateOnly(now);
+    final list = [
+      for (final r in _run.values)
+        if (!r.isOneTime && !_handedOver.contains(r.id) && r.status == RideStatus.assigned && r.pickupAt.isAfter(now) && dateOnly(r.pickupAt) == today) r,
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    return list.firstOrNull;
+  }
+
+  OneTimeStatus _oneTimeStatus() {
+    _catchUp();
+    final now = _now();
+    final today = dateOnly(now);
+    final next = _nextRegular();
+    final done = [
+      for (final r in _run.values)
+        if (r.isOneTime && r.status == RideStatus.completed && dateOnly(r.completedAt ?? r.pickupAt) == today) r,
+    ];
+    final fix = _lastFix;
+    double? km;
+    if (next != null && fix != null) km = _roadKm(fix.lat, fix.lng, next.pickup.lat, next.pickup.lng);
+    return OneTimeStatus(
+      open: _oneTimeOn,
+      onAt: _oneTimeOnAt,
+      requestsStopAt: next?.pickupAt.subtract(const Duration(minutes: 40)),
+      nextRegular: next == null
+          ? null
+          : NextRegularRide(
+              rideId: next.id,
+              pickupAt: next.pickupAt,
+              rider: next.rider.firstName,
+              from: next.pickup.label,
+              to: next.drop.label,
+              distanceKm: km == null ? null : (km * 10).round() / 10,
+            ),
+      today: OneTimeToday(
+        count: done.length,
+        received: done.where((r) => r.driverPaidMark == PaymentMark.upi || r.driverPaidMark == PaymentMark.cash).fold(0, (a, r) => a + r.fare),
+        fares: done.fold(0, (a, r) => a + r.fare),
+      ),
+      locationAt: _locationAt,
+    );
+  }
+
+  @override
+  Future<OneTimeStatus> oneTimeRequests() async {
+    await _wait();
+    return _oneTimeStatus();
+  }
+
+  @override
+  Future<OneTimeStatus> setOneTimeRequests(bool open, {double? lat, double? lng}) async {
+    await _wait();
+    final d = _current;
+    if (open && d != null && (d.status != DriverStatus.live)) {
+      throw const ApiException('not_eligible', 'One-time requests need you live with an active plan.');
+    }
+    _setSwitch(open);
+    if (open && lat != null && lng != null) {
+      _lastFix = LocationFix(lat: lat, lng: lng);
+      _locationAt = _now();
+    }
+    return _oneTimeStatus();
+  }
+
+  @override
+  Future<void> sendLocationIdle(double lat, double lng, double accuracy) async {
+    final fix = LocationFix(lat: lat, lng: lng, accuracy: accuracy);
+    await _wait();
+    final onTheWay = _run.values.any((r) => r.status == RideStatus.onTheWay && !_handedOver.contains(r.id));
+    if (!_oneTimeOn && !onTheWay) {
+      throw const ApiException('not_on_the_way', 'Turn on one-time rides or start a ride to share your location.');
+    }
+    _lastFix = fix;
+    _locationAt = _now();
+    idleFixes.add(fix);
+  }
+
+  /// A one-time ride's offer reaches Ravi now: [later] false, a ride now
+  /// (30-second window; push `offer_ride_now`, the app rings full screen);
+  /// true, a ride tomorrow at 9:00 (5-minute window, a "One-time ride" card
+  /// on Requests; push `offer_ride`).
+  Offer addOneTimeRequest({
+    bool later = false,
+    OfferRider rider = _kavya,
+    OfferPlace pickup = _hsr14,
+    OfferPlace drop = _forum,
+    int fare = 91,
+    int tripMinutes = 19,
+    double distanceKm = 5.4,
+    double pickupKm = 1.4,
+    int pickupMinutes = 5,
+  }) {
+    final now = _now();
+    final id = ++_ids;
+    final day = later ? addDays(dateOnly(now), 1) : dateOnly(now);
+    final pickupTime = later ? 9 * 60 : now.hour * 60 + now.minute;
+    final o = _FakeOffer(
+      id: 'of_ot_$id',
+      kind: OfferKind.ride,
+      seriesId: 'ot_$id',
+      openedAt: now,
+      expiresAt: now.add(later ? const Duration(minutes: 5) : const Duration(seconds: 30)),
+      rider: rider,
+      pickup: pickup,
+      drop: drop,
+      startDate: day,
+      distanceKm: distanceKm,
+      travelMinutes: tripMinutes,
+      fare: fare,
+      ridesPerMonth: 1,
+      payment: PaymentMethod.upi,
+      slots: [OfferSlot(weekday: day.weekday, direction: RideDirection.outbound, pickupTime: pickupTime, estimatedDropTime: pickupTime + tripMinutes)],
+      rideId: 'ride_ot_$id',
+      oneTime: true,
+      later: later,
+      pickupKm: later ? null : pickupKm,
+      pickupMinutes: later ? null : pickupMinutes,
+    );
+    _offers.add(o);
+    _push(later ? 'offer_ride' : 'offer_ride_now');
+    return _view(o, now);
+  }
+
+  /// Ravi is picked for one-time offer [offerId] now: a now-ride is his and
+  /// `on_the_way`; a later one `assigned`. Push `offer_won`.
+  void oneTimePicked(String offerId) {
+    final o = _find(offerId);
+    if (o.closedAt != null) return;
+    o.interested = true;
+    o.interestedAt ??= _now();
+    _close(o, _now(), 'picked');
+  }
+
+  /// Another interested driver got one-time offer [offerId]: "This one went
+  /// to another driver." Push `offer_lost`.
+  void oneTimeLost(String offerId) {
+    final o = _find(offerId);
+    if (o.closedAt != null) return;
+    _close(o, _now(), o.interested ? 'not_picked' : null);
+    _push('offer_lost');
+  }
+
+  /// Road km between two points: the straight line × 1.4, as the backend.
+  static double _roadKm(double lat1, double lng1, double lat2, double lng2) {
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat2 - lat1);
+    final dLng = rad(lng2 - lng1);
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(dLng / 2) * math.sin(dLng / 2);
+    return 2 * 6371.0 * math.asin(math.sqrt(a)) * 1.4;
+  }
+
+  void _winOneTime(_FakeOffer o) {
+    final now = _now();
+    o.wonAt = now;
+    final rider = RideRider(id: 'r_${o.rider.firstName.toLowerCase()}', name: o.riderFullName, phone: '9000000103');
+    final slot = o.slots.first;
+    final pickupAt = o.later
+        ? DateTime(o.startDate.year, o.startDate.month, o.startDate.day, slot.pickupTime ~/ 60, slot.pickupTime % 60)
+        : now.add(Duration(minutes: o.pickupMinutes ?? 5));
+    final r = addRunRide(
+      id: o.rideId,
+      pickupAt: pickupAt,
+      rider: rider,
+      pickup: o.pickup,
+      drop: o.drop,
+      travelMinutes: o.travelMinutes,
+      distanceKm: o.distanceKm,
+      fare: o.fare,
+      usualPayment: o.payment,
+      isOneTime: true,
+      bookedForLater: o.later,
+      addToWeek: o.later,
+    );
+    if (!o.later) _run[r.id] = _run[r.id]!.copyWith(status: RideStatus.onTheWay, onTheWayAt: now);
+    _push('offer_won');
+  }
 }
 
 class _FakeOffer {
   _FakeOffer({
+    this.oneTime = false,
+    this.later = false,
+    this.pickupKm,
+    this.pickupMinutes,
     required this.id,
     required this.kind,
     required this.seriesId,
@@ -1883,6 +2128,12 @@ class _FakeOffer {
   DateTime expiresAt;
   final String? rideId;
   final String? reason;
+
+  /// D6: a one-time ride's offer; [later]: booked for later (5 minutes).
+  final bool oneTime;
+  final bool later;
+  final double? pickupKm;
+  final int? pickupMinutes;
   int round = 1;
   final OfferRider rider;
   final OfferPlace pickup;

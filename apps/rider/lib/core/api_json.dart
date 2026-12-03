@@ -175,7 +175,13 @@ Series seriesFromJson(Map<String, Object?> j) => Series(
 
 RiderProfile riderFromJson(Map<String, Object?> j) {
   final name = j['name'] as String?;
-  return RiderProfile(phone: j['phone'] as String, name: name == null || name.isEmpty ? null : name);
+  final features = j['features'];
+  final oneTime = j['one_time_rides_enabled'] ?? (features is Map<String, Object?> ? features['one_time_rides'] : null);
+  return RiderProfile(
+    phone: j['phone'] as String,
+    name: name == null || name.isEmpty ? null : name,
+    oneTimeRidesEnabled: oneTime == true,
+  );
 }
 
 // ---------------------------------------------------------------- flow R2
@@ -229,6 +235,7 @@ Ride rideFromJson(Map<String, Object?> j) {
   final driver = j['driver'];
   final regular = j['regular_driver'];
   final regularNext = j['regular_driver_next_date'];
+  final rideType = RideTypeInfo.tryKey((j['vehicle_type'] ?? j['ride_type']) as String?) ?? RideType.auto;
   return Ride(
     id: j['id'] as String,
     seriesId: j['series_id'] as String?,
@@ -243,7 +250,7 @@ Ride rideFromJson(Map<String, Object?> j) {
     travelMinutes: (j['travel_minutes'] as num?)?.toInt() ?? 0,
     distanceKm: j['distance_km'] == null ? 0 : _num(j['distance_km']),
     fare: (j['fare'] as num?)?.toInt() ?? 0,
-    rideType: RideTypeInfo.tryKey(j['vehicle_type'] as String?) ?? RideType.auto,
+    rideType: rideType,
     usualPayment: paymentFrom(j['usual_payment']),
     driver: driver is Map<String, Object?> ? driverFromJson(driver) : null,
     onTheWayAt: _time(j['on_the_way_at']),
@@ -272,7 +279,85 @@ Ride rideFromJson(Map<String, Object?> j) {
     reasonLine: j['reason_line'] as String?,
     regularDriver: regular is Map<String, Object?> ? driverFromJson(regular) : null,
     regularDriverNextDate: regularNext is String && regularNext.isNotEmpty ? dateFrom(regularNext.substring(0, 10)) : null,
+    isOneTime: j['kind'] == 'one_time',
+    bookedForLater: j['booked_for'] == 'later',
+    offer: rideOfferFromJson(j['offer']),
+    etaMinutes: (j['eta_minutes'] as num?)?.toInt(),
+    canCancel: (j['can_cancel'] as bool?) ?? false,
+    cancelNeedsReason: (j['cancel_needs_reason'] as bool?) ?? false,
+    cancelUntil: _time(j['cancel_until']),
+    cancelReason: j['cancel_reason'] as String?,
+    cancelledAt: _time(j['cancelled_at']),
+    retryOf: j['retry_of'] as String?,
+    makeItWeekly: makeItWeeklyFromJson(j['make_it_weekly'], fallbackType: rideType),
+    bookOneTime: (j['book_one_time'] as bool?) ?? false,
   );
+}
+
+// ---------------------------------------------------------------- flow R6
+
+/// The ride object's `offer`: `{ id, kind, round, status, expires_at }`.
+RideOffer? rideOfferFromJson(Object? j) {
+  if (j is! Map<String, Object?>) return null;
+  return RideOffer(
+    id: j['id'] as String,
+    round: (j['round'] as num?)?.toInt() ?? 1,
+    status: offerStatusFrom(j['status']),
+    expiresAt: _time(j['expires_at']),
+  );
+}
+
+/// R6.6's card: `{ pickup, drop, ride_type, weekday, local_pickup_time }`.
+MakeItWeekly? makeItWeeklyFromJson(Object? j, {RideType fallbackType = RideType.auto}) {
+  if (j is! Map<String, Object?>) return null;
+  final time = j['local_pickup_time'];
+  return MakeItWeekly(
+    pickup: placeFromJson(j['pickup'] as Map<String, Object?>),
+    drop: placeFromJson(j['drop'] as Map<String, Object?>),
+    rideType: RideTypeInfo.tryKey((j['ride_type'] ?? j['vehicle_type']) as String?) ?? fallbackType,
+    weekday: (j['weekday'] as num?)?.toInt() ?? 1,
+    pickupTime: time is String && time.isNotEmpty ? parseClock(time) : 0,
+  );
+}
+
+/// The quote and book body: `{ pickup, drop, when, pickup_at? }`.
+Map<String, Object?> oneTimeWhereToJson(Place pickup, Place drop, DateTime? pickupAt) => {
+      'pickup': placeToJson(pickup),
+      'drop': placeToJson(drop),
+      'when': pickupAt == null ? 'now' : 'later',
+      if (pickupAt != null) 'pickup_at': pickupAt.toUtc().toIso8601String(),
+    };
+
+OneTimeOption oneTimeOptionFromJson(Map<String, Object?> j) => OneTimeOption(
+      type: RideTypeInfo.fromKey((j['ride_type'] ?? j['vehicle_type']) as String),
+      fare: (j['fare'] as num?)?.toInt() ?? 0,
+      seats: (j['seats'] as num?)?.toInt() ?? 0,
+      tripMinutes: (j['trip_minutes'] as num?)?.toInt() ?? 0,
+      distanceKm: j['distance_km'] == null ? 0 : _num(j['distance_km']),
+      available: (j['available'] as bool?) ?? !((j['none_nearby'] as bool?) ?? false),
+      noneNearby: (j['none_nearby'] as bool?) ?? false,
+      minAway: (j['min_away'] as num?)?.toInt(),
+    );
+
+OneTimeQuote oneTimeQuoteFromJson(Map<String, Object?> j, {required Place pickup, required Place drop}) => OneTimeQuote(
+      pickup: pickup,
+      drop: drop,
+      pickupAt: j['booked_for'] == 'later' ? _time(j['pickup_at']) : null,
+      distanceKm: j['distance_km'] == null ? 0 : _num(j['distance_km']),
+      tripMinutes: (j['trip_minutes'] as num?)?.toInt() ?? 0,
+      rideTypes: [
+        for (final t in (j['ride_types'] as List? ?? const []).cast<Map<String, Object?>>())
+          if (RideTypeInfo.tryKey((t['ride_type'] ?? t['vehicle_type']) as String?) != null) oneTimeOptionFromJson(t),
+      ],
+    );
+
+/// one_time.book / retry: `{ ride, offer }` (or the bare ride): the ride,
+/// with the answer's offer when the ride itself doesn't carry it.
+Ride oneTimeBookingFromJson(Map<String, Object?> j) {
+  final ride = j['ride'];
+  if (ride is! Map<String, Object?>) return rideFromJson(j);
+  final r = rideFromJson(ride);
+  return r.offer != null ? r : r.copyWith(offer: rideOfferFromJson(j['offer']));
 }
 
 LiveRide liveRideFromJson(Map<String, Object?> j) {

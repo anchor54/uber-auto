@@ -483,9 +483,13 @@ class Driver {
 }
 
 class RiderProfile {
-  const RiderProfile({required this.phone, this.name});
+  const RiderProfile({required this.phone, this.name, this.oneTimeRidesEnabled = false});
   final String phone;
   final String? name;
+
+  /// R6: the one-time rides feature switch (`GET /v1/me`
+  /// `one_time_rides_enabled`). Off: every one-time entry point is hidden.
+  final bool oneTimeRidesEnabled;
 
   /// "Priya" from "Priya Sharma"; null when the name isn't known.
   String? get firstName {
@@ -616,10 +620,54 @@ class Ride {
     this.reasonLine,
     this.regularDriver,
     this.regularDriverNextDate,
+    this.isOneTime = false,
+    this.bookedForLater = false,
+    this.offer,
+    this.etaMinutes,
+    this.canCancel = false,
+    this.cancelNeedsReason = false,
+    this.cancelUntil,
+    this.cancelReason,
+    this.cancelledAt,
+    this.retryOf,
+    this.makeItWeekly,
+    this.bookOneTime = false,
   });
 
   final String id;
   final String? seriesId;
+
+  /// R6: a one-time ride (`kind = 'one_time'`): no series, its own route.
+  final bool isOneTime;
+
+  /// R6: booked for a set time later (`booked_for = 'later'`), not now.
+  final bool bookedForLater;
+
+  /// The offer looking for a driver (R4 one-ride, R6 one-time rounds), if any.
+  final RideOffer? offer;
+
+  /// R6.4: minutes until the driver reaches the pickup (on the way, not arrived).
+  final int? etaMinutes;
+
+  /// R6: whether the rider can cancel now (one-time rides).
+  final bool canCancel;
+
+  /// R6: the driver has arrived: cancelling needs a reason and tells them.
+  final bool cancelNeedsReason;
+
+  /// R6.7: later rides can be cancelled until this time (1 hour before pickup).
+  final DateTime? cancelUntil;
+  final String? cancelReason;
+  final DateTime? cancelledAt;
+
+  /// R6: the failed one-time ride this one retries.
+  final String? retryOf;
+
+  /// R6.6: what "Make it a weekly ride" fills in (completed one-time rides).
+  final MakeItWeekly? makeItWeekly;
+
+  /// R4.3 / R6.3: show "Book a one-time ride" (failed, feature on).
+  final bool bookOneTime;
 
   /// R4: another driver covers this one ride for the slot's regular driver.
   final bool isCover;
@@ -767,6 +815,17 @@ class Ride {
     Driver? regularDriver,
     DateTime? regularDriverNextDate,
     bool clearRegularDriverNextDate = false,
+    RideOffer? offer,
+    bool clearOffer = false,
+    int? etaMinutes,
+    bool clearEta = false,
+    bool? canCancel,
+    bool? cancelNeedsReason,
+    DateTime? cancelUntil,
+    String? cancelReason,
+    DateTime? cancelledAt,
+    MakeItWeekly? makeItWeekly,
+    bool? bookOneTime,
   }) =>
       Ride(
         id: id,
@@ -811,6 +870,18 @@ class Ride {
         reasonLine: clearReasonLine ? null : (reasonLine ?? this.reasonLine),
         regularDriver: regularDriver ?? this.regularDriver,
         regularDriverNextDate: clearRegularDriverNextDate ? null : (regularDriverNextDate ?? this.regularDriverNextDate),
+        isOneTime: isOneTime,
+        bookedForLater: bookedForLater,
+        offer: clearOffer ? null : (offer ?? this.offer),
+        etaMinutes: clearEta ? null : (etaMinutes ?? this.etaMinutes),
+        canCancel: canCancel ?? this.canCancel,
+        cancelNeedsReason: cancelNeedsReason ?? this.cancelNeedsReason,
+        cancelUntil: cancelUntil ?? this.cancelUntil,
+        cancelReason: cancelReason ?? this.cancelReason,
+        cancelledAt: cancelledAt ?? this.cancelledAt,
+        retryOf: retryOf,
+        makeItWeekly: makeItWeekly ?? this.makeItWeekly,
+        bookOneTime: bookOneTime ?? this.bookOneTime,
       );
 }
 
@@ -880,6 +951,8 @@ extension RideLabels on Ride {
 
   /// R2.1's state chip: "Driver confirmed", "Ravi is on the way", …
   String get chipLabel => switch (phase) {
+        RidePhase.confirmed when isOneTime => '$driverFirstName will pick you up',
+        RidePhase.findingDriver when isOneTime => 'Finding a driver',
         RidePhase.confirmed => 'Driver confirmed',
         RidePhase.onTheWay => '$driverFirstName is on the way',
         RidePhase.arrived => '$driverFirstName has arrived',
@@ -1198,4 +1271,119 @@ class PauseResult {
   final List<String> ridesOffered;
   final int commuteDays;
   final Series? series;
+}
+
+// ---------------------------------------------------------------- flow R6
+
+/// An offer looking for a driver for one ride (the ride object's `offer`).
+class RideOffer {
+  const RideOffer({required this.id, this.round = 1, this.status = OfferStatus.open, this.expiresAt});
+  final String id;
+  final int round;
+  final OfferStatus status;
+  final DateTime? expiresAt;
+}
+
+/// R6.6's "Make it a weekly ride": what regular-ride setup is filled in with.
+class MakeItWeekly {
+  const MakeItWeekly({required this.pickup, required this.drop, required this.rideType, required this.weekday, required this.pickupTime});
+  final Place pickup;
+  final Place drop;
+  final RideType rideType;
+
+  /// ISO weekday of the ride.
+  final int weekday;
+
+  /// Minutes after midnight.
+  final int pickupTime;
+}
+
+/// R6.1's "Saved and recent places": "Office · {address}", "{place} ·
+/// Recent, {day}".
+class SavedPlace {
+  const SavedPlace({required this.label, required this.place, this.recentAt});
+
+  /// "Home", "Office", "Airport", or the place's own name for a recent one.
+  final String label;
+  final Place place;
+
+  /// When it was last used, for a recent place; null for a saved one.
+  final DateTime? recentAt;
+
+  bool get recent => recentAt != null;
+}
+
+/// One row of R6.2 "Choose a ride" (one_time.quote's `ride_types`).
+class OneTimeOption {
+  const OneTimeOption({
+    required this.type,
+    required this.fare,
+    this.seats = 0,
+    this.tripMinutes = 0,
+    this.distanceKm = 0,
+    this.available = true,
+    this.noneNearby = false,
+    this.minAway,
+  });
+
+  final RideType type;
+  final int fare;
+  final int seats;
+  final int tripMinutes;
+  final double distanceKm;
+
+  /// Can be booked: always for later; now, only with a driver nearby.
+  final bool available;
+
+  /// Now: no available driver of this type ("None nearby").
+  final bool noneNearby;
+
+  /// Now: the nearest available driver's minutes; null later.
+  final int? minAway;
+
+  /// "1 rider", "up to 3", "4 seats", "6 seats".
+  String get seatsLine => switch (type) {
+        RideType.bike => '1 rider',
+        RideType.auto => 'up to 3',
+        RideType.cabSuv => '6 seats',
+        _ => '4 seats',
+      };
+}
+
+/// one_time.quote: the route and a fare per ride type.
+class OneTimeQuote {
+  const OneTimeQuote({
+    required this.pickup,
+    required this.drop,
+    this.pickupAt,
+    required this.distanceKm,
+    required this.tripMinutes,
+    required this.rideTypes,
+  });
+
+  final Place pickup;
+  final Place drop;
+
+  /// Null: now.
+  final DateTime? pickupAt;
+  final double distanceKm;
+  final int tripMinutes;
+  /// One row per ride type, in config order.
+  final List<OneTimeOption> rideTypes;
+
+  bool get later => pickupAt != null;
+
+  OneTimeOption? option(RideType t) => rideTypes.where((o) => o.type == t).firstOrNull;
+}
+
+/// Later one-time rides: 1 hour to 7 days ahead, in 5-minute steps.
+const oneTimeMinAhead = Duration(hours: 1);
+const oneTimeMaxAhead = Duration(days: 7);
+
+/// Why [pickupAt] can't be booked at [now] (the backend's 422 `bad_time`), or null.
+String? oneTimeTimeProblem(DateTime pickupAt, DateTime now) {
+  if (pickupAt.isBefore(now.add(oneTimeMinAhead))) return 'Book at least 1 hour ahead.';
+  if (pickupAt.isAfter(now.add(oneTimeMaxAhead))) return 'Book up to 7 days ahead.';
+  if (pickupAt.minute % 5 != 0 || pickupAt.second != 0) return 'Choose a time in 5-minute steps.';
+  return null;
 }

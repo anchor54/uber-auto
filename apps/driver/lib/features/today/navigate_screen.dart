@@ -10,6 +10,7 @@ import '../../core/schedule.dart';
 import '../../ui/route_map.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../one_time/one_time_summary_screen.dart';
 import 'ride_complete_screen.dart';
 import 'rider_not_here_screen.dart';
 import 'run_format.dart';
@@ -141,11 +142,14 @@ class _NavigateScreenState extends State<NavigateScreen> {
   void _show(DriverRide r) {
     if (r.phase == RunPhase.completed) {
       _sender?.stop();
-      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => RideCompleteScreen(ride: r)));
+      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => r.isOneTime ? OneTimeSummaryScreen(ride: r) : RideCompleteScreen(ride: r)));
       return;
     }
     if (r.phase.isOver) {
       _sender?.stop();
+      // D6: the rider cancelled a one-time ride.
+      if (r.status == RideStatus.cancelled) showInfo(context, '${r.rider.firstName} cancelled the ride.');
       Navigator.of(context).pop();
       return;
     }
