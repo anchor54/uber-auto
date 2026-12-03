@@ -11,8 +11,8 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | D1 Driver registration and subscription | done (37 tests; 66 total green) | done (driver CI green, 179 tests, APK + web) | done |
 | R2+D3 Daily ride | done (33 tests; 99 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | R3 Skip, change, pause | done (41 tests; 140 total green) | done (rider CI green incl. emulator, APK, web) | done |
-| R4+D4 Driver can't make it, time off | done (36 tests; 177 total green) | in progress | backend committed |
-| R6+D6 One-time rides | – | – | – |
+| R4+D4 Driver can't make it, time off | done (36 tests; 177 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
+| R6+D6 One-time rides | in progress | – | – |
 | D5 Subscription renewal | – | – | – |
 | R5 Account and cancelling | – | – | – |
 
@@ -38,7 +38,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R4+D4 backend test writer | 203,351 (post-cutoff) |
 | R4+D4 backend implementer | 315,183 (post-cutoff) |
 | R4+D4 app test writer | 282,020 |
-| R4+D4 app implementer | 464,150 |
+| R4+D4 app implementer | 471,815 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
@@ -56,3 +56,4 @@ Cutoff 3: weekly limit hit ~13:00 IST 24 Nov during R2+D3 apps; scheduled resume
 Cutoff 4: 5-hour limit ~04:30 IST 3 Dec during R2+D3 rider fixes; resumed 07:27 IST.
 Known gaps to revisit: driver GPS plugin (location is simulated/no-op), rider Share trip copies to clipboard, no driver local reminder/offline cache.
 Cutoff 5: 5-hour limit ~10:40 IST 3 Dec during R4+D4 backend; scheduled check resumed 12:29 IST.
+Known gap (R4): rider 'Got it' dismissal of a failed ride is device-local (no backend endpoint); rides.week lacks is_cover.
