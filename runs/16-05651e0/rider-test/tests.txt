@@ -1,0 +1,670 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:00 +0 -1: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:00 +0 -2: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -2: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:00 +0 -3: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +0 -3: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:00 +0 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend (setUpAll)
+00:00 +0 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend (setUpAll)
+00:00 +1 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend (setUpAll)
+00:00 +2 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend (setUpAll)
+00:00 +3 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend (setUpAll)
+00:00 +3 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend R1.3 regular-ride types include auto, each with a fare
+00:00 +4 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend a new ride has no skip reason and is not rider_changed
+00:00 +5 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend series.preview: start date after today, fare, pickup times, nothing saved
+00:00 +6 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend skip → skipped (rider, rider_changed, no driver); skipping again is wrong_status; undo
+00:00 +7 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend skip → skipped (rider, rider_changed, no driver); skipping again is wrong_status; undo
+00:00 +8 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend series.preview: a start date of today is start_too_soon
+00:00 +9 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend schedule.month lists the ride on its date with its driver and can_change
+00:00 +10 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend create → finding_driver, round 1 → a driver is picked → active
+00:00 +11 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend create → finding_driver, round 1 → a driver is picked → active
+00:00 +12 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend weekday preview: one result per weekday, nothing saved
+00:00 +13 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/rider_api_contract_test.dart: demo backend cancel during round 1 → ended, round cancelled; cancelling again is fine
+00:00 +14 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend pause: bad_range over 90 days; a week paused; pause_exists; cancel restores
+00:00 +15 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend pause: bad_range over 90 days; a week paused; pause_exists; cancel restores
+00:00 +16 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend pause: bad_range over 90 days; a week paused; pause_exists; cancel restores
+00:00 +17 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend an unknown ride is not_found (or forbidden)
+00:00 +18 -3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/contract/r3_contract_test.dart: R3 demo backend (tearDownAll)
+00:00 +18 -3: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:00 +18 -4: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:01 +18 -4: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:02 +18 -5: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:02 +18 -5: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:04 +18 -6: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:04 +18 -6: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:05 +18 -7: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:05 +18 -7: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:07 +18 -8: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:07 +18 -8: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:08 +18 -9: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:08 +18 -9: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:10 +18 -10: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:10 +18 -10: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:11 +18 -11: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:11 +18 -11: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:13 +18 -12: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:13 +18 -12: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:14 +18 -13: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:14 +18 -13: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:15 +18 -14: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:16 +18 -14: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:17 +18 -15: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:17 +18 -15: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:18 +18 -16: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:18 +18 -16: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:20 +18 -17: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:20 +18 -17: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:22 +18 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: the encoded test routes decode as described
+00:22 +19 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: preview: the commute route with both pins, no driver
+00:22 +20 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider: only the approach road and the pickup, no commute route or drop-off
+00:22 +21 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider: the part already driven is gone
+00:22 +22 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: coming to the rider without a road route: a straight line from the driver; nothing before a position
+00:22 +23 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/map_geometry_test.dart: riding: only the commute route still ahead and the drop-off, no approach or pickup
+00:22 +24 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.skip POST /v1/rides/skip {ride_ids} → the rides, skipped with skip_reason and rider_changed
+00:22 +25 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.skip a date not generated yet: {series_id, date, directions}
+00:22 +26 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.skip 409 too_close_to_pickup lists the ride ids; 409 wrong_status
+00:22 +27 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.skip a ride skipped by a pause reads skip_reason pause; an untouched ride has none
+00:22 +28 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.unskip preview: POST /v1/rides/{id}/unskip/preview → fits and the driver
+00:22 +29 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.unskip preview that doesn't fit: reason and needs_confirmation
+00:22 +30 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.unskip unskip: {confirm_driver_change} → the ride
+00:22 +31 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: rides.unskip 409 needs_confirmation and not_rider_skipped
+00:22 +32 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time preview: POST …/change-time/preview {pickup_time: "08:45"} → new pickup, fits
+00:22 +33 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time arrive-by: {arrive_by: "10:00"}; the server works out the pickup
+00:22 +34 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time preview that doesn't fit, with its reason
+00:22 +35 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time change: POST …/change-time with confirm_driver_change → the ride at its new time
+00:22 +36 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time errors: 409 needs_confirmation, too_close_to_pickup, wrong_status; 422 bad_time
+00:22 +37 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: ride.change_time by series and date: POST /v1/series/{id}/dates/{date}/change-time[/preview] {direction, pickup_time}
+00:22 +38 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: slots.change_time preview: POST /v1/series/{id}/slots/change-time/preview {weekdays, direction, pickup_time} → per weekday
+00:22 +39 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: slots.change_time change: per weekday outcome, rides moved / waiting, and the series with finding_driver
+00:22 +40 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: slots.change_time 409 needs_confirmation; 422 bad_time / bad_weekday
+00:22 +41 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause pause: POST /v1/series/{id}/pause {from_date, back_on} → 201, the pause and rides skipped
+00:22 +42 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause the series object carries its pause (or null); a running pause makes it paused
+00:22 +43 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause errors: 422 bad_range, 409 pause_exists, 409 wrong_status
+00:22 +44 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause end early: POST /v1/series/{id}/end-pause {back_on} → restored and offered rides
+00:22 +45 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause end early with no date: the server picks tomorrow (no back_on sent)
+00:22 +46 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause end early errors: 409 no_pause, 422 bad_range
+00:22 +47 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: series.pause cancel: POST /v1/series/{id}/cancel-pause → 204; 409 already_started
+00:22 +48 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: schedule.month GET /v1/series/{id}/schedule?month=YYYY-MM → days, rides, pauses, summary
+00:22 +49 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_http_api_test.dart: schedule.month 403 forbidden for another rider's series
+lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+ - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+  State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                           ^^^^^^^^^^^^^^^^^^^^^^
+00:22 +50 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime morning, noon, evening and midnight
+00:22 +51 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime wraps past midnight
+00:22 +52 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: pickup window is five minutes either side
+00:22 +53 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate weekday commutes start the next working day
+00:22 +54 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate a Friday booking starts on Monday
+00:22 +55 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate Saturday-only rides start on the coming Saturday
+00:22 +56 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate never starts on the day of booking
+00:22 +57 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month weekdays with a return trip
+00:22 +58 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month one day a week, one way
+00:22 +59 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: daysLabel ranges, single days, lists and every day
+00:22 +60 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: arrive-by pickup leaves trip time plus a buffer
+00:22 +61 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: dates are formatted like the designs
+00:22 +62 -17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: greeting follows the time of day
+00:22 +63 -18: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart [E]
+  Failed to load "/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart":
+  Compilation failed for testPath=/home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: lib/features/schedule/change_time_screen.dart:52:44: Error: The method '_ChangeTimeScreenState' isn't defined for the type 'ChangeTimeScreen'.
+   - 'ChangeTimeScreen' is from 'package:rider/features/schedule/change_time_screen.dart' ('lib/features/schedule/change_time_screen.dart').
+  Try correcting the name to the name of an existing method, or defining a method named '_ChangeTimeScreenState'.
+    State<ChangeTimeScreen> createState() => _ChangeTimeScreenState();
+                                             ^^^^^^^^^^^^^^^^^^^^^^
+  .
+00:22 +63 -18: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart [E]
+  Error: The Dart compiler exited unexpectedly.
+  package:flutter_tools/src/base/common.dart 36:3  throwToolExit
+  package:flutter_tools/src/compile.dart 1029:11   DefaultResidentCompiler._compile.<fn>
+  dart:async/future_impl.dart 961:45               Future._propagateToListeners.handleValueCallback
+  dart:async/future_impl.dart 990:13               Future._propagateToListeners
+  dart:async/future_impl.dart 874:9                Future._propagateToListeners
+  dart:async/future_impl.dart 732:5                Future._completeWithValue
+  dart:async/future_impl.dart 816:7                Future._asyncCompleteWithValue.<fn>
+  dart:async/zone.dart 474:14                      Zone.runGuarded
+  dart:async/zone.dart 604:18                      Zone.bindCallbackGuarded.<fn>
+  dart:async/schedule_microtask.dart 40:35         _microtaskLoop
+  dart:async/schedule_microtask.dart 49:5          _startMicrotaskLoop
+  dart:isolate-patch/isolate_patch.dart 127:13     _runPendingImmediateCallback
+  dart:isolate-patch/isolate_patch.dart 193:5      _RawReceivePort._handleMessage
+  
+00:24 +63 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: rides.next: the next ride of the series, assigned to Ravi, "Driver confirmed"
+00:24 +64 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: on the way → arrived → picked up → completed, with the state labels of API.md
+00:24 +65 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: ride.live: no position before On my way
+00:24 +66 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: running late: only on the way and not picked up, once
+00:24 +67 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: paid and rate: only once completed; rate once; marks saved
+00:24 +68 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a no-show leaves the return ride booked
+00:24 +69 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a give-up is "Finding another driver"; no driver is "No driver found"
+00:24 +70 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: an unknown ride is not_found
+00:24 +71 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in verifying the code saves the session and later calls send it
+00:24 +72 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a saved session is restored at startup from /v1/me
+00:24 +73 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in no saved session means no request and Welcome
+00:24 +74 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a rejected session is cleared so the next launch shows Welcome
+00:24 +75 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in offline at startup keeps the session and reports a network error
+00:24 +76 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in errors are {code, message, state} and become ApiExceptions
+00:24 +77 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview POST /v1/series/preview with one slot per weekday and direction
+00:24 +78 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview arrive-by slots are sent as arrive_by
+00:24 +79 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview 422 start_too_soon keeps its message
+00:24 +80 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create POST /v1/series sends the usual payment and reads the finding_driver series
+00:24 +81 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create no eligible driver: no_driver_found with no offer
+00:24 +82 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create 422 ride_type_not_allowed
+00:24 +83 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get GET /v1/series/{id}: an active series with its driver per slot
+00:24 +84 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get 403 forbidden and 404 not_found
+00:24 +85 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get home reads the rider and their series that are not ended
+00:24 +86 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request POST /v1/series/{id}/cancel-request → 204
+00:24 +87 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request 409 already_assigned carries the series with its driver
+00:24 +88 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry POST /v1/series/{id}/retry with no body tries the same request again
+00:24 +89 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry with changes, the new slots and ride type are sent
+00:24 +90 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry 409 not_retryable
+00:24 +91 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: R1.3 ride types come from /v1/ride-types?flow=recurring; unknown types are skipped
+00:25 +92 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rides.next: GET /v1/rides/next with the session, rides with driver and state
+00:25 +93 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: every ride status of API.md is read
+00:25 +94 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.get: GET /v1/rides/{id}; picked up and arrived timestamps
+00:25 +95 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: GET /v1/rides/{id}/live; position, age, stale, ETA; no PIN
+00:25 +96 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live before On my way: no position, no ETA
+00:25 +97 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: 403 forbidden and 404 not_found become ApiExceptions
+00:25 +98 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: running late: POST /v1/rides/{id}/running-late → 204; 409 already_sent and wrong_status
+00:25 +99 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid: POST /v1/rides/{id}/paid {"mark"}; upi and cash
+00:25 +100 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid before completion: 409 not_completed
+00:25 +101 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rate: POST /v1/rides/{id}/rate {stars, tags, note}; 409 already_rated
+00:25 +102 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: decodes Google's example polyline
+00:25 +103 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: an empty route is no points; a cut-off one is an error
+00:25 +104 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the start, the whole route is ahead
+00:25 +105 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: partway up the first leg, it starts where the driver is
+00:25 +106 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: on the second leg, the first leg is gone
+00:25 +107 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the end, only the end is left
+00:25 +108 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP rejects numbers that are not Indian mobiles
+00:25 +109 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP accepts only the demo code
+00:25 +110 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: place search matches title or detail, case-insensitive
+00:25 +111 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview start date is the first chosen weekday from tomorrow on; nothing is saved
+00:25 +112 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview a Saturday-only ride starts on the coming Saturday
+00:25 +113 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview per-day times are kept per weekday
+00:25 +114 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview arrive-by: pickup = arrival − trip − 10 min, rounded down to 5 min
+00:25 +115 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview each ride type has its own fare
+00:25 +116 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds create opens round 1 for 15 minutes with no driver
+00:25 +117 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds round 1 closes 15 minutes later and the demo driver takes every slot
+00:25 +118 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds "Woman driver" finds nobody: three rounds, then no_driver_found
+00:25 +119 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds a type with no eligible driver is no_driver_found straight away, no rounds
+00:25 +120 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds closeRound closes the open round now
+00:25 +121 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds home lists series that are not ended
+00:25 +122 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds an unknown series is not_found
+00:25 +123 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request during finding_driver: ended, round cancelled
+00:25 +124 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request from no_driver_found: ended
+00:25 +125 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request already ended: no error
+00:25 +126 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request after the pick: already_assigned with the series and its driver
+00:25 +127 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry back to finding_driver with a fresh round 1
+00:25 +128 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry with changes: slots and preferences are rewritten, then a driver is found
+00:25 +129 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry not_retryable unless no_driver_found
+00:26 +130 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: demo commute is about 9 km and 31 minutes by auto
+00:26 +131 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares per ride type for the demo commute
+00:26 +132 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: the spec example: Koramangala to Whitefield by auto is 51 min and Rs 197
+00:26 +133 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: short trips pay the minimum fare
+00:26 +134 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares are whole rupees, base plus per km, rounded to the nearest rupee
+00:26 +135 -18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: cab fares rise with the class
+00:26 +136 -18: Some tests failed.
+
+Failing tests:
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart
+  /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart
+  ... and 14 more
