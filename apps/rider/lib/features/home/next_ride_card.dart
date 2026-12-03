@@ -219,7 +219,7 @@ class NextRideCard extends StatelessWidget {
           ],
           if (finding) ...[
             const SizedBox(height: 10),
-            if (r!.reasonLine != null)
+            if (r.reasonLine != null)
               Text(r.reasonLine!, key: const Key('home.reason'), style: AppText.body(14, weight: FontWeight.w600, color: AppColors.orangeText)),
             const SizedBox(height: 4),
             Text(
@@ -231,7 +231,7 @@ class NextRideCard extends StatelessWidget {
           if (failed) ...[
             const SizedBox(height: 10),
             Text(
-              "We couldn't find a driver for ${weekdayShort(r!.date.weekday)} ${formatTime(r.pickupAt.hour * 60 + r.pickupAt.minute)}. "
+              "We couldn't find a driver for ${weekdayShort(r.date.weekday)} ${formatTime(r.pickupAt.hour * 60 + r.pickupAt.minute)}. "
               'Please make your own way. Nothing is owed.',
               key: const Key('home.noDriverNote'),
               style: AppText.body(13, color: AppColors.ink, height: 1.45),
@@ -273,7 +273,7 @@ class NextRideCard extends StatelessWidget {
           if (cover) ...[
             const SizedBox(height: 8),
             Text(
-              '${driver!.firstName} is covering for ${r!.regularFirstName}.'
+              '${driver.firstName} is covering for ${r.regularFirstName}.'
               '${r.regularDriverNextDate == null ? '' : ' ${r.regularFirstName} is back on ${formatDateCompact(r.regularDriverNextDate!)}.'}',
               key: const Key('home.coverLine'),
               style: AppText.body(13, color: AppColors.ink, height: 1.4),
@@ -304,7 +304,7 @@ class NextRideCard extends StatelessWidget {
           if (finding)
             Row(
               children: [
-                if (r!.canSkip(now) && onSkipRide != null) ...[
+                if (r.canSkip(now) && onSkipRide != null) ...[
                   Expanded(child: OutlineButtonBox(key: const Key('home.skip'), label: 'Skip this ride', onPressed: onSkipRide)),
                   const SizedBox(width: 10),
                 ],

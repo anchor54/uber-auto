@@ -118,7 +118,9 @@ class _WeekScreenState extends State<WeekScreen> {
       ),
     );
     // Pushed on its own (not as a tab): give it a back arrow.
-    if (widget.onOpenRequests == null && Navigator.of(context).canPop()) {
+    // Pushed (from Today, or over another screen): its own Scaffold, so its
+    // buttons have a Material, and a back arrow.
+    if (Navigator.of(context).canPop()) {
       return Scaffold(body: Column(children: [const FlowHeader(), Expanded(child: body)]));
     }
     return body;
