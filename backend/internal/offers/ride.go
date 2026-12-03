@@ -5,6 +5,7 @@ package offers
 
 import (
 	"context"
+	"math"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"commute-backend/internal/lifecycle"
+	"commute-backend/internal/onetime"
 	"commute-backend/internal/scheduling"
 )
 
@@ -57,13 +59,42 @@ type rideRow struct {
 	// needed) a driver.
 	IsCover           bool
 	NeedsDriverReason *string
+	// R6: 'series' or 'one_time'. A one-time ride carries its own route,
+	// type and trip (series rides leave these null and read their series).
+	Kind         string
+	City         *string
+	PickupLat    *float64
+	PickupLng    *float64
+	PickupLabel  *string
+	DropLat      *float64
+	DropLng      *float64
+	DropLabel    *string
+	VehicleType  *string
+	DistanceKm   *float64
+	TripMinutes  *int
+	UsualPayment *string
+	BookedFor    *string
+	CancelReason *string
+	CancelledAt  *time.Time
+	CancelledBy  *string
+	RetryOf      *uuid.UUID
+	CreatedAt    time.Time
 }
+
+// oneTime is a one-time ride (R6).
+func (r rideRow) oneTime() bool { return r.Kind == "one_time" }
+
+// bookedNow is a one-time ride booked for now (30-second rounds, assigned
+// straight to on_the_way).
+func (r rideRow) bookedNow() bool { return r.oneTime() && r.BookedFor != nil && *r.BookedFor == "now" }
 
 const rideCols = `id, series_id, slot_id, rider_id, driver_id, previous_driver_id, local_date, pickup_at, drop_at, busy_until,
 	status, reminder_sent_at, on_the_way_at, arrived_at, picked_up_at, completed_at, no_show_at, failed_at, pin,
 	late_notice_at, give_up_reason, fail_reason, close_reason, driver_paid_mark, driver_paid_at, rider_paid_mark,
 	rider_paid_at, rider_stars, rider_tags, rider_note, rated_at, driver_flags, flagged_at, fare_snapshot, version,
-	skip_reason, rider_changed, is_cover, needs_driver_reason`
+	skip_reason, rider_changed, is_cover, needs_driver_reason, kind, city, pickup_lat, pickup_lng, pickup_label,
+	drop_lat, drop_lng, drop_label, vehicle_type, distance_km::float8, trip_minutes, usual_payment, booked_for,
+	cancel_reason, cancelled_at, cancelled_by, retry_of, created_at`
 
 func scanRide(row pgx.Row) (rideRow, error) {
 	var r rideRow
@@ -71,7 +102,10 @@ func scanRide(row pgx.Row) (rideRow, error) {
 		&r.DropAt, &r.BusyUntil, &r.Status, &r.ReminderSentAt, &r.OnTheWayAt, &r.ArrivedAt, &r.PickedUpAt, &r.CompletedAt,
 		&r.NoShowAt, &r.FailedAt, &r.Pin, &r.LateNoticeAt, &r.GiveUpReason, &r.FailReason, &r.CloseReason,
 		&r.DriverPaidMark, &r.DriverPaidAt, &r.RiderPaidMark, &r.RiderPaidAt, &r.RiderStars, &r.RiderTags, &r.RiderNote,
-		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version, &r.SkipReason, &r.RiderChanged, &r.IsCover, &r.NeedsDriverReason)
+		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version, &r.SkipReason, &r.RiderChanged, &r.IsCover, &r.NeedsDriverReason,
+		&r.Kind, &r.City, &r.PickupLat, &r.PickupLng, &r.PickupLabel, &r.DropLat, &r.DropLng, &r.DropLabel, &r.VehicleType,
+		&r.DistanceKm, &r.TripMinutes, &r.UsualPayment, &r.BookedFor, &r.CancelReason, &r.CancelledAt, &r.CancelledBy,
+		&r.RetryOf, &r.CreatedAt)
 	return r, err
 }
 
@@ -123,6 +157,20 @@ func (s *Service) rideContext(ctx context.Context, q querier, r rideRow) (rideCt
 			return c, err
 		}
 		c.Series = se
+	}
+	if r.oneTime() {
+		// No series: the ride's own route stands in for one.
+		c.Series = seriesRow{RiderID: r.RiderID, Status: "active", City: deref(r.City), VehicleType: deref(r.VehicleType),
+			Preferences: []string{}, TimeZone: s.cfg().TimeZone, StartDate: r.LocalDate, SuggestedFare: r.Fare,
+			UsualPayment: label(deref(r.UsualPayment), "upi"), Attempt: 1, Version: 1,
+			Pickup: Place{Lat: derefF(r.PickupLat), Lng: derefF(r.PickupLng), Label: deref(r.PickupLabel)},
+			Drop:   Place{Lat: derefF(r.DropLat), Lng: derefF(r.DropLng), Label: deref(r.DropLabel)}}
+		if r.DistanceKm != nil {
+			c.Series.DistanceKm = *r.DistanceKm
+		}
+		if r.TripMinutes != nil {
+			c.Series.TravelMinutes = *r.TripMinutes
+		}
 	}
 	c.Direction = "outbound"
 	if r.SlotID != nil {
@@ -261,6 +309,36 @@ type RideView struct {
 	Offer                 *OfferBrief `json:"offer"`
 	RegularDriver         *RidePerson `json:"regular_driver"`
 	RegularDriverNextDate *string     `json:"regular_driver_next_date"`
+
+	// R6: 'series' or 'one_time'; for one-time rides "now" or "later",
+	// whether the rider can cancel now (and needs a reason: the driver has
+	// arrived), the driver's minutes away, the cancel, the ride it retries,
+	// and once complete the "make it weekly" prefill.
+	Kind              string      `json:"kind"`
+	BookedFor         *string     `json:"booked_for"`
+	CabClass          *string     `json:"cab_class,omitempty"`
+	CanCancel         bool        `json:"can_cancel"`
+	CancelNeedsReason bool        `json:"cancel_needs_reason"`
+	CancelUntil       *time.Time  `json:"cancel_until"`
+	EtaMinutes        *int        `json:"eta_minutes"`
+	RideType          string      `json:"ride_type"`
+	CancelReason      *string     `json:"cancel_reason"`
+	CancelledAt       *time.Time  `json:"cancelled_at"`
+	CancelledBy       *string     `json:"cancelled_by"`
+	RetryOf           *uuid.UUID  `json:"retry_of"`
+	MakeWeekly        *MakeWeekly `json:"make_it_weekly"`
+	// R4.3 / R6.3: "Book a one-time ride" / "Try again" shows (failed
+	// rides, while one-time rides are on).
+	BookOneTime bool `json:"book_one_time"`
+}
+
+// MakeWeekly prefills regular-ride setup from a completed one-time ride.
+type MakeWeekly struct {
+	Pickup          Place  `json:"pickup"`
+	Drop            Place  `json:"drop"`
+	RideType        string `json:"ride_type"`
+	Weekday         int    `json:"weekday"`
+	LocalPickupTime string `json:"local_pickup_time"`
 }
 
 // OfferBrief is the progress of the offer running for a ride.
@@ -385,7 +463,44 @@ func (s *Service) buildRideView(r rideRow, c rideCtx, forRider bool) RideView {
 		prev = FirstName(c.PreviousName)
 	}
 	v.ReasonLine = reasonLine(r, prev)
+	v.RideType = v.VehicleType
+	v.Kind, v.BookedFor, v.CancelReason, v.CancelledAt, v.CancelledBy, v.RetryOf = r.Kind, r.BookedFor, r.CancelReason, r.CancelledAt, r.CancelledBy, r.RetryOf
+	v.BookOneTime = r.Status == lifecycle.Failed && s.OneTimeEnabled()
+	if r.oneTime() {
+		s.oneTimeViewFields(r, c, &v)
+	}
 	return v
+}
+
+func (s *Service) oneTimeViewFields(r rideRow, c rideCtx, v *RideView) {
+	now := s.Clock.Now()
+	if cl, ok := strings.CutPrefix(v.VehicleType, "cab_"); ok {
+		v.CabClass = &cl
+	}
+	switch onetime.CancelCheck(deref(r.BookedFor), r.Status, r.PickupAt, now, r.ArrivedAt != nil, r.PickedUpAt != nil, "") {
+	case onetime.CancelFree:
+		v.CanCancel = true
+	case onetime.CancelNeedsReason:
+		v.CanCancel, v.CancelNeedsReason = true, true
+	}
+	if deref(r.BookedFor) == onetime.Later && (r.Status == lifecycle.NeedsDriver || r.Status == lifecycle.Assigned) {
+		v.CancelUntil = ptr(r.PickupAt.Add(-onetime.CancelCutoff))
+	}
+	if r.Status == lifecycle.OnTheWay && r.ArrivedAt == nil {
+		m := int(math.Ceil(r.PickupAt.Sub(now).Minutes()))
+		v.EtaMinutes = ptr(max(m, 0))
+	}
+	switch r.Status {
+	case lifecycle.NeedsDriver:
+		v.StateLabel = "Finding a driver"
+	case lifecycle.Assigned:
+		v.StateLabel = c.driverFirst() + " will pick you up"
+	}
+	if r.Status == lifecycle.Completed {
+		l := r.PickupAt.In(s.loc(c.Series.TimeZone))
+		v.MakeWeekly = &MakeWeekly{Pickup: c.From, Drop: c.To, RideType: c.Series.VehicleType,
+			Weekday: scheduling.ISOWeekday(r.LocalDate), LocalPickupTime: scheduling.FormatClock(l.Hour()*60 + l.Minute())}
+	}
 }
 
 // stateLabel is the R2.1 chip.
@@ -416,6 +531,13 @@ func stateLabel(r rideRow, c rideCtx) string {
 		return "Cancelled"
 	}
 	return r.Status
+}
+
+func derefF(f *float64) float64 {
+	if f == nil {
+		return 0
+	}
+	return *f
 }
 
 func deref(s *string) string {

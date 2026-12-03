@@ -318,3 +318,85 @@ func R4(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
 	}
 	return ids, nil
 }
+
+// R6Now is the R6+D6 seed's clock: Tue 24 Nov 2026 11:10 IST.
+var R6Now = time.Date(2026, 11, 24, 11, 10, 0, 0, time.FixedZone("IST", 330*60))
+
+// R6People are the R6+D6 seed's users.
+var R6People = []Person{
+	{Name: "Kavya Nair", Phone: "9000000103", Role: "rider"},
+	{Name: "Priya Sharma", Phone: "9000000101", Role: "rider"},
+	{Name: "Ankit Jain", Phone: "9000000102", Role: "rider"},
+	{Name: "Imran Khan", Phone: "9000000301", Role: "driver", VehicleType: "auto", VehicleNumber: "KA 05 MK 3101", VehicleDesc: "Green auto · 3 seats"},
+	{Name: "Salma Begum", Phone: "9000000302", Role: "driver", VehicleType: "auto", VehicleNumber: "KA 05 MK 3102", VehicleDesc: "Green auto · 3 seats"},
+	{Name: "Joseph D", Phone: "9000000303", Role: "driver", VehicleType: "auto", VehicleNumber: "KA 05 MK 3103", VehicleDesc: "Green auto · 3 seats"},
+	{Name: "Farhan Ali", Phone: "9000000304", Role: "driver", VehicleType: "auto", VehicleNumber: "KA 05 MK 3104", VehicleDesc: "Green auto · 3 seats"},
+	{Name: "Vijay B", Phone: "9000000205", Role: "driver", VehicleType: "bike", VehicleNumber: "KA 51 EX 2210", VehicleDesc: "Black Splendor · helmet"},
+}
+
+// R6 loads the R6+D6 Integration tests seed (after Config): riders Kavya,
+// Priya and Ankit; live, paid auto drivers Imran, Salma, Joseph and Farhan
+// and bike driver Vijay; the one-time switch on for all but Joseph, each
+// with a location recorded at 11:09:45 (south of 14th Main, HSR Layout:
+// Imran 1.4 km, Salma 4 km, Joseph 1 km, Farhan 7 km; Vijay 1 km north);
+// Priya's daily 17:30 Koramangala → Whitefield series with Imran and
+// Ankit's weekday 11:40 HSR Layout → Koramangala with Salma; the admin.
+// No rides: generate_rides makes them.
+func R6(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
+	ids := map[string]uuid.UUID{}
+	paidUntil := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	onAt := R6Now.Add(-30 * time.Minute)
+	at := R6Now.Add(-15 * time.Second)
+	locs := map[string][2]float64{
+		"Imran": {12.8990, 77.6389}, "Salma": {12.8756, 77.6389}, "Joseph": {12.9026, 77.6389},
+		"Farhan": {12.8486, 77.6389}, "Vijay": {12.9206, 77.6389},
+	}
+	for i, p := range R6People {
+		var id uuid.UUID
+		if err := pool.QueryRow(ctx, "insert into users (phone, role) values ($1, $2) returning id", p.Phone, p.Role).Scan(&id); err != nil {
+			return nil, err
+		}
+		first := offers.FirstName(p.Name)
+		if p.Role == "rider" {
+			if _, err := pool.Exec(ctx, "insert into riders (user_id, name, rating) values ($1, $2, 4.8)", id, p.Name); err != nil {
+				return nil, err
+			}
+			ids[first] = id
+			continue
+		}
+		on := first != "Joseph"
+		var onTime *time.Time
+		if on {
+			onTime = &onAt
+		}
+		if _, err := pool.Exec(ctx, `insert into drivers (user_id, name, city, vehicle_type, vehicle_number, vehicle_desc, status,
+				subscription_until, rating, reference, day_off_set, upi_id, approved_at, one_time_on, one_time_on_at)
+			values ($1, $2, $3, $4, $5, $6, 'live', $7, 4.8, $8, true, $9, now(), $10, $11)`,
+			id, p.Name, City, p.VehicleType, p.VehicleNumber, p.VehicleDesc, paidUntil,
+			fmt.Sprintf("DRV-%05d", 20000+i), strings.ToLower(first)+"@okaxis", on, onTime); err != nil {
+			return nil, err
+		}
+		if _, err := pool.Exec(ctx, `insert into vehicles (driver_id, type, plate, colour, review_state) values ($1, $2, $3, '', 'verified')`,
+			id, p.VehicleType, p.VehicleNumber); err != nil {
+			return nil, err
+		}
+		l := locs[first]
+		if _, err := pool.Exec(ctx, `insert into driver_locations (driver_id, lat, lng, accuracy_m, recorded_at) values ($1, $2, $3, 10, $4)`,
+			id, l[0], l[1], at); err != nil {
+			return nil, err
+		}
+		ids[first] = id
+	}
+	admin, err := Admin(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	ids[AdminPerson.Name] = admin
+	if _, err := seriesWithDriver(ctx, pool, ids["Priya"], ids["Imran"], Koramangala, Whitefield, []int{1, 2, 3, 4, 5, 6, 7}, "17:30", "2026-11-02"); err != nil {
+		return nil, fmt.Errorf("Priya's series: %w", err)
+	}
+	if _, err := seriesWithDriver(ctx, pool, ids["Ankit"], ids["Salma"], HSRLayout, Koramangala, []int{1, 2, 3, 4, 5}, "11:40", "2026-11-02"); err != nil {
+		return nil, fmt.Errorf("Ankit's series: %w", err)
+	}
+	return ids, nil
+}

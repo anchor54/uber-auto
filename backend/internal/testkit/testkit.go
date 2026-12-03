@@ -45,9 +45,13 @@ const FixedOTP = "123456"
 type Option func(*config)
 
 type config struct {
-	seed    string
-	shuffle []string
+	seed       string
+	shuffle    []string
+	oneTimeOff bool
 }
+
+// WithOneTimeRidesOff turns the one-time rides feature switch off.
+func WithOneTimeRidesOff() Option { return func(c *config) { c.oneTimeOff = true } }
 
 // WithSeed picks the seed: "spec" (default; the doc's Integration tests
 // seed), "r2" (the R2+D3 doc's seed: Priya's and Ankit's active series
@@ -144,7 +148,9 @@ func Start(t *testing.T, opts ...Option) *Env {
 	if cfg.shuffle != nil {
 		shuffler = &fixedShuffle{order: cfg.shuffle}
 	}
-	env.Offers = &offers.Service{DB: pool, Clock: env.Clock, Shuffler: shuffler, Config: offers.DefaultConfig, Log: quiet}
+	ocfg := offers.DefaultConfig
+	ocfg.OneTimeOff = cfg.oneTimeOff
+	env.Offers = &offers.Service{DB: pool, Clock: env.Clock, Shuffler: shuffler, Config: ocfg, Log: quiet}
 	env.Sweeper = &sweeper.Sweeper{DB: pool, Clock: env.Clock, Offers: env.Offers,
 		Outbox: &notify.Outbox{DB: pool, Clock: env.Clock, Pusher: env.Push, Log: quiet}, Log: quiet}
 
@@ -200,6 +206,20 @@ func Start(t *testing.T, opts ...Option) *Env {
 			env.users[name] = id
 			env.names[id] = name
 		}
+	case "r6":
+		// R6+D6: Kavya, Priya, Ankit; auto drivers Imran, Salma, Joseph,
+		// Farhan and bike driver Vijay with their switches and locations;
+		// Priya's daily 17:30 series with Imran, Ankit's weekday 11:40 with
+		// Salma. The clock is set to Tue 24 Nov 2026 11:10 IST.
+		ids, err := seed.R6(ctx, pool)
+		if err != nil {
+			t.Fatalf("testkit: r6 seed: %v", err)
+		}
+		for name, id := range ids {
+			env.users[name] = id
+			env.names[id] = name
+		}
+		env.Clock.Set(seed.R6Now)
 	case "empty", "":
 	default:
 		t.Fatalf("testkit: unknown seed %q", cfg.seed)

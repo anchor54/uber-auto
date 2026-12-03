@@ -488,7 +488,8 @@ func (s *Service) driverTripsExcept(ctx context.Context, tx pgx.Tx, driverID uui
 	exceptSeries := except.Series
 	var trips []scheduling.Trip
 	rows, err := tx.Query(ctx, `select r.id, r.pickup_at, r.drop_at, coalesce(sl.direction, 'outbound'),
-			s.pickup_lat, s.pickup_lng, s.drop_lat, s.drop_lng
+			coalesce(r.pickup_lat, s.pickup_lat), coalesce(r.pickup_lng, s.pickup_lng),
+			coalesce(r.drop_lat, s.drop_lat), coalesce(r.drop_lng, s.drop_lng)
 		from rides r left join series_slots sl on sl.id = r.slot_id left join series s on s.id = r.series_id
 		where r.driver_id = $1 and r.status in ('assigned', 'on_the_way') and r.pickup_at >= $2 and r.pickup_at <= $3`,
 		driverID, lo, hi)

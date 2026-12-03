@@ -37,6 +37,7 @@ type Counts struct {
 	PauseStatus   int                `json:"pause_status"`
 	GenerateRides int                `json:"generate_rides"`
 	Rides         offers.RideCounts  `json:"rides"`
+	SwitchOff     int                `json:"one_time_switch_off"`
 	SendOutbox    int                `json:"send_outbox"`
 }
 
@@ -49,7 +50,7 @@ func (s *Sweeper) log() *slog.Logger {
 
 // RunOnce runs close_offers, pause_status, generate_rides, the ride tasks
 // (on_my_way_check with its outage limit, unfilled rides, evening_reminder,
-// close_stale_rides) and send_outbox once, and records the run in
+// close_stale_rides), one_time_switch_off and send_outbox once, and records the run in
 // sweeper_runs.
 func (s *Sweeper) RunOnce(ctx context.Context) (Counts, error) {
 	var c Counts
@@ -76,6 +77,8 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Counts, error) {
 	note("generate_rides", err)
 	c.Rides, err = s.Offers.RunRideTasks(ctx)
 	note("ride_tasks", err)
+	c.SwitchOff, err = s.Offers.SwitchOffStale(ctx)
+	note("one_time_switch_off", err)
 	c.SendOutbox, err = s.Outbox.SendDue(ctx)
 	note("send_outbox", err)
 

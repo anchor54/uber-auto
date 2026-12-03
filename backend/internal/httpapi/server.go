@@ -173,6 +173,7 @@ func (s *Server) Handler() http.Handler {
 	s.rideRoutes(handle)
 	s.changeRoutes(handle)
 	s.leaveRoutes(handle)
+	s.oneTimeRoutes(handle)
 	if s.Drivers != nil {
 		s.driverRoutes(handle)
 		s.adminRoutes(handle)

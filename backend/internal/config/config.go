@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +43,9 @@ type Config struct {
 	// Run the sweeper inside the API process every SweepEvery (local runs).
 	RunSweeperInAPI bool
 	SweepEvery      time.Duration
+	// The one-time rides feature switch (R6 + D6): ONE_TIME_RIDES=off
+	// turns booking off and hides the apps' entry points (GET /v1/me).
+	OneTimeRides bool
 }
 
 // Load reads the config. In production, demo switches are refused.
@@ -56,6 +60,7 @@ func Load(getenv func(string) string) (Config, error) {
 		EnableDevRoutes: getenv("ENABLE_DEV_ROUTES") == "true",
 		RunSweeperInAPI: getenv("RUN_SWEEPER_IN_API") == "true",
 		SweepEvery:      time.Minute,
+		OneTimeRides:    !slices.Contains([]string{"off", "false", "0"}, strings.ToLower(strings.TrimSpace(getenv("ONE_TIME_RIDES")))),
 	}
 	if c.OTPSecret == "" {
 		c.OTPSecret = "dev-only-otp-secret"
@@ -122,7 +127,9 @@ func Build(ctx context.Context, c Config, getenv func(string) string, pool *pgxp
 		}
 		style = httpapi.NewOlaMapStyle(key, httpapi.OlaMapStyleOptions{CacheMB: &mb})
 	}
-	svc := &offers.Service{DB: pool, Clock: clk, Shuffler: offers.NewRandomShuffler(), Config: offers.DefaultConfig, Log: log}
+	ocfg := offers.DefaultConfig
+	ocfg.OneTimeOff = !c.OneTimeRides
+	svc := &offers.Service{DB: pool, Clock: clk, Shuffler: offers.NewRandomShuffler(), Config: ocfg, Log: log}
 	sw := &sweeper.Sweeper{DB: pool, Clock: clk, Offers: svc,
 		Outbox: &notify.Outbox{DB: pool, Clock: clk, Pusher: pusher, Log: log}, HeartbeatURL: c.HeartbeatURL, Log: log}
 	api := &httpapi.Server{

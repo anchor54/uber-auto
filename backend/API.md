@@ -1,4 +1,4 @@
-# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3 + R4 + D4)
+# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3 + R4 + D4 + R6 + D6)
 
 JSON in and out, `snake_case`. Times are UTC RFC 3339 (`2026-11-19T04:45:00Z`); dates are
 `YYYY-MM-DD` in the series' zone (Asia/Kolkata); local clock times are `HH:MM`. Weekdays are ISO:
@@ -21,8 +21,8 @@ without another call.
 | 401 | `unauthorized`, `code_expired`, `invalid_code` |
 | 403 | `riders_only`, `drivers_only`, `admins_only`, `not_a_recipient`, `forbidden` (not your series or ride), `not_eligible`, `not_a_driver`, `not_your_path` |
 | 404 | `not_found`, `not_registered` |
-| 409 | `too_close_to_pickup`, `needs_confirmation`, `not_rider_skipped`, `pause_exists`, `no_pause`, `already_started`, `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `leave_overlaps`, `already_ended`, `not_your_slot`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated` |
-| 422 | `bad_time`, `bad_range`, `bad_date`, `bad_direction`, `ride_type_not_allowed`, `start_too_soon`, `invalid_time`, `invalid_name`, `city_not_served`, `terms_not_accepted`, `bad_kind`, `bad_content_type`, `bad_upi`, `bad_vehicle_type`, `bad_cab_class`, `bad_plate`, `bad_year`, `bad_weekday`, `bad_period`, `bad_decision`, `reason_required`, `bad_mark`, `bad_stars` |
+| 409 | `too_close_to_pickup`, `needs_confirmation`, `not_rider_skipped`, `pause_exists`, `no_pause`, `already_started`, `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `leave_overlaps`, `already_ended`, `not_your_slot`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated`, `none_nearby`, `active_one_time_exists`, `not_failed`, `one_time_off`, `not_eligible` (one-time switch) |
+| 422 | `bad_time`, `bad_range`, `bad_date`, `bad_direction`, `ride_type_not_allowed`, `start_too_soon`, `invalid_time`, `invalid_name`, `city_not_served`, `terms_not_accepted`, `bad_kind`, `bad_content_type`, `bad_upi`, `bad_vehicle_type`, `bad_cab_class`, `bad_plate`, `bad_year`, `bad_weekday`, `bad_period`, `bad_decision`, `reason_required`, `bad_mark`, `bad_stars`, `bad_ride_type`, `bad_payment_method` |
 | 429 | `resend_too_soon`, `too_many_codes`, `too_many_attempts` |
 
 ## Sign-in (unchanged flow: phone + code; dev builds use `123456`)
@@ -46,7 +46,9 @@ number also gets a driver session; signup then answers 409 `phone_in_use_as_ride
 401 `wrong_code`. An admin number: 403 `not_a_driver`.
 
 ### `GET /v1/me` → 200
-`{ "id", "phone", "role", "name" }`
+`{ "id", "phone", "role", "name", "one_time_rides_enabled": true, "features": { "one_time_rides": true } }`.
+`one_time_rides_enabled` is the one-time rides feature switch (env `ONE_TIME_RIDES=off` turns it off):
+the rider app shows R4.3's "Book a one-time ride" and the one-time entry points only while it is true.
 
 ### `PUT /v1/devices` → 204
 `{ "fcm_token": "…", "platform": "android" }`. Registers the app for pushes.
@@ -776,3 +778,101 @@ Written to `notification_outbox` in the same transaction as the change; sent by 
 | `slot_finding_driver` (D4) | rider | "Finding a new driver" / "Ravi has stopped driving you on Wednesdays. …" or "Ravi's day off is now Friday. …" |
 
 Ride pushes carry `ride_id` (and `series_id`) in `data`.
+
+## One-time rides (R6 rider, D6 driver)
+
+A one-time ride is a `rides` row with `kind = 'one_time'`, no series or slot, carrying its own route
+(`pickup_lat/lng/label`, `drop_lat/lng/label`), `vehicle_type` (the ride type, e.g. `cab_sedan`),
+`cab_class`, `distance_km`, `trip_minutes`, `usual_payment`, `booked_for` (`now`/`later`),
+`cancel_reason`, `cancelled_at`, `cancelled_by`, `retry_of`. Series rides keep `kind = 'series'` and
+leave those null. From assignment on it is an ordinary ride: the R2/D3 ride actions, payment marks,
+rating, the evening reminder and the On my way check work unchanged. No PIN (HLD ruling).
+With the feature switch off every one-time call answers 409 `one_time_off`.
+
+Finding a driver reuses the one-ride offer (`offers.kind = 'ride'`, `window_seconds`, `radius_km`):
+
+- **Now**: 30-second rounds; round radius 5, 8, 12 km (straight line). Recipients, worked out when the
+  round opens: live, paid, the ride type, `one_time_on`, a location under 2 minutes old within the radius,
+  no ride `on_the_way`, not off today (day off / leave), and time to spare (travel to pickup + trip +
+  travel to the next ride's pickup + 10 min before that pickup). A round with nobody moves on to the
+  next radius; after round 3 the ride fails (`no_driver`). At the pick (driver → ride → offer locks,
+  shuffled): the same checks against the driver's rides and slots, then straight to `on_the_way` with
+  `pickup_at = now + travel`, `busy_until = pickup + trip + 10 min`; the switch stays as it was.
+- **Later**: 5-minute rounds to every eligible driver of the type not on leave or their day off that
+  date (no switch, location or radius rules), like a cover ride; picked → `assigned`. Up to 3 rounds,
+  then failed. A round opens even with nobody in it.
+- **Pick on read**: `GET /v1/rides/{id}` (rider or driver) and `GET /v1/offers/{id}` first move an
+  open offer past `expires_at` to `closing` with a conditional update (one winner) and run the pick;
+  the sweeper's `close_offers` is the fallback.
+
+### `POST /v1/one-time-rides/quote` → 200 (one_time.quote, rider)
+Body `{ "pickup": {lat,lng,label}, "drop": {…}, "when": "now" }` or `{ …, "when": "later",
+"pickup_at": RFC3339 }`. Answer `{ "booked_for", "pickup_at", "pickup", "drop", "distance_km",
+"trip_minutes", "ride_types": [ { "ride_type", "label", "description", "seats", "fare",
+"trip_minutes", "distance_km", "available", "none_nearby", "min_away", "nearest_km", "away_line" } ] }`.
+Fare = base + per km × road km (straight line × 1.4), at least the minimum. `min_away` is the nearest
+available (round-1 recipient) driver's minutes, now only; `none_nearby` true when there is none (always
+false later). 422 `bad_time` (under 1 hour, over 7 days, not on a 5-minute step).
+
+### `POST /v1/one-time-rides` → 201 (one_time.book, rider)
+Body: the quote body plus `"ride_type"` (alias `vehicle_type`) and `"payment_method": "upi"|"cash"`
+(default the rider's usual). Answer `{ "ride": <ride>, "offer": { "id", "kind", "round", "status",
+"expires_at" } }`, the ride `needs_driver`. 409 `none_nearby` (now, nobody in round 1's radius),
+409 `active_one_time_exists` (a now-ride of the rider's is `needs_driver` or `on_the_way`; also a
+partial unique index), 422 `bad_time`, 422 `bad_ride_type`, 422 `bad_payment_method`.
+
+### `POST /v1/one-time-rides/{id}/retry` → 201 (one_time.retry, rider)
+"Try again" on a failed one-time ride: a new ride (`retry_of` = the failed one) and round 1 with the
+same details; the failed ride stays. 409 `not_failed`; later rides re-check the window (422 `bad_time`).
+
+### `POST /v1/rides/{id}/cancel` → 200 (ride.cancel, rider)
+Body `{ "reason"? }`. Free while searching (closes the offer, outcome `cancelled`) and once on the way
+until the driver arrives; after arrival 422 `reason_required`. Later rides: 409 `too_close_to_pickup`
+under 1 hour before pickup. Otherwise 409 `wrong_status` (also for series rides: skip them instead).
+The driver, if any, is pushed "{rider} cancelled the ride."; their busy window is free again.
+
+### One-time fields on the ride object
+`kind`, `booked_for`, `ride_type`, `cab_class`, `eta_minutes` (on the way, not arrived: minutes to
+`pickup_at`), `can_cancel`, `cancel_needs_reason`, `cancel_until` (later rides), `cancel_reason`,
+`cancelled_at`, `cancelled_by`, `retry_of`, `make_it_weekly` (completed: `{ "pickup", "drop",
+"ride_type", "weekday", "local_pickup_time" }`, R6.6's card), and on every ride `book_one_time`
+(failed and the feature is on: R4.3's / R6.3's button). `state_label` reads "Finding a driver" /
+"{driver} will pick you up" for one-time rides. `GET /v1/rides/next` also lists the rider's one-time
+rides that are searching, booked or on the way, or failed/ended in the last hour (R6.7).
+
+### Offers for one-time rides (`GET /v1/offers`, `GET /v1/offers/{id}`)
+The usual offer object with `series_id` zero, `ride_id`, `one_time: true`, `booked_for`,
+`window_seconds` (30 or 300), `radius_km` (now), `trip_minutes`, `pickup_km` and `pickup_minutes` (now:
+the driver's distance to the pickup), `keep_all: true`. Interest after the window: 409 `offer_closed`.
+
+### `GET /v1/driver/one-time-requests` → 200, `PUT` → 200 (one_time.switch, driver)
+PUT body `{ "open": true|false }` (alias `on`; optional `lat`, `lng` saved as the location). Answer
+`{ "enabled", "open", "on_at", "requests_stop_at", "requests_stop_time", "next_regular": { "ride_id",
+"pickup_at", "local_pickup_time", "rider", "from", "to", "distance_km" } | null, "today": { "count",
+"received", "fares" }, "commission": 0, "location_at" }`. `requests_stop_at` = next regular pickup
+today − travel there from the last location (20 min if unknown) − 10 min − 10 min (the shortest ride
+worth sending); null with no regular ride left today. 409 `not_eligible` (not live / plan lapsed).
+On my way for a regular ride, and the sweeper (no location for 10 minutes), turn the switch off.
+`GET /v1/driver/run` also carries this object as `one_time`.
+
+### `POST /v1/driver/location` → 204 (ride.location without a ride, driver)
+`{ "lat", "lng", "accuracy" }`. Accepted while the switch is on or a ride is on the way (409
+`not_on_the_way` otherwise); overwrites `driver_locations` (`ride_id` = the ride on the way, else null).
+The app sends it every 30 seconds while the switch is on.
+
+### Sweeper
+`one_time_switch_off` (after the ride tasks, before `send_outbox`): drivers with the switch on, on for
+10 minutes and no location for 10 minutes → off, push "One-time rides switched off: we lost your
+location." Counts: `one_time_switch_off`.
+
+### Pushes
+| kind | to | text |
+|---|---|---|
+| `offer_ride_now` | recipients, now round | "Ride now" / "Ride now: 1.4 km away, ₹103" (`data.priority` high, `sound` ring) |
+| `offer_ride` | recipients, later round | "One-time ride" / "One-time ride Sat 09:00: 14th Main → Forum Mall, ₹103" |
+| `offer_won` | picked driver | "You've got it. Head to 14th Main, HSR Layout." / "You'll pick up Kavya Saturday at 09:00." |
+| `offer_lost` | other interested drivers | "This one went to another driver." |
+| `ride_driver_found` | rider | "Imran is 7 min away." / "Farhan will pick you up Saturday at 09:00." |
+| `ride_failed` | rider | "No auto available right now." / "We couldn't find a driver for Saturday 09:00." |
+| `ride_cancelled` | driver | "Kavya cancelled the ride." |
+| `one_time_off` | driver | "One-time rides switched off: we lost your location." |

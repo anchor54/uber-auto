@@ -65,6 +65,16 @@ type OfferView struct {
 	LocalDate       *string    `json:"local_date,omitempty"`
 	PickupAt        *time.Time `json:"pickup_at,omitempty"`
 	LocalPickupTime *string    `json:"local_pickup_time,omitempty"`
+	// One-time rides only: "now" or "later", the window (30 or 300 s) and
+	// radius, the trip and, for now, the driver's distance to the pickup.
+	OneTime       bool     `json:"one_time"`
+	BookedFor     *string  `json:"booked_for,omitempty"`
+	WindowSeconds *int     `json:"window_seconds,omitempty"`
+	RadiusKm      *float64 `json:"radius_km,omitempty"`
+	TripMinutes   *int     `json:"trip_minutes,omitempty"`
+	PickupKm      *float64 `json:"pickup_km,omitempty"`
+	PickupMinutes *int     `json:"pickup_minutes,omitempty"`
+	KeepAll       bool     `json:"keep_all,omitempty"`
 }
 
 // OfferResult is a result card for a request the driver was interested in,
@@ -135,9 +145,13 @@ func (s *Service) ListOffers(ctx context.Context, driverID uuid.UUID) (OffersLis
 	for rows.Next() {
 		var r OfferResult
 		var outcome, result *string
-		if err := rows.Scan(&r.OfferID, &r.SeriesID, &outcome, &result, &r.ClosedAt); err != nil {
+		var sid *uuid.UUID
+		if err := rows.Scan(&r.OfferID, &sid, &outcome, &result, &r.ClosedAt); err != nil {
 			rows.Close()
 			return out, err
+		}
+		if sid != nil {
+			r.SeriesID = *sid
 		}
 		switch {
 		case result != nil && *result == "picked":
@@ -155,6 +169,10 @@ func (s *Service) ListOffers(ctx context.Context, driverID uuid.UUID) (OffersLis
 
 // GetOffer is offer.get: the detail for D2.2. 404 unless the driver received it.
 func (s *Service) GetOffer(ctx context.Context, driverID, offerID uuid.UUID) (OfferView, error) {
+	// R6: a one-time ride's passed window is picked inside this read.
+	if err := s.pickOfferOnRead(ctx, offerID); err != nil {
+		return OfferView{}, err
+	}
 	return s.offerView(ctx, s.DB, driverID, offerID, s.Clock.Now())
 }
 
@@ -181,6 +199,9 @@ func (s *Service) offerView(ctx context.Context, q querier, driverID, offerID uu
 		v.SecondsLeft = int(v.ExpiresAt.Sub(now).Seconds())
 	}
 	v.Interested, v.InterestedAt, v.Dismissed = interestedAt != nil, interestedAt, dismissedAt != nil
+	if seriesID == nil && rideID != nil {
+		return s.oneTimeOfferView(ctx, q, v, driverID, *rideID, now)
+	}
 	if seriesID == nil {
 		return v, nil
 	}
@@ -407,7 +428,8 @@ func (s *Service) Week(ctx context.Context, driverID uuid.UUID, start *time.Time
 	w := Week{WeekStart: scheduling.FormatDate(from), WeekEnd: scheduling.FormatDate(to), Rides: []WeekRide{}}
 	rows, err := s.DB.Query(ctx, `select r.id, r.series_id, r.slot_id, r.local_date, coalesce(sl.direction, 'outbound'),
 			r.pickup_at, r.drop_at, r.busy_until, r.status, r.fare_snapshot, r.rider_id, coalesce(rd.name, ''), r.created_at,
-			s.pickup_lat, s.pickup_lng, s.pickup_label, s.drop_lat, s.drop_lng, s.drop_label, coalesce(s.time_zone, '')
+			coalesce(r.pickup_lat, s.pickup_lat), coalesce(r.pickup_lng, s.pickup_lng), coalesce(r.pickup_label, s.pickup_label),
+			coalesce(r.drop_lat, s.drop_lat), coalesce(r.drop_lng, s.drop_lng), coalesce(r.drop_label, s.drop_label), coalesce(s.time_zone, '')
 		from rides r left join series_slots sl on sl.id = r.slot_id left join series s on s.id = r.series_id
 		left join riders rd on rd.user_id = r.rider_id
 		where r.driver_id = $1 and r.local_date between $2 and $3 and r.status <> 'cancelled'

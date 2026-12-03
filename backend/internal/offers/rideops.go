@@ -107,6 +107,12 @@ func (s *Service) OnMyWay(ctx context.Context, driverID, rideID uuid.UUID) (Ride
 		if err := changeStatus(ctx, tx, r, lifecycle.OnTheWay, now, "on_the_way_at = $4"); err != nil {
 			return err
 		}
+		if !r.oneTime() {
+			// D6: starting a regular ride turns one-time requests off.
+			if err := switchOffForRegular(ctx, tx, driverID, now); err != nil {
+				return err
+			}
+		}
 		if err := rideEvent(ctx, tx, now, &driverID, r, "ride.on_the_way", lifecycle.OnTheWay, nil); err != nil {
 			return err
 		}
@@ -407,6 +413,16 @@ func (s *Service) Ride(ctx context.Context, userID, rideID uuid.UUID, role strin
 	if err != nil {
 		return RideView{}, err
 	}
+	// R6: a one-time ride's passed window is picked inside this read (by
+	// its rider or a driver who may see it).
+	if r.oneTime() && ((role == "rider" && r.RiderID == userID) || role == "driver") {
+		if err := s.pickOnRead(ctx, rideID); err != nil {
+			return RideView{}, err
+		}
+		if r, err = readRide(ctx, s.DB, rideID); err != nil {
+			return RideView{}, err
+		}
+	}
 	switch role {
 	case "rider":
 		if r.RiderID != userID {
@@ -619,6 +635,12 @@ func (s *Service) NextRides(ctx context.Context, riderID uuid.UUID) ([]RideView,
 	if err != nil {
 		return nil, err
 	}
+	// R6.7: one-time rides (searching, booked, on the way, just ended).
+	more, err := s.oneTimeHome(ctx, riderID, now)
+	if err != nil {
+		return nil, err
+	}
+	ids = append(ids, more...)
 	out := []RideView{}
 	for _, id := range ids {
 		r, err := readRide(ctx, s.DB, id)

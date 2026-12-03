@@ -310,7 +310,11 @@ func (s *Server) authRoutes(handle func(string, handler)) {
 		if err != nil {
 			return err
 		}
-		writeJSON(w, 200, u)
+		// R4.3's "Book a one-time ride" and the rider's one-time entry
+		// points show only while the feature switch is on.
+		on := s.Offers.OneTimeEnabled()
+		writeJSON(w, 200, map[string]any{"id": u.ID, "phone": u.Phone, "role": u.Role, "name": u.Name,
+			"one_time_rides_enabled": on, "features": map[string]bool{"one_time_rides": on}})
 		return nil
 	})
 

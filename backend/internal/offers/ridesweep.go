@@ -336,6 +336,9 @@ type Run struct {
 	RideCount     int        `json:"ride_count"`
 	RegularRiders int        `json:"regular_riders"`
 	Rides         []RideView `json:"rides"`
+	// D6.0 / D6.2: the one-time switch, when requests stop, today's
+	// one-time rides and the next regular ride.
+	OneTime *OneTimeStatus `json:"one_time"`
 }
 
 // DriverRun is rides.schedule.
@@ -382,8 +385,15 @@ func (s *Service) DriverRun(ctx context.Context, driverID uuid.UUID, from *time.
 			return run, err
 		}
 		run.Rides = append(run.Rides, v)
-		riders[r.RiderID] = true
+		if !r.oneTime() {
+			riders[r.RiderID] = true
+		}
 	}
 	run.RideCount, run.RegularRiders = len(run.Rides), len(riders)
+	st, err := s.oneTimeStatus(ctx, s.DB, driverID, now)
+	if err != nil {
+		return run, err
+	}
+	run.OneTime = &st
 	return run, nil
 }

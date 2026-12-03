@@ -34,6 +34,10 @@ type Config struct {
 	SeriesWindow time.Duration
 	// How long a one-ride round stays open.
 	RideWindow time.Duration
+	// One-time now-rides: the round window (30 seconds).
+	NowWindow time.Duration
+	// Turns one-time rides off (R6 + D6): booking refuses, the apps hide them.
+	OneTimeOff bool
 	// Rounds before a series is no_driver_found.
 	MaxRounds int
 	// A closing offer older than this (a crashed sweep) is picked up again.
@@ -48,6 +52,7 @@ var DefaultConfig = Config{
 	RideWindow:        5 * time.Minute,
 	MaxRounds:         3,
 	ClosingRetryAfter: 5 * time.Minute,
+	NowWindow:         30 * time.Second,
 }
 
 // FlowRecurring is the ride_type_config flow for series.
@@ -113,6 +118,9 @@ func (s *Service) cfg() Config {
 	}
 	if c.RideWindow == 0 {
 		c.RideWindow = d.RideWindow
+	}
+	if c.NowWindow == 0 {
+		c.NowWindow = d.NowWindow
 	}
 	if c.MaxRounds == 0 {
 		c.MaxRounds = d.MaxRounds

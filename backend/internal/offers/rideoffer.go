@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,9 +32,20 @@ import (
 // haven't said they're interested. With nobody to offer it to, or (rounds
 // 2 and 3) pickup less than 10 minutes away, the ride fails (no_driver).
 func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rideCtx, round int, now time.Time) error {
+	if r.bookedNow() {
+		_, err := s.openOneTimeRound(ctx, tx, r, c, round, now, false)
+		return err
+	}
+	_, err := s.openGenericRideOffer(ctx, tx, r, c, round, now)
+	return err
+}
+
+// openGenericRideOffer is openRideOffer's free-pool round; returns the
+// number of recipients (0: the ride failed).
+func (s *Service) openGenericRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rideCtx, round int, now time.Time) (int, error) {
 	window := s.cfg().RideWindow
 	if !scheduling.RideRoundAllowed(round, r.PickupAt, now) {
-		return s.failRide(ctx, tx, r, c, "no_driver", now)
+		return 0, s.failRide(ctx, tx, r, c, "no_driver", now)
 	}
 	exclude := uuid.Nil
 	if r.PreviousDriverID != nil {
@@ -50,14 +62,14 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 		                  and l.from_date <= $6 and l.to_date >= $6)
 		order by d.name, d.user_id`, s.today(now), c.Series.VehicleType, c.Series.City, exclude, r.ID, r.LocalDate, scheduling.ISOWeekday(r.LocalDate))
 	if err != nil {
-		return err
+		return 0, err
 	}
 	recipients, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if len(recipients) == 0 {
-		return s.failRide(ctx, tx, r, c, "no_driver", now)
+	if len(recipients) == 0 && !r.oneTime() {
+		return 0, s.failRide(ctx, tx, r, c, "no_driver", now)
 	}
 	carried := map[uuid.UUID]time.Time{}
 	if round > 1 {
@@ -66,14 +78,14 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 			  and rr.withdrawn_at is null and rr.result is null
 			order by o.opened_at desc`, r.ID, round-1)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for rows.Next() {
 			var d uuid.UUID
 			var at time.Time
 			if err := rows.Scan(&d, &at); err != nil {
 				rows.Close()
-				return err
+				return 0, err
 			}
 			if _, ok := carried[d]; !ok {
 				carried[d] = at
@@ -81,20 +93,25 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	reason := rideReason(r)
+	var reason *string
+	if !r.oneTime() || r.NeedsDriverReason != nil {
+		reason = ptr(rideReason(r))
+	}
 	var excl *uuid.UUID
 	if exclude != uuid.Nil {
 		excl = &exclude
 	}
 	expires := now.Add(window)
 	var offerID uuid.UUID
-	err = tx.QueryRow(ctx, `insert into offers (kind, series_id, slot_id, ride_id, round, status, opened_at, expires_at, exclude_driver_id, reason, created_at)
-		values ('ride', $1, $2, $3, $4, 'open', $5, $6, $7, $8, $5) returning id`, r.SeriesID, r.SlotID, r.ID, round, now, expires, excl, reason).Scan(&offerID)
+	err = tx.QueryRow(ctx, `insert into offers (kind, series_id, slot_id, ride_id, round, status, opened_at, expires_at, exclude_driver_id, reason,
+			window_seconds, created_at)
+		values ('ride', $1, $2, $3, $4, 'open', $5, $6, $7, $8, $9, $5) returning id`, r.SeriesID, r.SlotID, r.ID, round, now, expires, excl, reason,
+		int(window/time.Second)).Scan(&offerID)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	tz := c.Series.TimeZone
 	day := r.LocalDate.Format("Mon")
@@ -106,8 +123,19 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 		title = "Still open"
 		line = fmt.Sprintf("Still open: one ride to cover, %s %s at %s, %s, ₹%d", day, r.LocalDate.Format("2 Jan"), at, route, r.Fare)
 	}
+	if r.oneTime() {
+		title = "One-time ride"
+		line = fmt.Sprintf("One-time ride %s %s: %s, ₹%d", day, at, route, r.Fare)
+		if round > 1 {
+			title = "Still open"
+			line = "Still open: " + line
+		}
+	}
 	data := rideData(r)
 	data["offer_id"] = offerID.String()
+	if r.oneTime() {
+		data["booked_for"] = "later"
+	}
 	for _, d := range recipients {
 		var interested *time.Time
 		if at, ok := carried[d]; ok {
@@ -115,16 +143,16 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 		}
 		if _, err := tx.Exec(ctx, `insert into offer_recipients (offer_id, driver_id, notified_at, interested_at, created_at) values ($1, $2, $3, $4, $3)`,
 			offerID, d, now, interested); err != nil {
-			return err
+			return 0, err
 		}
 		if interested != nil {
 			continue
 		}
 		if err := s.push(ctx, tx, now, d, "offer_ride", title, line, data); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	return event(ctx, tx, now, nil, "offer", offerID, "offer.opened", map[string]any{
+	return max(len(recipients), 1), event(ctx, tx, now, nil, "offer", offerID, "offer.opened", map[string]any{
 		"kind": "ride", "ride_id": r.ID, "round": round, "recipients": len(recipients), "expires_at": expires, "reason": reason,
 	})
 }
@@ -159,6 +187,14 @@ func (s *Service) failRide(ctx context.Context, tx pgx.Tx, r rideRow, c rideCtx,
 	}
 	if err := s.closeRideOffers(ctx, tx, r.ID, "no_fit", now); err != nil {
 		return err
+	}
+	if r.bookedNow() {
+		return s.push(ctx, tx, now, r.RiderID, "ride_failed", "No driver found",
+			fmt.Sprintf("No %s available right now.", strings.ToLower(s.typeLabel(ctx, tx, c.Series.VehicleType))), rideData(r))
+	}
+	if r.oneTime() {
+		return s.push(ctx, tx, now, r.RiderID, "ride_failed", "No driver found",
+			fmt.Sprintf("We couldn't find a driver for %s %s.", dayWord(r.LocalDate), s.localClock(r.PickupAt, c.Series.TimeZone)), rideData(r))
 	}
 	return s.push(ctx, tx, now, r.RiderID, "ride_failed", "No driver for this ride",
 		fmt.Sprintf("We couldn't find a driver for your %s ride on %s. Please make your own way. Nothing is owed.",
@@ -242,7 +278,7 @@ func (s *Service) tryRideDriver(ctx context.Context, o offerRow, cand Candidate)
 			res = stop
 			return s.closeRideOffers(ctx, tx, r.ID, outcomeFor(r.Status), now)
 		}
-		if !now.Before(r.PickupAt) || (r.PickupAt.Sub(now) < scheduling.RideTooLateBefore && now.Sub(off.ExpiresAt) > lateSweep) {
+		if !r.bookedNow() && (!now.Before(r.PickupAt) || (r.PickupAt.Sub(now) < scheduling.RideTooLateBefore && now.Sub(off.ExpiresAt) > lateSweep)) {
 			// Too late to hand it to anyone: pickup passed, or a late sweep
 			// (an outage) with under 10 minutes left. finishRideNoFit fails it.
 			res = tryNext
@@ -256,6 +292,22 @@ func (s *Service) tryRideDriver(ctx context.Context, o offerRow, cand Candidate)
 			res = tryNext
 			return s.recordResult(ctx, tx, o.ID, d.ID, "ineligible", now)
 		}
+		if r.bookedNow() {
+			ok, why, toPickup, err := s.nowFit(ctx, tx, d, r, c, now)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				res = tryNext
+				s.log().Info("ride pick: clash", "offer", o.ID, "driver", d.Name, "why", why)
+				return s.recordResult(ctx, tx, o.ID, d.ID, "clashed", now)
+			}
+			if err := s.assignNow(ctx, tx, off, r, c, d, toPickup, now); err != nil {
+				return err
+			}
+			res = assigned
+			return nil
+		}
 		clash, why, err := s.rideClash(ctx, tx, d, r, c)
 		if err != nil {
 			return err
@@ -264,6 +316,13 @@ func (s *Service) tryRideDriver(ctx context.Context, o offerRow, cand Candidate)
 			res = tryNext
 			s.log().Info("ride pick: clash", "offer", o.ID, "driver", d.Name, "why", why)
 			return s.recordResult(ctx, tx, o.ID, d.ID, "clashed", now)
+		}
+		if r.oneTime() {
+			if err := s.assignLater(ctx, tx, off, r, c, d, now); err != nil {
+				return err
+			}
+			res = assigned
+			return nil
 		}
 		if err := s.assignRide(ctx, tx, off, r, c, d, now); err != nil {
 			return err
@@ -419,7 +478,7 @@ func (s *Service) finishRideNoFit(ctx context.Context, o offerRow) error {
 		if err != nil {
 			return err
 		}
-		if !now.Before(r.PickupAt) {
+		if !r.bookedNow() && !now.Before(r.PickupAt) {
 			// The round was due to close before pickup: an outage made it late.
 			reason := "no_driver"
 			if off.ExpiresAt.Before(r.PickupAt) && now.Sub(off.ExpiresAt) > time.Minute*2 {
@@ -439,4 +498,13 @@ func (s *Service) finishRideNoFit(ctx context.Context, o offerRow) error {
 		return s.failRide(ctx, tx, r, c, "no_driver", now)
 	})
 	return err
+}
+
+// typeLabel is the ride type's label ("Auto", "Sedan").
+func (s *Service) typeLabel(ctx context.Context, q querier, typ string) string {
+	var l string
+	if err := q.QueryRow(ctx, "select label from ride_type_config where ride_type = $1", typ).Scan(&l); err != nil || l == "" {
+		return typ
+	}
+	return l
 }
