@@ -40,7 +40,7 @@ void main() {
   }
 
   Future<DriverRide?> held(String rider, DateTime day) async {
-    for (final r in (await api.run(days: 14)).rides) {
+    for (final r in (await api.run(from: day)).rides) {
       if (r.riderFirstName == rider && sameDate(r.date, day)) return r;
     }
     return null;

@@ -1137,6 +1137,9 @@ class UnpaidRide {
 
   /// `notPaid` when marked so; null when unmarked.
   final PaymentMark? driverPaidMark;
+
+  /// Same as [driverPaidMark].
+  PaymentMark? get mark => driverPaidMark;
 }
 
 /// One "Regular riders" row on Earnings.

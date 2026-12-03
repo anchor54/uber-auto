@@ -119,8 +119,8 @@ class D5Robot extends D4Robot {
   /// Text containing [s], with curly apostrophes read as straight ones.
   static Finder text(String s) => find.byWidgetPredicate((w) {
         String? t;
+        // Text only: every Text builds a RichText too, which would count twice.
         if (w is Text) t = w.data ?? w.textSpan?.toPlainText();
-        if (w is RichText) t = w.text.toPlainText();
         return t != null && t.replaceAll('’', "'").contains(s);
       }, description: 'text containing "$s"');
 
