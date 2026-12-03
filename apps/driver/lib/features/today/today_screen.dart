@@ -11,6 +11,7 @@ import '../../ui/widgets.dart';
 import '../one_time/one_time_controller.dart';
 import '../one_time/one_time_summary_screen.dart';
 import '../one_time/one_time_switch.dart';
+import '../renewal/renewal_screen.dart';
 import '../week/week_screen.dart';
 import 'cant_do_ride_screen.dart';
 import 'navigate_screen.dart';
@@ -38,6 +39,10 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   Future<DriverRun>? _data;
   DriverRun? _run;
+
+  /// D5: the plan as last read: the header chip while due, and the paused
+  /// view (PausedBanner, in RenewalView) instead of the run while paused.
+  Plan? _plan;
   Timer? _refresh;
   Timer? _tick;
   StreamSubscription<String>? _pushes;
@@ -84,6 +89,9 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
 
   void _load() {
     final scope = AppScope.of(context);
+    scope.api.plan().then((p) {
+      if (mounted) setState(() => _plan = p);
+    }, onError: (Object _) {});
     final next = scope.api.run(from: scope.clock.now());
     _data = next;
     next.then((run) {
@@ -188,9 +196,22 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     ));
   }
 
+  /// D5.2 from the header chip.
+  Future<void> _openRenewal() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RenewalScreen()));
+    _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = AppScope.of(context).clock.now();
+    final plan = _plan;
+    if (plan != null && plan.state == RenewalState.paused) {
+      // D5.3 instead of the run while paused; the run returns once live.
+      return SafeArea(
+        child: RenewalView(key: const Key('today.paused'), initial: plan, embedded: true, onReactivated: _reload),
+      );
+    }
     return SafeArea(
       child: FutureBuilder<DriverRun>(
         future: _data,
@@ -246,9 +267,12 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
         children: [
           Row(
             children: [
-              if (paidTill != null)
-                Chip2('Plan paid till ${formatDayMonth(paidTill)}', key: const Key('today.plan'), background: AppColors.greenDark, foreground: AppColors.green),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _planChip(paidTill),
+                ),
+              ),
               LinkButton(key: const Key('today.week'), label: 'Your week', onPressed: _openWeek),
             ],
           ),
@@ -262,6 +286,36 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
+    );
+  }
+
+  /// "Plan paid till {date}"; D5: "{month} fee due · {n} days left" while
+  /// the renewal is due (taps open D5.2), "Checking your payment" while a
+  /// claim waits.
+  Widget _planChip(DateTime? paidTill) {
+    final p = _plan;
+    final r = p?.renewal;
+    if (p != null && r != null && p.state == RenewalState.due) {
+      return _chip(r.label, key: const Key('today.renewal'), background: AppColors.yellow, foreground: AppColors.onYellow, onTap: _openRenewal);
+    }
+    if (p != null && r != null && p.state == RenewalState.claimed) {
+      return _chip('Checking your payment', key: const Key('today.renewal'), background: AppColors.cardRaised, foreground: AppColors.muted, onTap: _openRenewal);
+    }
+    if (paidTill == null) return const SizedBox.shrink();
+    return _chip('Plan paid till ${formatDayMonth(paidTill)}', key: const Key('today.plan'), background: AppColors.greenDark, foreground: AppColors.green);
+  }
+
+  Widget _chip(String text, {required Key key, required Color background, required Color foreground, VoidCallback? onTap}) {
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(12, weight: FontWeight.w600, color: foreground)),
+    );
+    if (onTap == null) return KeyedSubtree(key: key, child: chip);
+    return Semantics(
+      key: key,
+      button: true,
+      child: InkWell(borderRadius: BorderRadius.circular(999), onTap: onTap, child: chip),
     );
   }
 

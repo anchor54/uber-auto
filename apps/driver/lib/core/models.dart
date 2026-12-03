@@ -935,7 +935,7 @@ class Driver {
 
 /// plans.get: the plan and what to pay now.
 class PlanQuote {
-  const PlanQuote({
+  PlanQuote({
     required this.plan,
     required this.amountDue,
     required this.periodStart,
@@ -946,7 +946,45 @@ class PlanQuote {
     required this.payeeUpi,
     required this.status,
     this.latestPayment,
-  });
+    RenewalState? state,
+    int? price,
+    this.subscriptionUntil,
+    this.dueDate,
+    this.graceEnd,
+    this.holdUntil,
+    this.latestClaim,
+    this.renewal,
+  })  : state = state ?? renewal?.state ?? (latestPayment?.status == PaymentStatus.claimed ? RenewalState.claimed : RenewalState.due),
+        price = price ?? plan.monthlyPrice;
+
+  // D5 (subscription.get): for a live or paused driver the period is the
+  // whole month after [subscriptionUntil] and [amountDue] the full price.
+
+  /// paid, due, claimed or paused. Before going live: due or claimed.
+  final RenewalState state;
+
+  /// The monthly price (what a renewal costs).
+  final int price;
+
+  /// Paid through this day (a month's end); null before going live.
+  final DateTime? subscriptionUntil;
+
+  /// The 1st of the month owed next; null before going live.
+  final DateTime? dueDate;
+
+  /// The last day to pay (the 4th, 11:59 PM).
+  final DateTime? graceEnd;
+
+  /// While paused: the last day riders are held.
+  final DateTime? holdUntil;
+
+  /// The newest claim (any status), or null.
+  final SubscriptionPayment? latestClaim;
+
+  /// The plan card's details (null before going live).
+  final Renewal? renewal;
+
+  bool get isPaused => state == RenewalState.paused;
 
   final DriverPlan plan;
   int get monthlyPrice => plan.monthlyPrice;
@@ -969,6 +1007,211 @@ class PlanQuote {
   final String payeeUpi;
   final DriverStatus status;
   final SubscriptionPayment? latestPayment;
+}
+
+/// subscription.get's answer (D5): [PlanQuote] with the renewal fields.
+typedef Plan = PlanQuote;
+
+// ---------------------------------------------------------------------------
+// D5: subscription renewal (backend/API.md, "Subscription renewal (D5)").
+// ---------------------------------------------------------------------------
+
+/// The plan card's state: paid, due (from 3 days before the 1st until paid),
+/// claimed (a claim waits for the admin) or paused.
+enum RenewalState { paid, due, claimed, paused }
+
+typedef PlanState = RenewalState;
+
+RenewalState renewalStateFrom(Object? s) => switch (s) {
+      'paid' => RenewalState.paid,
+      'claimed' => RenewalState.claimed,
+      'paused' => RenewalState.paused,
+      _ => RenewalState.due,
+    };
+
+/// One row of D5.3's "Your riders": a regular rider of the paused driver and
+/// how many of their rides in the hold are covered.
+class PausedRider {
+  const PausedRider({required this.riderId, required this.name, String? firstName, this.rides = 0, this.covered = 0, String? coverLine})
+      : firstName = firstName ?? '',
+        coverLine = coverLine ?? '$covered of $rides rides covered';
+
+  final String riderId;
+  final String name;
+  final String firstName;
+  final int rides;
+  final int covered;
+
+  /// "2 of 4 rides covered".
+  final String coverLine;
+}
+
+typedef RenewalRider = PausedRider;
+
+/// subscription.get `renewal`: the month owed next and how things stand.
+class Renewal {
+  const Renewal({
+    required this.state,
+    required this.month,
+    required this.monthStart,
+    required this.dueDate,
+    required this.graceEnd,
+    required this.payByLabel,
+    this.daysLeftToPay,
+    required this.label,
+    this.chip,
+    this.paidTill,
+    this.pausedAt,
+    this.pausedSince,
+    this.holdUntil,
+    this.holdPassed = false,
+    this.riders = const [],
+    this.latestClaim,
+    this.claimOpen = false,
+    this.canClaim = false,
+    this.warning,
+  });
+
+  final RenewalState state;
+
+  /// "December": the month paid for next.
+  final String month;
+  final DateTime monthStart;
+  final DateTime dueDate;
+
+  /// The last day to pay (the 4th).
+  final DateTime graceEnd;
+
+  /// "Fri 4 Dec, 11:59 PM".
+  final String payByLabel;
+
+  /// Whole days to the grace end while due (0: "Due today").
+  final int? daysLeftToPay;
+
+  /// "December fee due · 3 days left", "Paid till 30 Nov · next fee due
+  /// 1 Dec", "Checking your payment · paid on 2 Dec", "Paused since 5 Dec".
+  final String label;
+
+  /// "Due · 3 days left", "Due today", "Paused since 5 Dec"; else null.
+  final String? chip;
+  final DateTime? paidTill;
+  final DateTime? pausedAt;
+  final DateTime? pausedSince;
+  final DateTime? holdUntil;
+
+  /// The hold is over: the riders have been offered to other drivers.
+  final bool holdPassed;
+  final List<PausedRider> riders;
+  final SubscriptionPayment? latestClaim;
+
+  /// A claim waits for the admin.
+  final bool claimOpen;
+
+  /// "I've paid" may be tapped now.
+  final bool canClaim;
+
+  /// D5.2's or D5.3's warning line.
+  final String? warning;
+}
+
+/// A completed ride not marked paid (Earnings, "Not paid yet").
+class UnpaidRide {
+  const UnpaidRide({
+    required this.rideId,
+    required this.date,
+    required this.pickupTime,
+    required this.riderId,
+    required this.riderName,
+    required this.fare,
+    this.driverPaidMark,
+  });
+
+  final String rideId;
+  final DateTime date;
+
+  /// Minutes after midnight.
+  final int pickupTime;
+  final String riderId;
+  final String riderName;
+  final int fare;
+
+  /// `notPaid` when marked so; null when unmarked.
+  final PaymentMark? driverPaidMark;
+}
+
+/// One "Regular riders" row on Earnings.
+class EarningsRider {
+  const EarningsRider({
+    required this.riderId,
+    required this.name,
+    required this.initials,
+    this.seriesId,
+    required this.days,
+    required this.ways,
+    required this.since,
+    required this.fare,
+    String? line,
+  }) : line = line ?? '$days · $ways · since $since';
+
+  final String riderId;
+  final String name;
+  final String initials;
+  final String? seriesId;
+
+  /// "Mon, Wed, Fri".
+  final String days;
+
+  /// "one way" or "both ways".
+  final String ways;
+
+  /// "Nov".
+  final String since;
+
+  /// Per ride.
+  final int fare;
+
+  /// "Mon, Wed, Fri · one way · since Nov".
+  final String line;
+}
+
+/// earnings.month (D5.1): the month's completed rides by the driver's own
+/// payment marks (unmarked counts as not paid), and the regular riders.
+class Earnings {
+  const Earnings({
+    required this.month,
+    required this.monthName,
+    required this.upi,
+    required this.cash,
+    this.upiCount = 0,
+    this.cashCount = 0,
+    this.commission = 0,
+    required this.notPaid,
+    required this.notPaidCount,
+    this.rides = 0,
+    this.unpaidRides = const [],
+    this.regularRiders = const [],
+  });
+
+  /// The first day of the month.
+  final DateTime month;
+
+  /// "December".
+  final String monthName;
+  int get total => upi + cash;
+  final int upi;
+  final int cash;
+  final int upiCount;
+  final int cashCount;
+
+  /// Always 0.
+  final int commission;
+  final int notPaid;
+  final int notPaidCount;
+
+  /// Completed rides in the month.
+  final int rides;
+  final List<UnpaidRide> unpaidRides;
+  final List<EarningsRider> regularRiders;
 }
 
 /// driver.upload_url: where to PUT a file.

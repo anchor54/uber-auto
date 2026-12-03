@@ -379,8 +379,99 @@ PlanQuote planQuoteFromJson(Map<String, Object?> j) {
     payeeUpi: (j['payee_upi'] as String?) ?? '',
     status: driverStatusFrom(j['status']),
     latestPayment: payment is Map<String, Object?> ? paymentFromJson(payment) : null,
+    // D5 (subscription.get).
+    state: j['state'] is String && (j['state'] as String).isNotEmpty ? renewalStateFrom(j['state']) : null,
+    price: j['price'] == null || _int(j['price']) == 0 ? null : _int(j['price']),
+    subscriptionUntil: _date(j['subscription_until']),
+    dueDate: _date(j['due_date']),
+    graceEnd: _date(j['grace_end']),
+    holdUntil: _date(j['hold_until']),
+    latestClaim: j['latest_claim'] is Map<String, Object?> ? paymentFromJson(j['latest_claim'] as Map<String, Object?>) : null,
+    renewal: j['renewal'] is Map<String, Object?> ? renewalFromJson(j['renewal'] as Map<String, Object?>) : null,
   );
 }
+
+// D5 shapes (backend/API.md, "Subscription renewal (D5)").
+
+PausedRider pausedRiderFromJson(Map<String, Object?> j) => PausedRider(
+      riderId: (j['rider_id'] as String?) ?? '',
+      name: (j['name'] as String?) ?? '',
+      firstName: _str(j['first_name']) ?? ((j['name'] as String?) ?? '').split(' ').first,
+      rides: _int(j['rides']),
+      covered: _int(j['covered']),
+      coverLine: _str(j['cover_line']),
+    );
+
+Renewal renewalFromJson(Map<String, Object?> j) {
+  final start = _date(j['month_start']) ?? _date(j['due_date']) ?? DateTime(2000);
+  final days = j['days_left_to_pay'];
+  final claim = j['latest_claim'];
+  return Renewal(
+    state: renewalStateFrom(j['state']),
+    month: (j['month'] as String?) ?? '',
+    monthStart: start,
+    dueDate: _date(j['due_date']) ?? start,
+    graceEnd: _date(j['grace_end']) ?? _date(j['pay_by']) ?? addDays(start, 3),
+    payByLabel: (j['pay_by_label'] as String?) ?? '',
+    daysLeftToPay: days is num ? days.toInt() : null,
+    label: (j['label'] as String?) ?? '',
+    chip: _str(j['chip']),
+    paidTill: _date(j['paid_till']),
+    pausedAt: _time(j['paused_at']),
+    pausedSince: _date(j['paused_since']),
+    holdUntil: _date(j['hold_until']),
+    holdPassed: (j['hold_passed'] as bool?) ?? false,
+    riders: [for (final r in _maps(j['riders'])) pausedRiderFromJson(r)],
+    latestClaim: claim is Map<String, Object?> ? paymentFromJson(claim) : null,
+    claimOpen: (j['claim_open'] as bool?) ?? false,
+    canClaim: (j['can_claim'] as bool?) ?? false,
+    warning: _str(j['warning']),
+  );
+}
+
+UnpaidRide unpaidRideFromJson(Map<String, Object?> j) => UnpaidRide(
+      rideId: (j['ride_id'] as String?) ?? (j['id'] as String?) ?? '',
+      date: _date(j['local_date']) ?? DateTime(2000),
+      pickupTime: _clockOrNull(j['local_pickup_time']) ?? 0,
+      riderId: (j['rider_id'] as String?) ?? '',
+      riderName: (j['rider_name'] as String?) ?? '',
+      fare: _int(j['fare']),
+      driverPaidMark: driverMarkFrom(j['driver_paid_mark']),
+    );
+
+EarningsRider earningsRiderFromJson(Map<String, Object?> j) => EarningsRider(
+      riderId: (j['rider_id'] as String?) ?? '',
+      name: (j['name'] as String?) ?? '',
+      initials: (j['initials'] as String?) ?? '',
+      seriesId: _str(j['series_id']),
+      days: (j['days'] as String?) ?? '',
+      ways: (j['ways'] as String?) ?? 'one way',
+      since: (j['since'] as String?) ?? '',
+      fare: _int(j['fare']),
+      line: _str(j['line']),
+    );
+
+Earnings earningsFromJson(Map<String, Object?> j) {
+  final m = (j['month'] as String?) ?? '';
+  final month = m.length >= 7 ? DateTime(int.parse(m.substring(0, 4)), int.parse(m.substring(5, 7))) : DateTime(2000);
+  return Earnings(
+    month: month,
+    monthName: (j['month_name'] as String?) ?? formatMonth(month).split(' ').first,
+    upi: _int(j['upi']),
+    cash: _int(j['cash']),
+    upiCount: _int(j['upi_count']),
+    cashCount: _int(j['cash_count']),
+    commission: _int(j['commission']),
+    notPaid: _int(j['not_paid']),
+    notPaidCount: _int(j['not_paid_count']),
+    rides: _int(j['rides']),
+    unpaidRides: [for (final r in _maps(j['unpaid_rides'])) unpaidRideFromJson(r)],
+    regularRiders: [for (final r in _maps(j['regular_riders'])) earningsRiderFromJson(r)],
+  );
+}
+
+/// "2026-12" for [month].
+String monthKey(DateTime month) => '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
 
 UploadTarget uploadTargetFromJson(Map<String, Object?> j) => UploadTarget(
       kind: (j['kind'] as String?) ?? '',

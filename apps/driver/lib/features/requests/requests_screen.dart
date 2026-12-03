@@ -7,6 +7,7 @@ import '../../core/models.dart';
 import '../../core/schedule.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../renewal/renewal_screen.dart';
 import 'request_detail_screen.dart';
 
 /// Win banners the driver has tapped this session, per backend: the banner
@@ -205,6 +206,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   Widget _error(Object? error) {
+    if (error is ApiException && error.code == 'not_eligible') return _paused();
     final message = error is ApiException ? error.message : 'Something went wrong loading requests.';
     return CardBox(
       key: const Key('requests.error'),
@@ -218,6 +220,30 @@ class _RequestsScreenState extends State<RequestsScreen> {
       ),
     );
   }
+
+  /// D5: no offers while the plan fee is unpaid (grace) or the account is
+  /// paused; the renewal screen is a tap away.
+  Widget _paused() => CardBox(
+        key: const Key('requests.paused'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('New requests are paused', style: AppText.body(15, weight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Text('Pay your plan fee to get new requests again.',
+                style: AppText.body(14, color: AppColors.muted, height: 1.45)),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: 'Pay plan fee',
+              height: 48,
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RenewalScreen()));
+                _reload();
+              },
+            ),
+          ],
+        ),
+      );
 
   List<Widget> _content(_RequestsData d) {
     final now = AppScope.of(context).clock.now();

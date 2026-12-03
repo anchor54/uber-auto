@@ -66,16 +66,29 @@ abstract class DriverApi {
   /// [Driver] with its `missing` kinds; 409 `wrong_status`.
   Future<Driver> submitForReview();
 
-  /// plans.get. 409 `not_approved` before approval.
-  Future<PlanQuote> plan();
+  /// plans.get. 409 `not_approved` before approval. For a live or paused
+  /// driver it is subscription.get (D5): the whole month after
+  /// `subscription_until`, full price, with [Plan.state] (paid, due, claimed,
+  /// paused), the due date, grace end, hold-until date, latest claim and the
+  /// plan card's [Plan.renewal].
+  Future<Plan> plan();
 
   /// driver.claim_payment ("I've paid"). 409 `already_claimed` whose state
-  /// is that [SubscriptionPayment]; 409 `not_approved`.
+  /// is that [SubscriptionPayment]; 409 `not_approved`. A live or paused
+  /// driver (D5) claims the month [periodStart] (default: the month due),
+  /// full price: 409 `not_due` more than 4 days before that month.
   Future<SubscriptionPayment> claimPayment({DateTime? periodStart});
+
+  /// earnings.month (D5.1): [month]'s completed rides by the driver's
+  /// payment marks, the unpaid rides and the regular riders. Default: this
+  /// month. 422 `bad_month`.
+  Future<Earnings> earnings([DateTime? month]);
 
   /// Push messages for this driver as they arrive, by kind
   /// (`driver_approved`, `driver_changes_needed`, `driver_rejected`,
-  /// `driver_live`, `driver_payment_rejected`). Screens read the driver
+  /// `driver_live`, `driver_payment_rejected`; D5: `renewal_reminder`,
+  /// `driver_paused`, `driver_payment_confirmed`, `driver_reactivated`,
+  /// `driver_riders_released`). Screens read the driver
   /// again on each. Empty when the app has no push channel.
   Stream<String> get pushes;
 

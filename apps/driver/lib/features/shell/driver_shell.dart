@@ -4,14 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
 import '../../core/models.dart';
+import '../account/account_screen.dart';
+import '../earnings/earnings_screen.dart';
 import '../one_time/one_time_controller.dart';
 import '../one_time/one_time_request_card.dart';
 import '../../ui/tab_bar.dart';
-import '../../ui/tokens.dart';
-import '../../ui/widgets.dart';
-import '../regular_days/regular_days_screen.dart';
 import '../requests/requests_screen.dart';
-import '../time_off/time_off_screen.dart';
 import '../today/today_screen.dart';
 import '../week/week_screen.dart';
 
@@ -19,7 +17,7 @@ import '../week/week_screen.dart';
 /// and the tab's screen. Each tab is read again whenever it opens.
 ///
 /// Today is the daily run (D3.1); Your week (D2.3) opens from it and from
-/// the win banner on Requests. Earnings and Account come with their own flows.
+/// the win banner on Requests. Earnings (D5.1) and Account carry the plan card.
 ///
 /// D6: the shell runs the one-time switch ([OneTimeController]: the position
 /// every 30 s while it is on) and shows a ringing request full screen
@@ -132,64 +130,12 @@ class _DriverShellState extends State<DriverShell> {
           onOpenWeek: _openWeek,
           showLiveBanner: widget.showLiveBanner,
         ),
-      DriverTab.earnings => const _ComingSoon(key: ValueKey('earnings'), title: 'Earnings', flow: 'D4'),
-      DriverTab.account => _ComingSoon(
-          key: const ValueKey('account'),
-          title: 'Account',
-          flow: 'D5',
-          line: widget.profile?.name,
-          // D4: time off and regular days live here too.
-          actions: [
-            OutlineButtonBox(
-              key: const Key('account.timeOff'),
-              label: 'Time off',
-              height: 54,
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TimeOffScreen())),
-            ),
-            const SizedBox(height: 10),
-            OutlineButtonBox(
-              key: const Key('account.regularDays'),
-              label: 'Your regular days',
-              height: 54,
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RegularDaysScreen())),
-            ),
-          ],
-        ),
+      DriverTab.earnings => EarningsScreen(key: ValueKey('earnings.$_opened')),
+      DriverTab.account => AccountScreen(key: ValueKey('account.$_opened'), profile: widget.profile),
     };
     return Scaffold(
       body: body,
       bottomNavigationBar: DriverTabBar(current: _tab, onSelect: _select),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({super.key, required this.title, required this.flow, this.line, this.actions = const []});
-
-  final String title;
-  final String flow;
-  final String? line;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(header: true, child: Text(title, style: AppText.display(28))),
-            if (line != null) ...[
-              const SizedBox(height: 8),
-              Text(line!, style: AppText.body(15)),
-            ],
-            const SizedBox(height: 12),
-            Text('This comes with flow $flow.', style: AppText.body(14, color: AppColors.muted)),
-            if (actions.isNotEmpty) ...[const SizedBox(height: 20), ...actions],
-          ],
-        ),
-      ),
     );
   }
 }

@@ -287,11 +287,15 @@ class HttpDriverApi implements DriverApi {
   Future<Driver> submitForReview() async => driverDetailFromJson(await _json('POST', '/v1/driver/submit'));
 
   @override
-  Future<PlanQuote> plan() async => planQuoteFromJson(await _get('/v1/driver/plan'));
+  Future<Plan> plan() async => planQuoteFromJson(await _get('/v1/driver/plan'));
 
   @override
   Future<SubscriptionPayment> claimPayment({DateTime? periodStart}) async => paymentFromJson(
       await _json('POST', '/v1/driver/payments', {if (periodStart != null) 'period_start': dateKey(periodStart)}));
+
+  @override
+  Future<Earnings> earnings([DateTime? month]) async =>
+      earningsFromJson(await _get('/v1/driver/earnings', query: month == null ? null : {'month': monthKey(month)}));
 
   /// No push channel in this build: screens refresh when opened, on resume
   /// and every [DriverApp.refreshEvery].

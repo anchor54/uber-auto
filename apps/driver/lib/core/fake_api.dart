@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'api.dart';
 import 'models.dart';
+import 'renewal_rules.dart';
 import 'schedule.dart';
 
 /// In-memory backend used in demo mode and in every test, on the injected
@@ -409,9 +410,14 @@ class FakeDriverApi implements DriverApi {
   Future<OfferList> offers() async {
     await _wait();
     _catchUpReview();
+    _catchUpRenewal();
     final d = _current;
-    if (d != null && d.status != DriverStatus.live) {
-      throw ApiException('not_eligible', 'Requests show once you are live.', state: _driverView(d));
+    if (d != null && !_eligible(d)) {
+      throw ApiException(
+        'not_eligible',
+        d.status == DriverStatus.live ? "Requests show while you're live with an active plan." : 'Requests show once you are live.',
+        state: _driverView(d),
+      );
     }
     _catchUp();
     final now = _now();
@@ -686,6 +692,7 @@ class FakeDriverApi implements DriverApi {
   Future<Driver> me() async {
     await _wait();
     _catchUpReview();
+    _catchUpRenewal();
     return _driverView(_signedInDriver());
   }
 
@@ -843,9 +850,7 @@ class FakeDriverApi implements DriverApi {
   /// next month for a live driver).
   (DateTime, DateTime) _period(_FakeDriver d) {
     final today = dateOnly(_now());
-    if (d.status == DriverStatus.live) {
-      return (DateTime(today.year, today.month + 1, 1), DateTime(today.year, today.month + 2, 0));
-    }
+    if (d.status == DriverStatus.live || d.status == DriverStatus.paused) return renewalPeriod(d.subscriptionUntil, today);
     return (today, DateTime(today.year, today.month + 1, 0));
   }
 
@@ -858,6 +863,7 @@ class FakeDriverApi implements DriverApi {
     final (start, end) = _period(d);
     final daysInMonth = DateTime(start.year, start.month + 1, 0).day;
     final daysLeft = end.day - start.day + 1;
+    final renewal = d.status == DriverStatus.live || d.status == DriverStatus.paused ? _renewal(d, plan) : null;
     return PlanQuote(
       plan: plan,
       amountDue: (plan.monthlyPrice * daysLeft + daysInMonth - 1) ~/ daysInMonth,
@@ -869,13 +875,22 @@ class FakeDriverApi implements DriverApi {
       payeeUpi: payeeUpi,
       status: d.status,
       latestPayment: d.payments.isEmpty ? null : d.payments.last,
+      state: renewal?.state,
+      price: plan.monthlyPrice,
+      subscriptionUntil: renewal == null ? null : d.subscriptionUntil,
+      dueDate: renewal?.dueDate,
+      graceEnd: renewal?.graceEnd,
+      holdUntil: renewal?.holdUntil,
+      latestClaim: d.payments.isEmpty ? null : d.payments.last,
+      renewal: renewal,
     );
   }
 
   @override
-  Future<PlanQuote> plan() async {
+  Future<Plan> plan() async {
     await _wait();
     _catchUpReview();
+    _catchUpRenewal();
     return _quote(_signedInDriver());
   }
 
@@ -883,8 +898,10 @@ class FakeDriverApi implements DriverApi {
   Future<SubscriptionPayment> claimPayment({DateTime? periodStart}) async {
     await _wait();
     _catchUpReview();
+    _catchUpRenewal();
     final d = _signedInDriver();
-    if (d.status != DriverStatus.approved && d.status != DriverStatus.paused) {
+    if (d.status == DriverStatus.live || d.status == DriverStatus.paused) return _claimRenewal(d, periodStart);
+    if (d.status != DriverStatus.approved) {
       throw ApiException('not_approved', 'Claims open once you are approved.', state: _driverView(d));
     }
     final quote = _quote(d);
@@ -953,8 +970,17 @@ class FakeDriverApi implements DriverApi {
       reviewedAt: _now(),
     );
     d.subscriptionUntil = p.periodEnd;
-    if (d.status == DriverStatus.approved || d.status == DriverStatus.paused) d.status = DriverStatus.live;
-    _push('driver_live');
+    switch (d.status) {
+      case DriverStatus.paused:
+        _reactivate(d);
+        _push('driver_reactivated');
+      case DriverStatus.live:
+        // D5: an on-time renewal ("Payment received. You're paid till 31 Dec.").
+        _push('driver_payment_confirmed');
+      default:
+        d.status = DriverStatus.live;
+        _push('driver_live');
+    }
     return true;
   }
 
@@ -1277,6 +1303,7 @@ class FakeDriverApi implements DriverApi {
     await _wait();
     _catchUp();
     if (days < 1 || days > 14) throw const ApiException('bad_request', 'days must be 1 to 14.');
+    _catchUpRenewal();
     _onMyWayCheck();
     final start = dateOnly(from ?? _now());
     final end = addDays(start, days - 1);
@@ -1881,6 +1908,375 @@ class FakeDriverApi implements DriverApi {
   List<RegularSlot> get regularSlots => [for (final s in _mySlots) _slotView(s)];
 
   // ---------------------------------------------------------------------------
+  // D5: subscription renewal (backend/API.md, "Subscription renewal (D5)").
+  // ---------------------------------------------------------------------------
+  //
+  // Ravi's renewal follows the backend's rules on the injected clock
+  // (renewal_rules.dart): the plan card's state, labels and chip; claims for
+  // the month due (full price, from 4 days before it; 409 not_due,
+  // already_claimed; 422 bad_period); no offers during the grace or while
+  // paused. Whenever the backend is read, what the sweeper would have done by
+  // now is done ([_catchUpRenewal]): the first read after the grace pauses
+  // an unpaid driver (unless a claim under 3 days old waits), handing his
+  // rides from today to hold_until to covers (D4's [coverTaken] and the demo's
+  // [autoCoverAfter] work on them); the first read after hold_until
+  // releases his slots. The admin's confirm reactivates: rides still finding
+  // a cover come back if their slot is still his; covered rides stay.
+
+  /// Sets Ravi's `subscription_until` (tests: "paid through 30 Nov").
+  void setSubscriptionUntil(DateTime until) {
+    final d = _drivers[demoPhone];
+    if (d == null) return;
+    d.subscriptionUntil = dateOnly(until);
+  }
+
+  /// The sweeper's subscription_lapse, now: pauses the signed-in driver (else
+  /// Ravi) if live, past the grace, unpaid and with no claim under 72 hours
+  /// old. Idempotent; does nothing otherwise.
+  void lapseNow() {
+    final d = _current ?? _drivers[demoPhone];
+    if (d != null && d.status == DriverStatus.live && _lapses(d)) _pause(d);
+  }
+
+  /// Receives offers now: live and paid through today.
+  bool _eligible(_FakeDriver d) {
+    final until = d.subscriptionUntil;
+    return d.status == DriverStatus.live && until != null && !until.isBefore(dateOnly(_now()));
+  }
+
+  bool _lapses(_FakeDriver d) {
+    final now = _now();
+    final paid = d.subscriptionUntil;
+    if (paid == null) return false;
+    final due = addDays(paid, 1);
+    final confirmed = d.payments.any((p) => p.status == PaymentStatus.confirmed && !p.periodStart.isAfter(due) && !p.periodEnd.isBefore(due));
+    DateTime? claim;
+    for (final p in d.payments) {
+      final at = p.claimedAt;
+      if (p.status == PaymentStatus.claimed && at != null && (claim == null || at.isAfter(claim))) claim = at;
+    }
+    return renewalLapses(paid, dateOnly(now), now, confirmed: confirmed, latestClaim: claim);
+  }
+
+  /// What the sweeper would have done by now: subscription_lapse and
+  /// release_held_slots for the driver whose run this is.
+  void _catchUpRenewal() {
+    final d = _drivers[_phone ?? demoPhone];
+    if (d == null) return;
+    if (d.status == DriverStatus.live && _lapses(d)) _pause(d);
+    final hold = d.holdUntil;
+    if (d.status == DriverStatus.paused && hold != null && dateOnly(_now()).isAfter(hold) && _mySlots.isNotEmpty) _releaseHeld();
+  }
+
+  /// subscription_lapse: paused, held for 7 days, the one-time switch off;
+  /// each assigned ride from today to hold_until with pickup ahead goes to
+  /// covers (on_the_way rides are left alone).
+  void _pause(_FakeDriver d) {
+    final now = _now();
+    final today = dateOnly(now);
+    final hold = addDays(today, renewalHoldDays);
+    d.status = DriverStatus.paused;
+    d.pausedAt = now;
+    d.holdUntil = hold;
+    if (_oneTimeOn) _setSwitch(false);
+    final rides = [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) &&
+            r.status == RideStatus.assigned &&
+            !r.isOneTime &&
+            !r.date.isBefore(today) &&
+            !r.date.isAfter(hold) &&
+            r.pickupAt.isAfter(now))
+          r,
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    for (final r in rides) {
+      _handToCovers(r, _pauseHold);
+    }
+    _push('driver_paused');
+  }
+
+  static const _pauseHold = 'pause';
+  static const _pauseRelease = 'pause_release';
+
+  /// release_held_slots: each slot still his is released (a slot offer for
+  /// a new regular driver); his rides of those slots go to covers.
+  void _releaseHeld() {
+    final now = _now();
+    final slots = _mySlots;
+    for (final s in slots) {
+      s.released = true;
+    }
+    final rides = [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) &&
+            r.status == RideStatus.assigned &&
+            r.pickupAt.isAfter(now) &&
+            slots.any((s) => s.seriesId == r.seriesId && s.weekday == r.date.weekday))
+          r,
+    ];
+    for (final r in rides) {
+      _handToCovers(r, _pauseRelease);
+    }
+    _push('driver_riders_released');
+  }
+
+  /// admin.confirm_payment for a paused driver: live again; rides of his
+  /// (still held) slots that are still finding a cover come back.
+  void _reactivate(_FakeDriver d) {
+    d.status = DriverStatus.live;
+    d.pausedAt = null;
+    d.holdUntil = null;
+    final now = _now();
+    final mine = _mySlots;
+    for (final c in [for (final c in _covers.values) if (c.leaveId == _pauseHold && c.status == CoverStatus.finding) c]) {
+      final r = _run[c.rideId];
+      if (r == null || !r.pickupAt.isAfter(now)) continue;
+      if (!mine.any((s) => s.seriesId == r.seriesId && s.weekday == r.date.weekday)) continue;
+      _covers.remove(c.rideId);
+      _handedOver.remove(r.id);
+      _run[r.id] = r.copyWith(status: RideStatus.assigned);
+    }
+  }
+
+  /// D5.3's "Your riders": riders of slots still his and of rides set aside
+  /// on [from]..[to], with how many of those rides are covered.
+  List<PausedRider> _pausedRiders(DateTime from, DateTime to) {
+    final names = <String, String>{};
+    final rides = <String, int>{};
+    final covered = <String, int>{};
+    for (final s in _mySlots) {
+      names[s.rider.id] = s.rider.name;
+    }
+    for (final c in _covers.values) {
+      final r = _run[c.rideId];
+      if (r == null || r.date.isBefore(from) || r.date.isAfter(to)) continue;
+      if (c.status == CoverStatus.skipped) continue;
+      names[r.rider.id] = r.rider.name;
+      rides[r.rider.id] = (rides[r.rider.id] ?? 0) + 1;
+      if (c.status == CoverStatus.covered) covered[r.rider.id] = (covered[r.rider.id] ?? 0) + 1;
+    }
+    final ids = names.keys.toList()..sort((a, b) => names[a]!.compareTo(names[b]!));
+    return [
+      for (final id in ids)
+        PausedRider(
+          riderId: id,
+          name: names[id]!,
+          firstName: names[id]!.split(' ').first,
+          rides: rides[id] ?? 0,
+          covered: covered[id] ?? 0,
+        ),
+    ];
+  }
+
+  String _days1(int n) => n == 1 ? 'day' : 'days';
+
+  /// subscription.get's `renewal` for a live or paused driver.
+  Renewal _renewal(_FakeDriver d, DriverPlan plan) {
+    final now = _now();
+    final today = dateOnly(now);
+    final (start, _) = renewalPeriod(d.subscriptionUntil, today);
+    final grace = renewalGraceEnd(start);
+    final latest = d.payments.isEmpty ? null : d.payments.last;
+    final claimOpen = d.payments.any((p) => p.status == PaymentStatus.claimed);
+    final confirmed = d.payments.any((p) => p.status == PaymentStatus.confirmed && sameDay(p.periodStart, start));
+    final state = renewalStateOf(d.status, d.subscriptionUntil, today, claimWaiting: claimOpen);
+    final month = monthName(start);
+    final paidTill = d.subscriptionUntil;
+    var label = '';
+    String? chip;
+    String? warning;
+    int? daysLeft;
+    DateTime? since;
+    DateTime? hold;
+    var holdPassed = false;
+    var riders = const <PausedRider>[];
+    switch (state) {
+      case RenewalState.due:
+        final n = renewalDaysLeft(start, today);
+        daysLeft = n;
+        label = n == 0 ? '$month fee due today' : '$month fee due · $n ${_days1(n)} left';
+        chip = n == 0 ? 'Due today' : 'Due · $n ${_days1(n)} left';
+        warning = "If we haven't received it by ${formatDayMonth(grace)}, your account pauses and your riders' rides go to other "
+            'drivers until you pay.';
+      case RenewalState.claimed:
+        final open = d.payments.lastWhere((p) => p.status == PaymentStatus.claimed);
+        label = 'Checking your payment · paid on ${formatDayMonth(open.claimedAt ?? now)}';
+      case RenewalState.paid:
+        label = 'Paid till ${paidTill == null ? '' : formatDayMonth(paidTill)} · next fee due ${formatDayMonth(start)}';
+      case RenewalState.paused:
+        since = dateOnly(d.pausedAt ?? now);
+        label = 'Paused since ${formatDayMonth(since)}';
+        chip = label;
+        hold = d.holdUntil;
+        if (hold != null) {
+          holdPassed = today.isAfter(hold);
+          warning = holdPassed
+              ? 'Your riders have been offered to other drivers.'
+              : 'After ${formatDayMonth(hold)}, your riders are offered other regular drivers and may not come back.';
+          riders = _pausedRiders(since, hold);
+        }
+    }
+    return Renewal(
+      state: state,
+      month: month,
+      monthStart: start,
+      dueDate: start,
+      graceEnd: grace,
+      payByLabel: '${formatDate(grace)}, 11:59 PM',
+      daysLeftToPay: daysLeft,
+      label: label,
+      chip: chip,
+      paidTill: paidTill,
+      pausedAt: state == RenewalState.paused ? d.pausedAt : null,
+      pausedSince: since,
+      holdUntil: hold,
+      holdPassed: holdPassed,
+      riders: riders,
+      latestClaim: latest,
+      claimOpen: claimOpen,
+      canClaim: !claimOpen && !confirmed && renewalClaimAllowed(start, today),
+      warning: warning,
+    );
+  }
+
+  /// driver.claim_payment for a live or paused driver: the month due, full price.
+  SubscriptionPayment _claimRenewal(_FakeDriver d, DateTime? periodStart) {
+    final now = _now();
+    final today = dateOnly(now);
+    final (start, end) = renewalPeriod(d.subscriptionUntil, today);
+    if (periodStart != null) {
+      final p = monthStartOf(periodStart);
+      if (p.isBefore(start)) {
+        for (final x in d.payments.reversed) {
+          if ((x.status == PaymentStatus.claimed || x.status == PaymentStatus.confirmed) && !x.periodEnd.isBefore(p)) {
+            throw ApiException('already_claimed', "You've already told us about this payment.", state: x);
+          }
+        }
+        throw ApiException('bad_period', 'The month due now is ${monthName(start)}.');
+      }
+      if (p.isAfter(start)) {
+        throw ApiException(
+          'not_due',
+          renewalClaimAllowed(p, today)
+              ? 'Pay for ${monthName(start)} first.'
+              : 'You can pay for ${monthName(p)} from ${formatDayMonth(addDays(p, -claimEarlyDays))}.',
+          state: _driverView(d),
+        );
+      }
+    }
+    for (final p in d.payments.reversed) {
+      if (p.status == PaymentStatus.claimed || (p.status == PaymentStatus.confirmed && sameDay(p.periodStart, start))) {
+        throw ApiException('already_claimed', "You've already told us about this payment.", state: p);
+      }
+    }
+    if (!renewalClaimAllowed(start, today)) {
+      throw ApiException(
+        'not_due',
+        'You can pay for ${monthName(start)} from ${formatDayMonth(addDays(start, -claimEarlyDays))}.',
+        state: _driverView(d),
+      );
+    }
+    final plan = _planFor(d.vehicle);
+    final p = SubscriptionPayment(
+      id: 'pay_${++_ids}',
+      periodStart: start,
+      periodEnd: end,
+      amount: plan?.monthlyPrice ?? 0,
+      reference: d.reference,
+      status: PaymentStatus.claimed,
+      claimedAt: now,
+    );
+    d.payments.add(p);
+    final after = autoReviewAfter;
+    if (after != null) {
+      Timer(after, () {
+        if (identical(d.payments.last, p)) _confirm(d);
+      });
+    }
+    return p;
+  }
+
+  @override
+  Future<Earnings> earnings([DateTime? month]) async {
+    await _wait();
+    _catchUp();
+    _catchUpRenewal();
+    final now = _now();
+    final m = monthStartOf(month ?? now);
+    final end = monthEndOf(m);
+    final done = [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) && r.status == RideStatus.completed && !r.date.isBefore(m) && !r.date.isAfter(end)) r,
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+    var upi = 0, cash = 0, notPaid = 0, upiCount = 0, cashCount = 0, notPaidCount = 0;
+    final unpaid = <UnpaidRide>[];
+    for (final r in done) {
+      switch (r.driverPaidMark) {
+        case PaymentMark.upi:
+          upi += r.fare;
+          upiCount++;
+        case PaymentMark.cash:
+          cash += r.fare;
+          cashCount++;
+        default:
+          notPaid += r.fare;
+          notPaidCount++;
+          unpaid.add(UnpaidRide(
+            rideId: r.id,
+            date: r.date,
+            pickupTime: r.pickupAt.hour * 60 + r.pickupAt.minute,
+            riderId: r.rider.id,
+            riderName: r.rider.name,
+            fare: r.fare,
+            driverPaidMark: r.driverPaidMark,
+          ));
+      }
+    }
+    return Earnings(
+      month: m,
+      monthName: monthName(m),
+      upi: upi,
+      cash: cash,
+      upiCount: upiCount,
+      cashCount: cashCount,
+      notPaid: notPaid,
+      notPaidCount: notPaidCount,
+      rides: done.length,
+      unpaidRides: unpaid,
+      regularRiders: _earningsRiders(),
+    );
+  }
+
+  /// One row per series whose slots are still his.
+  List<EarningsRider> _earningsRiders() {
+    final bySeries = <String, List<_FakeSlot>>{};
+    for (final s in _mySlots) {
+      (bySeries[s.seriesId] ??= []).add(s);
+    }
+    final out = <EarningsRider>[];
+    for (final e in bySeries.entries) {
+      final slots = e.value;
+      final rider = slots.first.rider;
+      final rides = [for (final r in _run.values) if (r.seriesId == e.key) r]..sort((a, b) => a.date.compareTo(b.date));
+      final days = ({for (final s in slots) s.weekday}.toList()..sort()).map(weekdayShort).join(', ');
+      final ways = {for (final s in slots) s.direction}.length > 1 ? 'both ways' : 'one way';
+      final first = rides.isEmpty ? dateOnly(_now()) : rides.first.date;
+      out.add(EarningsRider(
+        riderId: rider.id,
+        name: rider.name,
+        initials: rider.initials,
+        seriesId: e.key,
+        days: days,
+        ways: ways,
+        since: formatDayMonth(first).split(' ').last,
+        fare: rides.isEmpty ? 0 : rides.first.fare,
+      ));
+    }
+    out.sort((a, b) => a.name.compareTo(b.name));
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
   // D6: one-time rides (backend/API.md, "One-time rides").
   // ---------------------------------------------------------------------------
   //
@@ -1971,7 +2367,7 @@ class FakeDriverApi implements DriverApi {
   Future<OneTimeStatus> setOneTimeRequests(bool open, {double? lat, double? lng}) async {
     await _wait();
     final d = _current;
-    if (open && d != null && (d.status != DriverStatus.live)) {
+    if (open && d != null && !_eligible(d)) {
       throw const ApiException('not_eligible', 'One-time requests need you live with an active plan.');
     }
     _setSwitch(open);
@@ -2209,6 +2605,10 @@ class _FakeCover {
 
 class _FakeDriver {
   _FakeDriver({required this.id, required this.phone, required this.name, required this.city, required this.reference});
+
+  /// D5: set on pause, cleared on reactivation.
+  DateTime? pausedAt;
+  DateTime? holdUntil;
 
   final String id;
   final String phone;
