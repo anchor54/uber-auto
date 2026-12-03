@@ -119,7 +119,10 @@ class PrimaryButton extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (icon != null) ...[Icon(icon, size: 18, color: textColor), const SizedBox(width: 6)],
-                          Text(label, style: AppText.body(16, weight: FontWeight.w600, color: textColor)),
+                          Flexible(
+                            child: Text(label,
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(16, weight: FontWeight.w600, color: textColor)),
+                          ),
                         ],
                       ),
               ),

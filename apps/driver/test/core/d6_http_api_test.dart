@@ -141,7 +141,7 @@ void main() {
 
     test('interest after the window: 409 offer_closed', () async {
       final api = apiWith((_) => json({'code': 'offer_closed', 'message': 'This request has closed.', 'state': offerJson()}, 409));
-      expect(() => api.markInterested('of-77'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'offer_closed')));
+      await expectLater(api.markInterested('of-77'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'offer_closed')));
       expect(sent.single.url.path, '/v1/offers/of-77/mark-interested');
     });
   });

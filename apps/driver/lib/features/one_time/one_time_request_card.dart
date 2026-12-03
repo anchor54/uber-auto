@@ -217,25 +217,24 @@ class _OneTimeRequestCardState extends State<OneTimeRequestCard> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: _outcome != null
                   ? PrimaryButton(label: 'OK', onPressed: () => Navigator.of(context).maybePop())
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: OutlineButtonBox(label: 'Not for me', height: 54, onPressed: _busy || o.interested ? null : _notForMe),
+                  : o.interested
+                      // Full width: "Interested · waiting" doesn't fit half a small phone.
+                      ? const PrimaryButton(
+                          label: 'Interested · waiting',
+                          icon: Icons.check,
+                          color: AppColors.greenDark,
+                          textColor: AppColors.green,
+                          onPressed: null,
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: OutlineButtonBox(label: 'Not for me', height: 54, onPressed: _busy ? null : _notForMe)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: PrimaryButton(label: "I'm interested", loading: _busy, onPressed: open ? _interested : null),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: o.interested
-                              ? PrimaryButton(
-                                  label: 'Interested · waiting',
-                                  icon: Icons.check,
-                                  color: AppColors.greenDark,
-                                  textColor: AppColors.green,
-                                  onPressed: null,
-                                )
-                              : PrimaryButton(label: "I'm interested", loading: _busy, onPressed: open ? _interested : null),
-                        ),
-                      ],
-                    ),
             ),
           ],
         ),

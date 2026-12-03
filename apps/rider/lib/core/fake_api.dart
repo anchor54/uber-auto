@@ -1781,8 +1781,9 @@ class FakeRiderApi implements RiderApi {
 
   @override
   Future<OneTimeQuote> oneTimeQuote({required Place pickup, required Place drop, DateTime? pickupAt}) async {
-    await _wait();
+    // Checked before any wait, so the switch as it is at the call decides.
     if (!oneTimeRidesEnabled) throw _off;
+    await _wait();
     _checkPlaces(pickup, drop);
     _checkLater(pickupAt);
     final km = roadKm(pickup, drop);
@@ -1818,8 +1819,9 @@ class FakeRiderApi implements RiderApi {
     required RideType rideType,
     PaymentMethod? payment,
   }) async {
-    await _wait();
+    // Checked before any wait, so the switch as it is at the call decides.
     if (!oneTimeRidesEnabled) throw _off;
+    await _wait();
     _runScript();
     _checkPlaces(pickup, drop);
     _checkLater(pickupAt);
@@ -1867,8 +1869,9 @@ class FakeRiderApi implements RiderApi {
 
   @override
   Future<Ride> retryOneTime(String rideId) async {
-    await _wait();
+    // Checked before any wait, so the switch as it is at the call decides.
     if (!oneTimeRidesEnabled) throw _off;
+    await _wait();
     final r = _find(rideId);
     if (!r.isOneTime || r.status != RideStatus.failed) {
       throw ApiException('not_failed', 'Only a ride with no driver found can be tried again.', state: r);
