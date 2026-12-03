@@ -24,12 +24,15 @@ import (
 
 // openRideOffer opens round [round] of a one-ride offer for a needs_driver
 // ride (locked by the caller). Recipients: live, paid drivers of the ride's
-// vehicle type and city, minus the ride's previous driver, minus drivers
-// who said "Not for me" to an earlier round of this ride. With nobody to
-// offer it to, or no time left before pickup, the ride fails (no_driver).
+// vehicle type and city, minus the ride's previous driver (the one whose
+// change started it), minus drivers who said "Not for me", clashed or
+// withdrew in an earlier round of this ride. Interest still standing from
+// the previous round carries over; later rounds push only drivers who
+// haven't said they're interested. With nobody to offer it to, or (rounds
+// 2 and 3) pickup less than 10 minutes away, the ride fails (no_driver).
 func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rideCtx, round int, now time.Time) error {
 	window := s.cfg().RideWindow
-	if !now.Add(window).Before(r.PickupAt) && round > 1 {
+	if !scheduling.RideRoundAllowed(round, r.PickupAt, now) {
 		return s.failRide(ctx, tx, r, c, "no_driver", now)
 	}
 	exclude := uuid.Nil
@@ -41,7 +44,11 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 		  and not exists (select 1 from offer_recipients rr join offers o on o.id = rr.offer_id
 		                  where o.ride_id = $5 and o.kind = 'ride' and rr.driver_id = d.user_id
 		                    and (rr.dismissed_at is not null or rr.result in ('clashed', 'withdrew')))
-		order by d.name, d.user_id`, s.today(now), c.Series.VehicleType, c.Series.City, exclude, r.ID)
+		  -- free pool only: not on leave or their day off that date
+		  and d.day_off is distinct from $7
+		  and not exists (select 1 from driver_leave l where l.driver_id = d.user_id and l.cancelled_at is null
+		                  and l.from_date <= $6 and l.to_date >= $6)
+		order by d.name, d.user_id`, s.today(now), c.Series.VehicleType, c.Series.City, exclude, r.ID, r.LocalDate, scheduling.ISOWeekday(r.LocalDate))
 	if err != nil {
 		return err
 	}
@@ -52,34 +59,86 @@ func (s *Service) openRideOffer(ctx context.Context, tx pgx.Tx, r rideRow, c rid
 	if len(recipients) == 0 {
 		return s.failRide(ctx, tx, r, c, "no_driver", now)
 	}
+	carried := map[uuid.UUID]time.Time{}
+	if round > 1 {
+		rows, err := tx.Query(ctx, `select rr.driver_id, rr.interested_at from offer_recipients rr join offers o on o.id = rr.offer_id
+			where o.ride_id = $1 and o.kind = 'ride' and o.round = $2 and rr.interested_at is not null
+			  and rr.withdrawn_at is null and rr.result is null
+			order by o.opened_at desc`, r.ID, round-1)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var d uuid.UUID
+			var at time.Time
+			if err := rows.Scan(&d, &at); err != nil {
+				rows.Close()
+				return err
+			}
+			if _, ok := carried[d]; !ok {
+				carried[d] = at
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	reason := rideReason(r)
+	var excl *uuid.UUID
+	if exclude != uuid.Nil {
+		excl = &exclude
+	}
 	expires := now.Add(window)
 	var offerID uuid.UUID
-	err = tx.QueryRow(ctx, `insert into offers (kind, series_id, slot_id, ride_id, round, status, opened_at, expires_at, created_at)
-		values ('ride', $1, $2, $3, $4, 'open', $5, $6, $5) returning id`, r.SeriesID, r.SlotID, r.ID, round, now, expires).Scan(&offerID)
+	err = tx.QueryRow(ctx, `insert into offers (kind, series_id, slot_id, ride_id, round, status, opened_at, expires_at, exclude_driver_id, reason, created_at)
+		values ('ride', $1, $2, $3, $4, 'open', $5, $6, $7, $8, $5) returning id`, r.SeriesID, r.SlotID, r.ID, round, now, expires, excl, reason).Scan(&offerID)
 	if err != nil {
 		return err
 	}
 	tz := c.Series.TimeZone
-	line := fmt.Sprintf("%s %s at %s · %s → %s · ₹%d", r.LocalDate.Format("Mon"), r.LocalDate.Format("2 Jan"),
-		s.localClock(r.PickupAt, tz), label(c.From.Label, "Pickup"), label(c.To.Label, "Drop-off"), r.Fare)
-	data := rideData(r)
-	data["offer_id"] = offerID.String()
+	day := r.LocalDate.Format("Mon")
+	at := s.localClock(r.PickupAt, tz)
+	route := fmt.Sprintf("%s → %s", label(c.From.Label, "Pickup"), label(c.To.Label, "Drop-off"))
+	line := fmt.Sprintf("One ride to cover: %s %s at %s, %s, ₹%d", day, r.LocalDate.Format("2 Jan"), at, route, r.Fare)
 	title := "One ride"
 	if round > 1 {
 		title = "Still open"
+		line = fmt.Sprintf("Still open: one ride to cover, %s %s at %s, %s, ₹%d", day, r.LocalDate.Format("2 Jan"), at, route, r.Fare)
 	}
+	data := rideData(r)
+	data["offer_id"] = offerID.String()
 	for _, d := range recipients {
-		if _, err := tx.Exec(ctx, `insert into offer_recipients (offer_id, driver_id, notified_at, created_at) values ($1, $2, $3, $3)`,
-			offerID, d, now); err != nil {
+		var interested *time.Time
+		if at, ok := carried[d]; ok {
+			interested = &at
+		}
+		if _, err := tx.Exec(ctx, `insert into offer_recipients (offer_id, driver_id, notified_at, interested_at, created_at) values ($1, $2, $3, $4, $3)`,
+			offerID, d, now, interested); err != nil {
 			return err
+		}
+		if interested != nil {
+			continue
 		}
 		if err := s.push(ctx, tx, now, d, "offer_ride", title, line, data); err != nil {
 			return err
 		}
 	}
 	return event(ctx, tx, now, nil, "offer", offerID, "offer.opened", map[string]any{
-		"kind": "ride", "ride_id": r.ID, "round": round, "recipients": len(recipients), "expires_at": expires,
+		"kind": "ride", "ride_id": r.ID, "round": round, "recipients": len(recipients), "expires_at": expires, "reason": reason,
 	})
+}
+
+// rideReason is why a ride needs a driver (offers.reason): the ride's own
+// reason, else a rider's change (a previous driver) or no slot driver.
+func rideReason(r rideRow) string {
+	if r.NeedsDriverReason != nil && *r.NeedsDriverReason != "" {
+		return *r.NeedsDriverReason
+	}
+	if r.PreviousDriverID != nil {
+		return "rider_change"
+	}
+	return "no_slot_driver"
 }
 
 // failRide ends a ride nobody could take: failed with [reason]; the rider
@@ -102,7 +161,7 @@ func (s *Service) failRide(ctx context.Context, tx pgx.Tx, r rideRow, c rideCtx,
 		return err
 	}
 	return s.push(ctx, tx, now, r.RiderID, "ride_failed", "No driver for this ride",
-		fmt.Sprintf("We couldn't find a driver for your %s ride on %s. Please make your own way.",
+		fmt.Sprintf("We couldn't find a driver for your %s ride on %s. Please make your own way. Nothing is owed.",
 			s.localClock(r.PickupAt, c.Series.TimeZone), dayWord(r.LocalDate)), rideData(r))
 }
 
@@ -183,8 +242,9 @@ func (s *Service) tryRideDriver(ctx context.Context, o offerRow, cand Candidate)
 			res = stop
 			return s.closeRideOffers(ctx, tx, r.ID, outcomeFor(r.Status), now)
 		}
-		if !now.Before(r.PickupAt) {
-			// Too late to hand it to anyone: finishRideNoFit fails it.
+		if !now.Before(r.PickupAt) || (r.PickupAt.Sub(now) < scheduling.RideTooLateBefore && now.Sub(off.ExpiresAt) > lateSweep) {
+			// Too late to hand it to anyone: pickup passed, or a late sweep
+			// (an outage) with under 10 minutes left. finishRideNoFit fails it.
 			res = tryNext
 			return nil
 		}
@@ -220,6 +280,10 @@ func (s *Service) tryRideDriver(ctx context.Context, o offerRow, cand Candidate)
 	return res, err
 }
 
+// lateSweep is how far past expires_at a close counts as a late sweep (the
+// sweeper runs every minute).
+const lateSweep = 2 * time.Minute
+
 func outcomeFor(status string) string {
 	switch status {
 	case lifecycle.Assigned, lifecycle.OnTheWay, lifecycle.Completed, lifecycle.RiderNoShow:
@@ -236,6 +300,9 @@ func outcomeFor(status string) string {
 func (s *Service) rideClash(ctx context.Context, tx pgx.Tx, d driverRow, r rideRow, c rideCtx) (bool, string, error) {
 	if d.DayOff != nil && *d.DayOff == scheduling.ISOWeekday(r.LocalDate) {
 		return true, "day off", nil
+	}
+	if on, err := onLeave(ctx, tx, d.ID, r.LocalDate); err != nil || on {
+		return on, "leave", err
 	}
 	cand := scheduling.Trip{Pickup: r.PickupAt, Drop: r.DropAt, From: c.From.point(), To: c.To.point(), Label: "ride " + r.ID.String()}
 	existing, err := s.driverTrips(ctx, tx, d.ID, uuid.Nil, r.PickupAt.Add(-24*time.Hour), r.PickupAt.Add(24*time.Hour))
@@ -292,14 +359,27 @@ func (s *Service) assignRide(ctx context.Context, tx pgx.Tx, off offerRow, r rid
 	at := s.localClock(r.PickupAt, tz)
 	data := rideData(r)
 	data["offer_id"] = off.ID.String()
+	info, err := readDriverInfo(ctx, tx, d.ID)
+	if err != nil {
+		return err
+	}
+	cover := label(FirstName(d.Name), "A driver")
 	if err := s.push(ctx, tx, now, r.RiderID, "ride_driver_found", "New driver",
-		fmt.Sprintf("%s will pick you up at %s on %s.", label(FirstName(d.Name), "A driver"), at, dayWord(r.LocalDate)), data); err != nil {
+		fmt.Sprintf("%s (%s, %s) will pick you up %s at %s.", cover, info.VehicleType, info.VehicleNumber, dayWord(r.LocalDate), at), data); err != nil {
 		return err
 	}
 	if err := s.push(ctx, tx, now, d.ID, "offer_won", "You got it",
-		fmt.Sprintf("One ride: %s %s at %s, %s, %s → %s.", r.LocalDate.Format("Mon"), r.LocalDate.Format("2 Jan"), at,
-			c.riderFirst(), label(c.From.Label, "Pickup"), label(c.To.Label, "Drop-off")), data); err != nil {
+		fmt.Sprintf("You're covering %s, %s %s.", c.riderFirst(), r.LocalDate.Format("Mon"), at), data); err != nil {
 		return err
+	}
+	// The slot's regular driver is told who covers, so their week is right.
+	if sl, err := slotOf(ctx, tx, r); err != nil {
+		return err
+	} else if sl != nil && sl.DriverID != nil && *sl.DriverID != d.ID {
+		if err := s.push(ctx, tx, now, *sl.DriverID, "ride_covered", "Ride covered",
+			fmt.Sprintf("%s is covering your %s ride with %s.", cover, dayWord(r.LocalDate), c.riderFirst()), data); err != nil {
+			return err
+		}
 	}
 	return s.tellLosers(ctx, tx, off.ID, d.ID, now, data)
 }

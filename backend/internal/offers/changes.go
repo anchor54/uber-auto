@@ -157,7 +157,12 @@ func (s *Service) fitRide(ctx context.Context, tx pgx.Tx, d driverRow, r rideRow
 	if err != nil {
 		return scheduling.FitResult{}, err
 	}
-	return scheduling.Fit(scheduling.FitInput{Ride: cand, Date: r.LocalDate, DayOff: d.DayOff, Others: others, Travel: zeroSafe(speed)}), nil
+	date := scheduling.DateOf(pickup, s.loc(c.Series.TimeZone))
+	leave, err := leaveDays(ctx, tx, d.ID, date, date)
+	if err != nil {
+		return scheduling.FitResult{}, err
+	}
+	return scheduling.Fit(scheduling.FitInput{Ride: cand, Date: date, DayOff: d.DayOff, Leave: leave, Others: others, Travel: zeroSafe(speed)}), nil
 }
 
 func fitView(res scheduling.FitResult, d *driverRow, what, when string) FitView {

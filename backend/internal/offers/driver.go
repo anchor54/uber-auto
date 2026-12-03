@@ -279,7 +279,7 @@ func (s *Service) interestChange(ctx context.Context, driverID, offerID uuid.UUI
 		err = tx.QueryRow(ctx, "select interested_at from offer_recipients where offer_id = $1 and driver_id = $2 for update",
 			offerID, driverID).Scan(&interestedAt)
 		if noRows(err) {
-			return errNotFound("offer")
+			return errf(403, "not_a_recipient", "This request wasn't sent to you.")
 		}
 		if err != nil {
 			return err

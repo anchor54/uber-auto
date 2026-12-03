@@ -52,7 +52,8 @@ type config struct {
 // WithSeed picks the seed: "spec" (default; the doc's Integration tests
 // seed), "r2" (the R2+D3 doc's seed: Priya's and Ankit's active series
 // with Ravi, the live drivers, the admin, no rides), "r3" (r2 plus Priya's
-// Mon/Wed/Fri 18:30 return slots with Ravi), "d1" (the D1 doc's seed: config and plans, rider Priya, the admin
+// Mon/Wed/Fri 18:30 return slots with Ravi), "r4" (r2 plus Ravi's Sunday
+// day off and Kavya's Wednesday 09:00 series with Anil), "d1" (the D1 doc's seed: config and plans, rider Priya, the admin
 // "Admin"; no drivers) or "empty" (config only: ride types, fare rules and
 // plans, no users).
 func WithSeed(name string) Option { return func(c *config) { c.seed = name } }
@@ -183,6 +184,17 @@ func Start(t *testing.T, opts ...Option) *Env {
 		ids, err := seed.R3(ctx, pool)
 		if err != nil {
 			t.Fatalf("testkit: r3 seed: %v", err)
+		}
+		for name, id := range ids {
+			env.users[name] = id
+			env.names[id] = name
+		}
+	case "r4":
+		// R4+D4: the r2 seed plus Ravi's Sunday day off and Kavya's
+		// Wednesday 09:00 series with Anil. No rides.
+		ids, err := seed.R4(ctx, pool)
+		if err != nil {
+			t.Fatalf("testkit: r4 seed: %v", err)
 		}
 		for name, id := range ids {
 			env.users[name] = id

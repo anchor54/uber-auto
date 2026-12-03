@@ -53,13 +53,17 @@ type rideRow struct {
 	Version          int
 	SkipReason       *string
 	RiderChanged     bool
+	// R4: driven by someone other than the slot's driver; why it needs (or
+	// needed) a driver.
+	IsCover           bool
+	NeedsDriverReason *string
 }
 
 const rideCols = `id, series_id, slot_id, rider_id, driver_id, previous_driver_id, local_date, pickup_at, drop_at, busy_until,
 	status, reminder_sent_at, on_the_way_at, arrived_at, picked_up_at, completed_at, no_show_at, failed_at, pin,
 	late_notice_at, give_up_reason, fail_reason, close_reason, driver_paid_mark, driver_paid_at, rider_paid_mark,
 	rider_paid_at, rider_stars, rider_tags, rider_note, rated_at, driver_flags, flagged_at, fare_snapshot, version,
-	skip_reason, rider_changed`
+	skip_reason, rider_changed, is_cover, needs_driver_reason`
 
 func scanRide(row pgx.Row) (rideRow, error) {
 	var r rideRow
@@ -67,7 +71,7 @@ func scanRide(row pgx.Row) (rideRow, error) {
 		&r.DropAt, &r.BusyUntil, &r.Status, &r.ReminderSentAt, &r.OnTheWayAt, &r.ArrivedAt, &r.PickedUpAt, &r.CompletedAt,
 		&r.NoShowAt, &r.FailedAt, &r.Pin, &r.LateNoticeAt, &r.GiveUpReason, &r.FailReason, &r.CloseReason,
 		&r.DriverPaidMark, &r.DriverPaidAt, &r.RiderPaidMark, &r.RiderPaidAt, &r.RiderStars, &r.RiderTags, &r.RiderNote,
-		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version, &r.SkipReason, &r.RiderChanged)
+		&r.RatedAt, &r.DriverFlags, &r.FlaggedAt, &r.Fare, &r.Version, &r.SkipReason, &r.RiderChanged, &r.IsCover, &r.NeedsDriverReason)
 	return r, err
 }
 
@@ -88,6 +92,8 @@ type rideCtx struct {
 	RiderName  string
 	RiderPhone string
 	Driver     *driverInfo
+	// The driver who had the ride before it needed a driver.
+	PreviousName string
 }
 
 type driverInfo struct {
@@ -138,6 +144,11 @@ func (s *Service) rideContext(ctx context.Context, q querier, r rideRow) (rideCt
 			return c, err
 		}
 		c.Driver = d
+	}
+	if r.PreviousDriverID != nil && (r.Status == lifecycle.NeedsDriver || r.Status == lifecycle.Failed) {
+		if err := q.QueryRow(ctx, "select name from drivers where user_id = $1", *r.PreviousDriverID).Scan(&c.PreviousName); err != nil && !noRows(err) {
+			return c, err
+		}
 	}
 	return c, nil
 }
@@ -239,6 +250,26 @@ type RideView struct {
 	DriverFlags    []string `json:"driver_flags"`
 	// For a driver: false when the ride was handed to another driver.
 	Mine *bool `json:"mine,omitempty"`
+
+	// R4: a cover drives it (not the slot's driver); why it needs a driver
+	// and the rider's R4.1 line; an offer (one-ride, or the slot's) is
+	// running for it; the slot's regular driver and their next ride date.
+	IsCover               bool        `json:"is_cover"`
+	NeedsDriverReason     *string     `json:"needs_driver_reason"`
+	ReasonLine            *string     `json:"reason_line"`
+	Finding               bool        `json:"finding"`
+	Offer                 *OfferBrief `json:"offer"`
+	RegularDriver         *RidePerson `json:"regular_driver"`
+	RegularDriverNextDate *string     `json:"regular_driver_next_date"`
+}
+
+// OfferBrief is the progress of the offer running for a ride.
+type OfferBrief struct {
+	ID        uuid.UUID `json:"id"`
+	Kind      string    `json:"kind"`
+	Round     int       `json:"round"`
+	Status    string    `json:"status"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (s *Service) rideView(ctx context.Context, q querier, r rideRow, forRider bool) (RideView, error) {
@@ -246,7 +277,73 @@ func (s *Service) rideView(ctx context.Context, q querier, r rideRow, forRider b
 	if err != nil {
 		return RideView{}, err
 	}
-	return s.buildRideView(r, c, forRider), nil
+	v := s.buildRideView(r, c, forRider)
+	return v, s.coverFields(ctx, q, r, c, &v)
+}
+
+// coverFields fills R4's fields that need the database: the running offer,
+// the slot's regular driver and (for a cover) their next ride.
+func (s *Service) coverFields(ctx context.Context, q querier, r rideRow, c rideCtx, v *RideView) error {
+	if r.Status == lifecycle.NeedsDriver {
+		var o OfferBrief
+		err := q.QueryRow(ctx, `select id, kind, round, status, expires_at from offers
+			where status in ('open', 'closing') and ((kind = 'ride' and ride_id = $1) or (kind = 'slot' and slot_id = $2))
+			order by opened_at desc limit 1`, r.ID, r.SlotID).Scan(&o.ID, &o.Kind, &o.Round, &o.Status, &o.ExpiresAt)
+		if err == nil {
+			v.Finding, v.Offer = true, &o
+		} else if !noRows(err) {
+			return err
+		}
+	}
+	sl, err := slotOf(ctx, q, r)
+	if err != nil || sl == nil || sl.DriverID == nil {
+		return err
+	}
+	reg, err := readDriverInfo(ctx, q, *sl.DriverID)
+	if err != nil {
+		return err
+	}
+	v.RegularDriver = &RidePerson{ID: reg.ID, Name: reg.Name, FirstName: FirstName(reg.Name), Phone: reg.Phone}
+	if !r.IsCover && (r.DriverID == nil || *r.DriverID == reg.ID) {
+		if r.Status != lifecycle.NeedsDriver && r.Status != lifecycle.Failed {
+			return nil
+		}
+	}
+	var next time.Time
+	err = q.QueryRow(ctx, `select local_date from rides where series_id = $1 and driver_id = $2 and local_date > $3
+		and status in ('assigned', 'on_the_way') order by local_date limit 1`, r.SeriesID, reg.ID, r.LocalDate).Scan(&next)
+	if err == nil {
+		v.RegularDriverNextDate = ptr(scheduling.FormatDate(next))
+	} else if !noRows(err) {
+		return err
+	}
+	return nil
+}
+
+// reasonLine is R4.1's reason for a ride that needs (or failed to find) a
+// driver.
+func reasonLine(r rideRow, prev string) *string {
+	if r.Status != lifecycle.NeedsDriver && r.Status != lifecycle.Failed {
+		return nil
+	}
+	day := dayWord(r.LocalDate)
+	switch deref(r.NeedsDriverReason) {
+	case "leave":
+		return ptr(prev + " is off on " + day)
+	case "gave_up":
+		return ptr(prev + " can't make this ride")
+	case "no_on_my_way":
+		return ptr(prev + " hasn't started yet")
+	case "rider_change":
+		return ptr("Your new time doesn't fit " + prev + "'s day")
+	case "slot_released":
+		return ptr(prev + " has stopped driving you on " + day + "s")
+	case "day_off_change":
+		return ptr(prev + "'s day off is now " + day)
+	case "no_slot_driver":
+		return ptr("No regular driver on " + day + "s yet")
+	}
+	return nil
 }
 
 func (s *Service) buildRideView(r rideRow, c rideCtx, forRider bool) RideView {
@@ -282,6 +379,12 @@ func (s *Service) buildRideView(r rideRow, c rideCtx, forRider bool) RideView {
 		v.Pin = r.Pin // null while there is no PIN step (HLD)
 	}
 	v.StateLabel = stateLabel(r, c)
+	v.IsCover, v.NeedsDriverReason = r.IsCover, r.NeedsDriverReason
+	prev := "Your driver"
+	if c.PreviousName != "" {
+		prev = FirstName(c.PreviousName)
+	}
+	v.ReasonLine = reasonLine(r, prev)
 	return v
 }
 

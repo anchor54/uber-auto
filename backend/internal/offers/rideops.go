@@ -269,7 +269,7 @@ func (s *Service) GiveUp(ctx context.Context, driverID, rideID uuid.UUID, reason
 			why = &reason
 		}
 		if err := changeStatus(ctx, tx, r, lifecycle.NeedsDriver, now,
-			"driver_id = null, previous_driver_id = $5, give_up_reason = $6, reminder_sent_at = null", driverID, why); err != nil {
+			"driver_id = null, previous_driver_id = $5, give_up_reason = $6, reminder_sent_at = null, needs_driver_reason = 'gave_up'", driverID, why); err != nil {
 			return err
 		}
 		if err := rideEvent(ctx, tx, now, &driverID, r, "ride.given_up", lifecycle.NeedsDriver,
@@ -285,7 +285,7 @@ func (s *Service) GiveUp(ctx context.Context, driverID, rideID uuid.UUID, reason
 				c.driverFirst(), s.localClock(r.PickupAt, c.Series.TimeZone), dayWord(r.LocalDate)), rideData(r)); err != nil {
 			return err
 		}
-		r.Status, r.DriverID, r.PreviousDriverID = lifecycle.NeedsDriver, nil, &driverID
+		r.Status, r.DriverID, r.PreviousDriverID, r.NeedsDriverReason = lifecycle.NeedsDriver, nil, &driverID, ptr("gave_up")
 		return s.openRideOffer(ctx, tx, r, c, 1, now)
 	})
 }

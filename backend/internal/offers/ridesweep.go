@@ -175,7 +175,7 @@ func (s *Service) OnMyWayChecks(ctx context.Context) (handed, missed int, err er
 				return nil
 			}
 			if err := changeStatus(ctx, tx, r, lifecycle.NeedsDriver, now,
-				"driver_id = null, previous_driver_id = $5", d.driver); err != nil {
+				"driver_id = null, previous_driver_id = $5, needs_driver_reason = 'no_on_my_way'", d.driver); err != nil {
 				return err
 			}
 			if err := rideEvent(ctx, tx, now, nil, r, "ride.handed_over", lifecycle.NeedsDriver,
@@ -187,7 +187,7 @@ func (s *Service) OnMyWayChecks(ctx context.Context) (handed, missed int, err er
 				return err
 			}
 			handed++
-			r.Status, r.DriverID, r.PreviousDriverID = lifecycle.NeedsDriver, nil, &d.driver
+			r.Status, r.DriverID, r.PreviousDriverID, r.NeedsDriverReason = lifecycle.NeedsDriver, nil, &d.driver, ptr("no_on_my_way")
 			return s.openRideOffer(ctx, tx, r, c, 1, now)
 		})
 		if err != nil {

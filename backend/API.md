@@ -1,4 +1,4 @@
-# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3)
+# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3 + R4 + D4)
 
 JSON in and out, `snake_case`. Times are UTC RFC 3339 (`2026-11-19T04:45:00Z`); dates are
 `YYYY-MM-DD` in the series' zone (Asia/Kolkata); local clock times are `HH:MM`. Weekdays are ISO:
@@ -19,9 +19,9 @@ without another call.
 |---|---|
 | 400 | `invalid_request`, `bad_request`, `invalid_phone`, `invalid_code` |
 | 401 | `unauthorized`, `code_expired`, `invalid_code` |
-| 403 | `riders_only`, `drivers_only`, `admins_only`, `forbidden` (not your series or ride), `not_eligible`, `not_a_driver`, `not_your_path` |
+| 403 | `riders_only`, `drivers_only`, `admins_only`, `not_a_recipient`, `forbidden` (not your series or ride), `not_eligible`, `not_a_driver`, `not_your_path` |
 | 404 | `not_found`, `not_registered` |
-| 409 | `too_close_to_pickup`, `needs_confirmation`, `not_rider_skipped`, `pause_exists`, `no_pause`, `already_started`, `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated` |
+| 409 | `too_close_to_pickup`, `needs_confirmation`, `not_rider_skipped`, `pause_exists`, `no_pause`, `already_started`, `offer_closed`, `already_assigned`, `not_retryable`, `phone_in_use_as_rider`, `already_registered`, `locked`, `not_uploaded`, `plate_in_use`, `incomplete`, `wrong_status`, `not_approved`, `already_claimed`, `items_not_verified`, `too_early`, `too_soon`, `too_late`, `ride_reassigned`, `leave_overlaps`, `already_ended`, `not_your_slot`, `not_started`, `not_completed`, `not_on_the_way`, `already_sent`, `already_rated` |
 | 422 | `bad_time`, `bad_range`, `bad_date`, `bad_direction`, `ride_type_not_allowed`, `start_too_soon`, `invalid_time`, `invalid_name`, `city_not_served`, `terms_not_accepted`, `bad_kind`, `bad_content_type`, `bad_upi`, `bad_vehicle_type`, `bad_cab_class`, `bad_plate`, `bad_year`, `bad_weekday`, `bad_period`, `bad_decision`, `reason_required`, `bad_mark`, `bad_stars` |
 | 429 | `resend_too_soon`, `too_many_codes`, `too_many_attempts` |
 
@@ -478,6 +478,92 @@ yet), "direction", "pickup_at", "local_pickup_time", "status" (ride status, or `
 "can_change", "cutoff_at" } ] } ], "pauses": [ <pause> ], "summary": { "rides_taken", "rides_total",
 "rides_skipped", "paid_amount" } }`.
 
+## Driver can't make it and time off (R4 rider, D4 driver)
+
+**HLD:** driver availability is the weekly day off and leave only. Every schedule change locks the
+driver row first (`FOR NO KEY UPDATE`, so foreign-key checks never wait on it), then the series or
+ride; the overlap constraint is the backstop. Leave days are clashes everywhere: R1's series pick
+(any date of the first 14 days), R3's fit checks (`reason: leave`), one-ride and slot picks.
+
+**One-ride offers (R4):** recipients are live, paid drivers of the type and city, minus the driver whose
+change started it (`offers.exclude_driver_id`, alias column `excluded_driver_id`), minus drivers on leave
+or their day off that date, minus drivers who dismissed, clashed or withdrew in earlier rounds. Push
+`offer_ride` "One ride" / "One ride to cover: Wed 18 Nov at 08:30, Koramangala → Whitefield, ₹197"; rounds
+2–3 "Still open" to drivers not already interested (interest carries over). `offers.reason`: `leave`,
+`gave_up`, `no_on_my_way`, `rider_change`, `no_slot_driver`, `slot_released`, `day_off_change`. A round
+that closes on time is picked even with under 10 minutes left; a late sweep (over 2 minutes past
+`expires_at`) with under 10 minutes left picks nobody. No new round once pickup is under 10 minutes
+away: `failed`, `no_driver`. Nobody eligible: failed at once, no rounds. On a pick the ride gets
+`is_cover` (true when the driver isn't the slot's driver; kept by a database trigger), rider "Suresh
+(auto, KA 02 AB 7765) will pick you up Wednesday at 08:30.", cover "You're covering Priya, Wed 08:30.",
+regular driver `ride_covered` "Suresh is covering your Wednesday ride with Priya.", others "This one went
+to another driver." A cover who gives the ride up starts a new offer excluding them.
+
+Mark-interested / withdraw / dismiss by a driver who isn't a recipient: 403 `not_a_recipient`
+(offer.get stays 404).
+
+**Ride objects gain** `is_cover`, `needs_driver_reason`, `reason_line` (R4.1: "Ravi is off on
+Wednesday", "Ravi can't make this ride", "Ravi hasn't started yet", "Your new time doesn't fit Ravi's
+day", …), `finding` (an offer — one-ride or the slot's — is open or closing), `offer` (`{ id, kind,
+round, status, expires_at }`), `regular_driver` (the slot's driver) and `regular_driver_next_date`
+(for a cover, or a ride needing a driver: the regular's next ride of the series).
+
+### `POST /v1/driver/leave/preview` → 200 (leave.preview)
+`{ "from_date": "2026-11-18", "to_date": "2026-11-18" }` (also `from` / `to`) → `{ "from_date",
+"to_date", "days", "ride_count", "message": "2 rides need a cover", "rides": [ <leave ride> ],
+"riders": [ { "rider_id", "name", "first_name", "ride_count", "times": ["08:30"], "rides": [ … ] } ] }`.
+Rides listed: the driver's `assigned` rides on those dates more than 15 minutes away. 422 `bad_range`
+(From before today, To before From, over 30 days counting both ends).
+
+### `POST /v1/driver/leave` → 201 (leave.add)
+Same body → `{ "leave": <leave>, "rides": [ <ride> ], "offers": [ { "id", "kind", "ride_id", "round",
+"status", "reason", "opened_at", "expires_at" } ], … }`. One transaction: lock the driver, insert
+`driver_leave`, each listed ride in id order → `needs_driver` (`needs_driver_reason: leave`, driver
+cleared, `previous_driver_id` = the driver), rider "Ravi is off on Wednesday. We're finding you another
+driver.", a one-ride offer. Dates not generated yet: generation creates them `needs_driver` with an offer
+(and the same rider push). 422 `bad_range`; 409 `leave_overlaps` ("You already have time off on Wed 18
+Nov", state = the leave in the way; the exclusion constraint on active leave is the backstop).
+
+### `GET /v1/driver/leave` → 200 (leave.list)
+`{ "leaves": [ <leave> ] }`: current and future, not cancelled.
+`<leave>` = `{ "id", "driver_id", "from_date", "to_date", "days", "back_on", "status" (scheduled |
+running | ended | cancelled), "created_at", "changed_at", "cancelled_at", "ride_count", "rides": [ <leave
+ride> ], "riders": [ … ] }`; `<leave ride>` = `{ "ride_id", "local_date", "day", "direction",
+"local_pickup_time", "rider_id", "rider_name", "status", "cover_status": "finding" | "covered" |
+"no_cover" | "skipped", "cover_label", "cover": { "id", "name", "first_name", "vehicle_type",
+"vehicle_number" } | null, "offer_id" }`.
+
+### `POST /v1/driver/leave/{id}/change` → 200, `DELETE /v1/driver/leave/{id}` → 200 (leave.change)
+`{ "to_date": "…" }` (shorten or lengthen, at most 30 days in all) or `{ "cancel": true }` (DELETE
+cancels). → `{ "leave", "rides_returned": [ids], "rides_covered": [ids], "rides_still_open": [ids] }`.
+Lock the driver, then each ride of the dates given back (id order): still `needs_driver` and fits the
+driver → back to them (`assigned`), its offer closed `cancelled` (interested drivers "This ride is no
+longer needed."), rider "Ravi is driving you after all on Wednesday at 08:30."; doesn't fit → the offer
+keeps running; covered rides stay with the cover. Lengthening hands the new dates' rides to covers. 409
+`already_ended` (cancelled or over), 422 `bad_range`, 404.
+
+### `GET /v1/driver/regular-days` → 200 (regular_days.get)
+`{ "day_off", "day_off_name", "riders": [ { "rider_id", "name", "first_name", "series_id", "pickup",
+"drop", "slots": [ { "slot_id", "series_id", "weekday", "day", "direction", "local_pickup_time",
+"rider_id", "rider_name", "pickup", "drop" } ] } ] }` (active slots of active or paused series).
+
+### `POST /v1/driver/slots/{slot_id}/release/preview` → 200, `…/release` → 200 (slot.release)
+Preview: `{ "slot_id", "slot", "rides": [ <ride> ], "message" }` (the slot's future rides this driver
+holds). Release: lock the driver, then the series; `series_slots.driver_id` null; those rides →
+`needs_driver` (`slot_released`); one slot offer (15 min, up to 3 rounds, excluding the driver, `reason:
+slot_released`); rider "Ravi has stopped driving you on Wednesdays. We're finding you a new Wednesday
+driver for 08:30." → `{ "slot": <slot>, "offer", "rides", "series" }`. 409 `not_your_slot`.
+The slot pick checks every waiting ride of the slot and every other date of it in the next 14 days;
+winner's rider push adds "Suresh is your new Wednesday driver from 25 Nov."
+
+### `POST /v1/driver/day-off/preview` → 200, `POST /v1/driver/day-off/change` → 200 (day_off.*)
+`{ "day_off": 1..7 | "FRI" | null }`. Preview: `{ "day_off", "day_off_name", "slots": [ <regular slot> ],
+"message": "You'll stop driving: Priya Friday 08:30, … We'll find them new drivers." }`. Change: the day
+off applies at once; each slot on that weekday is released as above (`day_off_change`, rider "Ravi's day
+off is now Friday. …") → `{ "driver": { "id", "name", "day_off", "day_off_name", "day_off_set" },
+"day_off", "slots_released": [ids], "offers": [ … ] }`. 422 `bad_weekday`. (D1's `PUT /v1/driver/day-off`
+stays sign-up only.)
+
 ## Driver sign-up and verification (D1)
 
 All with a driver session (403 `drivers_only` otherwise). Every error carries the driver as it is
@@ -619,9 +705,9 @@ offsets and marker columns (no deadlines table):
 
 | Step | Due | Action | Too-late limit |
 |---|---|---|---|
-| `close_offers` | `expires_at` passed | the pick (series, slot and one-ride offers) | a one-ride pick after pickup: failed (`missed_by_outage` when the round was due well before pickup, + admin push) |
+| `close_offers` | `expires_at` passed (or `closing` for over 5 minutes: a crashed run) | the pick (series, slot and one-ride offers) | one-ride: no new round under 10 minutes before pickup, and a late sweep with under 10 minutes left picks nobody: failed (`no_driver`; `missed_by_outage` + admin push once pickup has passed) |
 | `pause_status` | every run (due at local midnight) | a series with a pause covering today → `paused`; a paused series whose pause is over → `active`; conditional, repeats change nothing; finished pauses marked closed | — |
-| `generate_rides` | every run | rides up to max(start + 13, today + 14) for active and paused series, `assigned` with the slot's driver, else `needs_driver` with its one-ride offer (none while a slot offer runs for the slot); dates inside a pause are created `skipped` (`pause`); existing rows are left alone | — |
+| `generate_rides` | every run | rides up to max(start + 13, today + 14) for active and paused series, `assigned` with the slot's driver, else (no slot driver, or the slot's driver on leave that date) `needs_driver` with its one-ride offer (none while a slot offer runs for the slot); dates inside a pause are created `skipped` (`pause`); existing rows are left alone | — |
 | `on_my_way_check` | `assigned` and now ≥ pickup − 15 min | driver → ride locks; `needs_driver`; rider "{driver} hasn't started yet. We're finding you another driver."; one-ride offer | now ≥ pickup: `failed`, `missed_by_outage`, no offer, one admin push "{n} rides missed by outage" per run |
 | `fail_unfilled` | `needs_driver`, pickup passed, no live offer | `failed`, `no_driver`; rider told | — |
 | `evening_reminder` | `assigned`, `reminder_sent_at` null, 20:00 local the day before | one push per driver "Tomorrow: 2 rides. First at 08:30, Priya, Koramangala → Whitefield." (`data.ride_ids`), marker set | from 23:00 no push, markers still set |
@@ -669,9 +755,9 @@ Written to `notification_outbox` in the same transaction as the change; sent by 
 | `ride_no_show` | rider | "Ride missed" / "Ravi waited 10 minutes and had to leave. This ride is marked as missed." |
 | `ride_completed` | rider | "You've arrived" / "You've arrived. Pay Ravi ₹197 by UPI or cash." |
 | `ride_needs_driver` | rider | "Finding another driver" / "Ravi can't make your 08:30 ride on Wednesday. We're finding you another driver." or "Ravi hasn't started yet. We're finding you another driver." |
-| `ride_driver_found` | rider | "New driver" / "Suresh will pick you up at 08:30 on Wednesday." |
-| `ride_failed` | rider | "No driver for this ride" / "We couldn't find a driver for your 08:30 ride on Wednesday. Please make your own way." |
-| `offer_ride` | eligible drivers | "One ride" (later rounds "Still open") / "Wed 18 Nov at 08:30 · Koramangala → Whitefield · ₹197" |
+| `ride_driver_found` | rider | "New driver" / "Suresh (auto, KA 02 AB 7765) will pick you up Wednesday at 08:30." |
+| `ride_failed` | rider | "No driver for this ride" / "We couldn't find a driver for your 08:30 ride on Wednesday. Please make your own way. Nothing is owed." |
+| `offer_ride` | eligible drivers | "One ride" (later rounds "Still open") / "One ride to cover: Wed 18 Nov at 08:30, Koramangala → Whitefield, ₹197" |
 | `admin_rides_missed` | every admin | "Rides missed" / "1 ride missed by outage" |
 | `ride_skipped` / `ride_unskipped` | driver | "Ride skipped" / "Priya skipped Wed 18 Nov, 08:30." · "Ride back on" / "Priya is riding again on Fri 20 Nov, 08:30." |
 | `ride_time_changed` | driver | "Ride time changed" / "Priya moved Wed 18 Nov to 08:45." |
@@ -684,5 +770,9 @@ Written to `notification_outbox` in the same transaction as the change; sent by 
 | `slot_no_driver` | rider | "No regular driver yet" / "No regular driver for Wednesdays yet. We'll try for each ride." |
 | `offer_withdrawn` (ride) | interested drivers | "Request withdrawn" / "The rider no longer needs this ride." |
 | `admin_ride_auto_closed` | every admin | "Ride closed" / "Ride {id} closed automatically" |
+| `ride_needs_driver` (leave) | rider | "Finding another driver" / "Ravi is off on Wednesday. We're finding you another driver." |
+| `ride_covered` | regular driver | "Ride covered" / "Suresh is covering your Wednesday ride with Priya." |
+| `ride_driver_back` | rider | "Driver back" / "Ravi is driving you after all on Wednesday at 08:30." |
+| `slot_finding_driver` (D4) | rider | "Finding a new driver" / "Ravi has stopped driving you on Wednesdays. …" or "Ravi's day off is now Friday. …" |
 
 Ride pushes carry `ride_id` (and `series_id`) in `data`.

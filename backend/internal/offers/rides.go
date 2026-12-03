@@ -2,6 +2,8 @@ package offers
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,6 +63,14 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 		if !sl.Active {
 			continue
 		}
+		// D4: dates the slot's driver is on leave are created needs_driver.
+		var leave []time.Time
+		if sl.DriverID != nil {
+			today := scheduling.DateOf(now, loc)
+			if leave, err = leaveDays(ctx, tx, *sl.DriverID, today, scheduling.AddDays(today, 2*scheduling.HorizonDays)); err != nil {
+				return made, err
+			}
+		}
 		for _, date := range RideDatesFor(sl.Weekday, se.StartDate, scheduling.DateOf(now, loc)) {
 			pickup := scheduling.LocalInstant(date, sl.Pickup, loc)
 			if !pickup.After(now) {
@@ -78,10 +88,14 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 				continue
 			}
 			status := "needs_driver"
-			if sl.DriverID != nil {
+			driver := sl.DriverID
+			onLeave := sl.DriverID != nil && slices.ContainsFunc(leave, func(l time.Time) bool { return l.Equal(date) })
+			if driver != nil && !onLeave {
 				status = "assigned"
+			} else {
+				driver = nil
 			}
-			id, err := insertRide(ctx, tx, se, sl, date, pickup, drop, status, sl.DriverID, now)
+			id, err := insertRide(ctx, tx, se, sl, date, pickup, drop, status, driver, now)
 			if isExclusionViolation(err) {
 				if strict {
 					return made, errRideOverlap
@@ -106,6 +120,15 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 					continue
 				}
 				// A ride without a driver opens its one-ride offer in the same transaction.
+				reason := "no_slot_driver"
+				var prev *uuid.UUID
+				if onLeave {
+					reason, prev = "leave", sl.DriverID
+				}
+				if _, err := tx.Exec(ctx, "update rides set needs_driver_reason = $2, previous_driver_id = coalesce($3, previous_driver_id) where id = $1",
+					id, reason, prev); err != nil {
+					return made, err
+				}
 				r, err := lockRide(ctx, tx, id)
 				if err != nil {
 					return made, err
@@ -113,6 +136,17 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 				c, err := s.rideContext(ctx, tx, r)
 				if err != nil {
 					return made, err
+				}
+				if onLeave {
+					var name string
+					if err := tx.QueryRow(ctx, "select name from drivers where user_id = $1", *sl.DriverID).Scan(&name); err != nil {
+						return made, err
+					}
+					if err := s.push(ctx, tx, now, r.RiderID, "ride_needs_driver", "Finding another driver",
+						fmt.Sprintf("%s is off on %s. We're finding you another driver.", label(FirstName(name), "Your driver"), dayWord(r.LocalDate)),
+						rideData(r)); err != nil {
+						return made, err
+					}
 				}
 				if err := s.openRideOffer(ctx, tx, r, c, 1, now); err != nil {
 					return made, err

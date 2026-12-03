@@ -279,8 +279,12 @@ func (s *Service) fitSlot(ctx context.Context, tx pgx.Tx, d driverRow, se series
 		return scheduling.FitResult{}, err
 	}
 	tf := zeroSafe(speed)
+	leave, err := leaveDays(ctx, tx, d.ID, scheduling.DateOf(lo, loc), scheduling.DateOf(hi, loc))
+	if err != nil {
+		return scheduling.FitResult{}, err
+	}
 	for _, c := range cands {
-		res := scheduling.Fit(scheduling.FitInput{Ride: c, Date: scheduling.DateOf(c.Pickup, loc), Others: others, Travel: tf})
+		res := scheduling.Fit(scheduling.FitInput{Ride: c, Date: scheduling.DateOf(c.Pickup, loc), Leave: leave, Others: others, Travel: tf})
 		if !res.Fits {
 			return res, nil
 		}
@@ -848,7 +852,11 @@ func (s *Service) trySlotDriver(ctx context.Context, o offerRow, cand Candidate)
 			res = tryNext
 			return s.recordResult(ctx, tx, o.ID, d.ID, "ineligible", now)
 		}
-		fit, err := s.fitSlot(ctx, tx, d, se, sl, sl.Pickup, nil, s.today(now))
+		waiting, err := waitingRides(ctx, tx, sl.ID, now)
+		if err != nil {
+			return err
+		}
+		fit, err := s.fitSlot(ctx, tx, d, se, sl, sl.Pickup, waiting, s.today(now))
 		if err != nil {
 			return err
 		}
@@ -958,7 +966,7 @@ func (s *Service) assignSlot(ctx context.Context, tx pgx.Tx, off offerRow, se se
 	}
 	data := map[string]string{"series_id": se.ID.String(), "offer_id": off.ID.String(), "slot_id": sl.ID.String()}
 	if err := s.push(ctx, tx, now, se.RiderID, "slot_driver_found", "New regular driver",
-		fmt.Sprintf("%s will drive you on %ss at %s.", label(FirstName(d.Name), "A driver"), weekdayWord(sl.Weekday), at), data); err != nil {
+		fmt.Sprintf("%s will drive you on %ss at %s.%s", label(FirstName(d.Name), "A driver"), weekdayWord(sl.Weekday), at, newDriverFrom(d, sl, first)), data); err != nil {
 		return err
 	}
 	if err := s.push(ctx, tx, now, d.ID, "offer_won", "You got it",
@@ -1006,4 +1014,23 @@ func (s *Service) finishSlotNoFit(ctx context.Context, o offerRow) error {
 		}
 		return s.slotNoDriver(ctx, tx, se, sl, now)
 	})
+}
+
+// newDriverFrom is R4.4's " Suresh is your new Wednesday driver from 25 Nov."
+func newDriverFrom(d driverRow, sl slotRow, first *time.Time) string {
+	if first == nil {
+		return ""
+	}
+	return fmt.Sprintf(" %s is your new %s driver from %s.", label(FirstName(d.Name), "A driver"), weekdayWord(sl.Weekday), first.Format("2 Jan"))
+}
+
+// waitingRides are a slot's future needs_driver rides: the slot pick checks
+// each of them (they are the dates its winner takes).
+func waitingRides(ctx context.Context, q querier, slotID uuid.UUID, now time.Time) ([]rideRow, error) {
+	rows, err := q.Query(ctx, "select "+rideCols+" from rides where slot_id = $1 and status = 'needs_driver' and pickup_at > $2 order by pickup_at",
+		slotID, now)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (rideRow, error) { return scanRide(r) })
 }

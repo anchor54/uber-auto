@@ -300,3 +300,21 @@ func R3(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
 	}
 	return ids, nil
 }
+
+// R4 loads the R4+D4 Integration tests seed (after Config): the R2 seed
+// plus Ravi's weekly day off (Sunday) and Kavya's active series, HSR Layout
+// → Koramangala on Wednesdays at 09:00 driven by Anil (so Anil clashes with
+// Priya's Wednesday 08:30). No rides: generate_rides makes them.
+func R4(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
+	ids, err := R2(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := pool.Exec(ctx, "update drivers set day_off = 7, day_off_set = true where user_id = $1", ids["Ravi"]); err != nil {
+		return nil, err
+	}
+	if _, err := seriesWithDriver(ctx, pool, ids["Kavya"], ids["Anil"], HSRLayout, Koramangala, []int{3}, "09:00", "2026-11-04"); err != nil {
+		return nil, fmt.Errorf("Kavya's series: %w", err)
+	}
+	return ids, nil
+}

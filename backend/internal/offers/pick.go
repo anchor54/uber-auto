@@ -378,8 +378,12 @@ func scanDriver(row pgx.Row) (driverRow, error) {
 	return d, err
 }
 
+// lockDriver takes the driver lock every schedule change starts with. FOR
+// NO KEY UPDATE serialises schedule changes of one driver but doesn't block
+// foreign-key checks (an offer excluding the driver, a push), which would
+// otherwise deadlock against a transaction holding a ride the driver needs.
 func lockDriver(ctx context.Context, q querier, id uuid.UUID) (driverRow, error) {
-	return scanDriver(q.QueryRow(ctx, "select "+driverCols+" from drivers where user_id = $1 for update", id))
+	return scanDriver(q.QueryRow(ctx, "select "+driverCols+" from drivers where user_id = $1 for no key update", id))
 }
 
 func readDriver(ctx context.Context, q querier, id uuid.UUID) (driverRow, error) {
@@ -400,7 +404,7 @@ func (d driverRow) eligibleFor(vehicleType, city string, today time.Time) bool {
 // findClash checks every slot of the series, for the dates rides would be
 // created on, against the driver's day off, their other slots and their
 // rides: each previous drop-off → next pickup must leave the travel time
-// plus 10 minutes. Leave doesn't block (no leave exists yet).
+// plus 10 minutes. A leave day on any of those dates is a clash too.
 func (s *Service) findClash(ctx context.Context, tx pgx.Tx, d driverRow, se seriesRow, slots []slotRow, now time.Time) (bool, string, error) {
 	loc := s.loc(se.TimeZone)
 	from, to := rideWindow(se.StartDate, scheduling.DateOf(now, loc))
@@ -430,6 +434,13 @@ func (s *Service) findClash(ctx context.Context, tx pgx.Tx, d driverRow, se seri
 		if c.Pickup.After(hi) {
 			hi = c.Pickup
 		}
+	}
+	leave, err := leaveDays(ctx, tx, d.ID, scheduling.DateOf(lo, loc), scheduling.DateOf(hi, loc))
+	if err != nil {
+		return false, "", err
+	}
+	if len(leave) > 0 {
+		return true, "leave " + scheduling.FormatDate(leave[0]), nil
 	}
 	existing, err := s.driverTrips(ctx, tx, d.ID, se.ID, lo.Add(-24*time.Hour), hi.Add(24*time.Hour))
 	if err != nil {
