@@ -58,12 +58,14 @@ void main() {
     await r.onMyWay();
     expect((await r.switchState()).open, isFalse, reason: 'On my way for a regular ride turns it off');
 
-    // Back on Today the switch (where shown) reads off. On my way left us on
-    // NavigateScreen, which covers the tabs, so pop back to the shell first.
-    while (find.byType(NavigateScreen).evaluate().isNotEmpty) {
-      Navigator.of(tester.element(find.byType(NavigateScreen).last)).pop();
-      await tester.pump(const Duration(milliseconds: 400));
+    // Back on Today the switch (where shown) reads off. On my way opened
+    // Pickup (NavigateScreen) over the tabs: its Back returns to the shell.
+    expect(find.byType(NavigateScreen), findsOneWidget);
+    await r.tap('back');
+    for (var i = 0; i < 20 && find.byType(NavigateScreen).evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(find.byType(NavigateScreen), findsNothing);
     await r.openToday();
     if (D6Robot.oneTimeSwitch.evaluate().isNotEmpty) expect(r.switchOn, isFalse);
     await leave(tester);
