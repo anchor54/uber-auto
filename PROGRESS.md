@@ -14,7 +14,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R4+D4 Driver can't make it, time off | done (36 tests; 177 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | R6+D6 One-time rides | done (38 tests; 215 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | D5 Subscription renewal | done (28 tests; 243 total green) | done (driver CI green, APK + web) | done |
-| R5 Account and cancelling | done (35 tests; 278 total green) | in progress | backend committed |
+| R5 Account and cancelling | done (35 tests; 278 total green) | done (rider CI green incl. emulator, APK, web) | done |
 
 ## Token log (reported by subagents)
 | Agent | Tokens |
@@ -49,6 +49,8 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | D5 app implementer | 306,468 |
 | R5 backend test writer | 213,939 |
 | R5 backend implementer | 276,468 |
+| R5 app test writer | 180,852 (post-cutoff) |
+| R5 app implementer | 337,316 (post-cutoff) |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
@@ -71,3 +73,16 @@ Known gap (R4): rider 'Got it' dismissal of a failed ride is device-local (no ba
 Cutoff 6: 5-hour limit ~14:30 IST 3 Dec during R6+D6 backend; scheduled check resumed 17:31 IST.
 Cutoff 7: 5-hour limit ~20:00 IST 3 Dec during D5 backend + R6 CI; scheduled check resumed 22:34 IST.
 Product gap (D5, from tests): one-ride offers fail a held ride after 3 rounds, so the spec's 7-day 'held for you' promise can't hold for rides — needs a product decision.
+Cutoff 8: 5-hour limit ~01:00 IST 4 Dec during R5 apps; scheduled check resumed 03:37 IST.
+
+## Final pass (4 Dec 2026)
+- Backend: go build, vet, unit tests and all 278 integration tests green with -race at 2a01661.
+- Rider app CI green at 2a01661 (analyze, unit/widget, emulator integration, APK, web).
+- Driver app CI green at 980b918 (no driver changes since).
+
+## Open decisions for the owner
+- D5 held rides: one-ride offers fail a lapsed driver's held rides after ~15 min, so the 7-day hold only protects slots. Keep held rides out of the offer pool until hold_until, or drop the promise for rides.
+- Rider dismissal of a failed ride ("Got it") is device-local; rides.week lacks is_cover.
+- Driver GPS plugin, share sheet, local notifications not added (location is simulated/fallback).
+- Out of scope per R5 spec: account deletion, profile edits, saved-places API, notification settings.
+- Hosting still Render (spec says Cloud Run + Supabase); storage is local behind an interface.
