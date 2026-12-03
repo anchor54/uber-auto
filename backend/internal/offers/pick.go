@@ -524,7 +524,7 @@ func (s *Service) driverTripsExcept(ctx context.Context, tx pgx.Tx, driverID uui
 	}
 
 	rows, err = tx.Query(ctx, `select sl.id, sl.weekday, sl.direction, (extract(epoch from sl.local_pickup_time) / 60)::int,
-			s.travel_minutes, s.time_zone, s.pickup_lat, s.pickup_lng, s.drop_lat, s.drop_lng
+			s.travel_minutes, s.time_zone, s.pickup_lat, s.pickup_lng, s.drop_lat, s.drop_lng, s.ends_on
 		from series_slots sl join series s on s.id = sl.series_id
 		where sl.driver_id = $1 and sl.active and s.status in ('active', 'paused') and s.id <> $2`, driverID, exceptSeries)
 	if err != nil {
@@ -536,11 +536,13 @@ func (s *Service) driverTripsExcept(ctx context.Context, tx pgx.Tx, driverID uui
 		travel                 int
 		dir, tz                string
 		pLat, pLng, dLat, dLng float64
+		// R5: a series ending on this date frees the slot after it.
+		endsOn *time.Time
 	}
 	var pats []slotPattern
 	for rows.Next() {
 		var p slotPattern
-		if err := rows.Scan(&p.id, &p.weekday, &p.dir, &p.pickup, &p.travel, &p.tz, &p.pLat, &p.pLng, &p.dLat, &p.dLng); err != nil {
+		if err := rows.Scan(&p.id, &p.weekday, &p.dir, &p.pickup, &p.travel, &p.tz, &p.pLat, &p.pLng, &p.dLat, &p.dLng, &p.endsOn); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -586,7 +588,7 @@ func (s *Service) driverTripsExcept(ctx context.Context, tx pgx.Tx, driverID uui
 			a, b = b, a
 		}
 		for _, date := range scheduling.RideDates(p.weekday, scheduling.DateOf(lo, loc), scheduling.DateOf(hi, loc)) {
-			if have[p.id.String()+scheduling.FormatDate(date)] {
+			if have[p.id.String()+scheduling.FormatDate(date)] || (p.endsOn != nil && date.After(*p.endsOn)) {
 				continue
 			}
 			pk := scheduling.LocalInstant(date, p.pickup, loc)

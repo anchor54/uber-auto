@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"commute-backend/internal/ending"
 	"commute-backend/internal/lifecycle"
 	"commute-backend/internal/scheduling"
 )
@@ -475,6 +476,10 @@ func (s *Service) RiderPaid(ctx context.Context, riderID, rideID uuid.UUID, mark
 	return s.riderMove(ctx, riderID, rideID, func(tx pgx.Tx, r rideRow, now time.Time) error {
 		if r.Status != lifecycle.Completed {
 			return errf(409, "not_completed", "The ride isn't complete yet.")
+		}
+		// R5: the mark can be set or changed for 7 days.
+		if !ending.PaidMarkOpen(r.CompletedAt, r.PickupAt, now) {
+			return errf(409, "too_late", "Paid marks can be changed for 7 days after the ride.")
 		}
 		if _, err := tx.Exec(ctx, "update rides set rider_paid_mark = $2, rider_paid_at = $3, version = version + 1, updated_at = $3 where id = $1",
 			r.ID, mark, now); err != nil {

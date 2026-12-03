@@ -39,7 +39,8 @@ tokens and widgets).
 | R5 Account | To do |
 | D1 Driver registration, verification and subscription: backend and `cmd/admin` | Built |
 | D1 driver app: Sign up, Documents, Vehicle, Day off, Verification, Plan, Pay and go live, "You're live" on Requests | Built: demo and real mode |
-| D5 Driver app screens (Earnings, Account) | To do |
+| D5 Subscription renewal: backend (subscription.get, renewal claims, reminders, lapse, hold and release, reactivation, earnings.month) | Built |
+| D5 driver app: Earnings (D5.1) with the plan card, Renewal due (D5.2), Account paused (D5.3) on Today, the Today chip, Account | Built: demo and real mode |
 
 ## Rider app
 
@@ -137,6 +138,23 @@ backend follows the backend's leave rules (from today, at most 30 days, no overl
 `coverTaken(rideId, name)`, `noCoverFound(rideId)`, `addRideOffer({round})`, `openNextRound(id)`;
 in demo mode (`autoCoverAfter`) "Suresh Murthy" covers each ride 20 seconds after it is offered.
 Ravi's day off is Sunday.
+
+Subscription renewal (D5, `lib/features/renewal/`, `lib/features/earnings/`, `lib/features/account/`):
+`plan()` is subscription.get for a live or paused driver (`Plan.state` paid / due / claimed / paused,
+`Plan.renewal` with the backend's labels). Earnings (`EarningsScreen`) shows the month's fares as
+marked (arrows for earlier months; "Not paid yet" lists the rides with "Mark paid"), the regular
+riders and the plan card (`PlanCard`: Manage, Pay now, "Checking your payment", Pay and reactivate),
+which Account shows too. Pay now / Manage open `RenewalScreen` (D5.2: amount, pay-by date, UPI ID and
+reference with Copy, "I've paid ₹{price}", then "Checking your payment"); Today shows "{month} fee due ·
+{n} days left" in its header while due, and while paused shows D5.3 (`RenewalView` with `PausedBanner`:
+riders and their cover status, the hold date, "I've paid ₹{price}, reactivate") instead of the run;
+it returns once the admin confirms. Requests shows "New requests are paused" during the grace and
+while paused. The demo backend follows the backend's renewal rules (`lib/core/renewal_rules.dart`) on
+its clock: due from 3 days before the 1st, no offers after `subscription_until`, paused on the first
+read after the 4th unless a claim under 3 days old waits (rides to hold_until go to covers), slots
+released after the hold, reactivation on confirm. Hooks: `setSubscriptionUntil(date)`, `lapseNow()`,
+plus D1's `adminConfirmPayment` / `adminRejectPayment` and D4's `coverTaken`. The bank transfer
+details in `renewal_screen.dart` are placeholders.
 
 Photos go through `ImageSource` (`lib/core/image_source.dart`): the app uses `image_picker`; tests
 inject their own. The demo backend's admin hooks (`adminApprove`, `adminRequestChanges`,

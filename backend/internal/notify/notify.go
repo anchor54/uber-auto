@@ -147,7 +147,13 @@ func (o *Outbox) sendOne(ctx context.Context) (did, ok bool, err error) {
 		}
 		if sendErr == nil {
 			ok = true
-			_, err = tx.Exec(ctx, "update notification_outbox set sent_at = $2, attempts = attempts + 1 where id = $1", id, now)
+			// R5: a user with no device (signed out) gets nothing; the row
+			// says so.
+			outcome := "delivered"
+			if len(tokens) == 0 {
+				outcome = "no_device"
+			}
+			_, err = tx.Exec(ctx, "update notification_outbox set sent_at = $2, attempts = attempts + 1, outcome = $3 where id = $1", id, now, outcome)
 			return err
 		}
 		msg := sendErr.Error()

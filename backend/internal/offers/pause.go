@@ -628,7 +628,7 @@ func (s *Service) EnsureRide(ctx context.Context, riderID, seriesID uuid.UUID, d
 			return errf(409, "wrong_status", "Only an active series can change.")
 		}
 		today := s.today(now)
-		if date.Before(today) || date.Before(se.StartDate) {
+		if date.Before(today) || date.Before(se.StartDate) || (se.EndsOn != nil && date.After(*se.EndsOn)) {
 			return errf(422, "bad_date", "%s has no ride to change.", scheduling.FormatDate(date))
 		}
 		loc := s.loc(se.TimeZone)

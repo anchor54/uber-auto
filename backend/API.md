@@ -293,7 +293,8 @@ Pushes the driver "{rider} is running about 5 minutes late."; doesn't change the
 409 `already_sent`; only while on the way and not picked up: 409 `wrong_status`.
 
 #### `POST /v1/rides/{id}/paid` → 200 (ride.rider_paid)
-`{ "mark": "upi" | "cash" }` → the ride. 409 `not_completed`; 422 `bad_mark`.
+`{ "mark": "upi" | "cash" }` → the ride. 409 `not_completed`; 409 `too_late` (R5: more than 7 days after the
+ride ended); 422 `bad_mark`.
 
 #### `POST /v1/rides/{id}/rate` → 200 (ride.rate)
 `{ "stars": 1..5, "tags": ["on_time", "smooth_driving", "clean_vehicle", "good_route"], "note": "…" }` →
@@ -764,8 +765,9 @@ offsets and marker columns (no deadlines table):
 | Step | Due | Action | Too-late limit |
 |---|---|---|---|
 | `close_offers` | `expires_at` passed (or `closing` for over 5 minutes: a crashed run) | the pick (series, slot and one-ride offers) | one-ride: no new round under 10 minutes before pickup, and a late sweep with under 10 minutes left picks nobody: failed (`no_driver`; `missed_by_outage` + admin push once pickup has passed) |
+| `end_series` | `ends_on` < today (first run after local midnight) | R5: active, paused (or no_driver_found) → `ended`, `ended_at` set, slots `active = false` (driver kept), a running pause ended early / a future one cancelled, live offers closed `cancelled`; conditional on status, repeats change nothing; no rider push | — |
 | `pause_status` | every run (due at local midnight) | a series with a pause covering today → `paused`; a paused series whose pause is over → `active`; conditional, repeats change nothing; finished pauses marked closed | — |
-| `generate_rides` | every run | rides up to max(start + 13, today + 14) for active and paused series, `assigned` with the slot's driver, else (no slot driver, or the slot's driver on leave that date) `needs_driver` with its one-ride offer (none while a slot offer runs for the slot); dates inside a pause are created `skipped` (`pause`); existing rows are left alone | — |
+| `generate_rides` | every run | rides up to max(start + 13, today + 14) (never after a scheduled end's last ride / `ends_on`) for active and paused series, `assigned` with the slot's driver, else (no slot driver, or the slot's driver on leave that date) `needs_driver` with its one-ride offer (none while a slot offer runs for the slot); dates inside a pause are created `skipped` (`pause`); existing rows are left alone | — |
 | `on_my_way_check` | `assigned` and now ≥ pickup − 15 min | driver → ride locks; `needs_driver`; rider "{driver} hasn't started yet. We're finding you another driver."; one-ride offer | now ≥ pickup: `failed`, `missed_by_outage`, no offer, one admin push "{n} rides missed by outage" per run |
 | `fail_unfilled` | `needs_driver`, pickup passed, no live offer | `failed`, `no_driver`; rider told | — |
 | `evening_reminder` | `assigned`, `reminder_sent_at` null, 20:00 local the day before | one push per driver "Tomorrow: 2 rides. First at 08:30, Priya, Koramangala → Whitefield." (`data.ride_ids`), marker set | from 23:00 no push, markers still set |
@@ -773,7 +775,7 @@ offsets and marker columns (no deadlines table):
 | `send_outbox` | unsent rows | FCM, retries with backoff, 5 tries | — |
 
 Needs `Authorization: Bearer $SWEEP_TOKEN` when `SWEEP_TOKEN` is set.
-`{ "close_offers": { "closed": 1, "assigned": 1, "errors": 0 }, "pause_status": 0, "generate_rides": 0,
+`{ "close_offers": { "closed": 1, "assigned": 1, "errors": 0 }, "end_series": 0, "pause_status": 0, "generate_rides": 0,
   "rides": { "evening_reminder": 1, "evening_reminder_too_late": 0, "on_my_way_check": 0, "missed_by_outage": 0,
              "failed_no_driver": 0, "close_stale_rides": 0 }, "send_outbox": 7 }`
 
@@ -932,3 +934,89 @@ location." Counts: `one_time_switch_off`.
 | `ride_failed` | rider | "No auto available right now." / "We couldn't find a driver for Saturday 09:00." |
 | `ride_cancelled` | driver | "Kavya cancelled the ride." |
 | `one_time_off` | driver | "One-time rides switched off: we lost your location." |
+
+## Account and ending a series (R5)
+
+Rider session only (a driver gets 403 `riders_only`); another rider's series or ride: 403 `forbidden`.
+Account deletion is out of scope (support handles it in the POC), so there is no `DELETE /v1/me`.
+
+### `GET /v1/account` → 200 (account.get)
+`{ "id", "name", "phone", "usual_payment", "series": [card…], "past": [card…], "month": { "month": "2026-11",
+"rides", "completed", "marked_paid", "paid_amount", "not_marked", "not_marked_amount", "line" }, "month_rides",
+"month_not_marked", "has_series" }`. `series` is every series not ended, newest first; `past` is ended series
+whose `ended_at` is within 30 days. A card is the series object plus `chip` ("Active", "Paused until Mon 7 Dec",
+"Finding your driver", "No driver yet", "Ends Fri 27 Nov"; past: "Ended 23 Nov"), `route` ("Koramangala ⇄
+Whitefield"), `days` ("Mon, Wed and Fri"), `fare`, `paid_to` (a first name or "your drivers"), `fare_line`,
+`driver` (when every weekday has the same driver, else null), `last_ride_line` ("Your last ride is Fri 27 Nov,
+18:30."), `can_end`, `can_keep`, `is_past`. `usual_payment` is the newest live series' method.
+
+The series object (everywhere) now also has `ends_on`, `end_reason`, `ended_at`, `last_ride` (`{ "ride_id",
+"local_date", "day", "direction", "pickup_at", "local_pickup_time", "label": "Fri 27 Nov, 18:30" }` or null),
+`created_at` and `status_label` (the chip).
+
+### `GET /v1/rides/history?month=YYYY-MM` → 200 (rides.history)
+Default this month. `{ "month", "months": [this month and the 5 before], "summary": { "rides", "completed",
+"marked_paid", "paid_amount", "not_marked", "not_marked_amount", "line": "4 rides · ₹540 marked paid · 1 not
+marked" }, "rides": [{ "id", "series_id", "kind", "local_date", "day", "pickup_at", "local_pickup_time",
+"direction", "from", "to", "route", "driver": {…} | null, "driver_name", "status", "outcome": "completed" |
+"skipped" | "missed" | "no_driver", "outcome_label", "fare", "paid_mark": "upi" | "cash" | null (the rider's
+mark), "paid_label": "UPI" | "Cash" | "Not marked", "can_mark_paid", "mark_until" }] }`, newest first; past
+rides with an outcome only (booked and cancelled rides are not listed). 422 `bad_month` (malformed, in the
+future, or more than 5 months before this month).
+
+### `POST /v1/series/{id}/usual-payment` → 200 (series.set_usual_payment; `PUT` also accepted)
+`{ "usual_payment": "upi" | "cash" }` → the series. Drivers see it on ride cards (`usual_payment` on rides and
+`/v1/driver/run`). 409 `ended`; 422 `bad_payment_method`.
+
+### `POST /v1/series/{id}/end/preview` → 200 (series.end.preview)
+`{ "series", "driver_name", "line": "Choose your last ride. Ravi is told right away.", "choices": [{ "ride_id",
+"local_date", "day", "direction", "pickup_at", "local_pickup_time", "label", "ends_on", "cancels": [ride ids],
+"cancel_count", "button_label": "End after Fri 27 Nov" }], "now": { "cancels", "cancel_count", "button_label" },
+"reasons": [{ "code", "label" }], "pause_instead" }`. Choices, in pickup order: every ride of the series that is
+`assigned` or `needs_driver` and more than 1 hour away (outbound or return; never skipped or cancelled). Changes
+nothing. 409 `wrong_status` (finding_driver: use cancel-request; ended).
+
+### `POST /v1/series/{id}/end` → 200 (series.end)
+`{ "last_ride_id": "…", "reason": "…" }` or `{ "now": true, "reason": "…" }`. Reasons: `changing_job`,
+`working_from_home`, `too_expensive`, `unhappy_with_rides`, `something_else` (free text up to 200 chars is
+kept as given) → `{ "series", "ends_on", "ended", "last_ride", "rides_cancelled": [ride ids] }`.
+One transaction: every distinct driver of the slots (and of booked rides ahead) locked in id order (`FOR NO
+KEY UPDATE`), then the series, then the rides. Allowed for active, paused and no_driver_found series.
+- With a last ride (allowed iff now < its pickup − 1 h): `ends_on` = its local date, `end_reason` kept, the
+  series stays active/paused until the sweeper's `end_series`. Every ride picked up after it that is
+  `assigned`, `needs_driver` or skipped by a pause → `cancelled`, `cancel_reason` `series_ended` (the row is
+  kept, `driver_id` kept for history); rider-skipped rides stay skipped. Their one-ride offers and the
+  series' slot offers close `cancelled`; interested drivers get "The rider no longer needs this ride.".
+- `now`: every ride whose pickup is still ahead and that is booked (no 1-hour cutoff; a ride already on the
+  way is kept) is cancelled the same way, and the series is `ended` at once: `ended_at`, `ends_on` = today,
+  slots inactive (driver kept), the pause closed, every live offer closed.
+- One `events` row for the series (`series.end_scheduled` or `series.ended`), one per cancelled ride.
+- Pushes: each slot driver "Priya's last ride with you is Fri 27 Nov, 18:30. Your Mon/Wed/Fri 08:30 and
+  18:30 are free from then." (their own last ride; "Priya has ended their commute." for now or when they
+  have none left); cover drivers holding a cancelled ride "Priya has ended their commute. Your Monday ride is
+  cancelled."; the rider nothing.
+Errors: 409 `too_close_to_pickup` (state: the series; `cutoff_at`), 409 `wrong_status` (finding_driver,
+ended), 422 `not_a_future_ride` (past, skipped, cancelled, on the way, or not this series' ride).
+A driver's On my way on a ride the end cancelled: 409 `wrong_status` (the ride lock serialises them).
+
+### `POST /v1/series/{id}/keep` → 200 (series.keep, "Keep my commute")
+→ `{ "series", "rides_restored": [ids], "rides_offered": [ids], "rides_paused": [ids] }`. Until the last ride
+starts (is picked up): same locks; `ends_on`, `end_reason` cleared; each ride cancelled by the end that is
+still more than 1 hour away comes back: inside a pause → skipped (`pause`); `assigned` to its slot driver if
+it still fits their day (live, not on leave or day off, no clash), else `needs_driver` with a one-ride offer
+(5-minute window, up to 3 rounds, the slot driver excluded) and the rider's "Finding a driver" push. Each slot
+driver: "Priya is keeping their commute. Your Mon/Wed/Fri rides continue.". 409 `already_ended` (ended, or
+the last ride has started), 409 `no_end_scheduled`.
+
+### `POST /v1/auth/sign-out` → 204 (auth.sign_out, any role)
+`{ "fcm_token": "…" }` removes that device row if it is the caller's (another user's token is left alone;
+no token: all the caller's devices) and ends this session. Rides are unaffected; pushes to a user with no
+device are recorded as sent with `notification_outbox.outcome = 'no_device'` (otherwise `delivered`).
+
+### Database (migration 008)
+`series.ends_on`, `end_reason`, `ended_at`, `end_last_ride_id`, `end_requested_at`;
+`rides.cancel_reason = 'series_ended'`; `notification_outbox.outcome`.
+
+### Test seed
+`testkit.WithSeed("r5")`: the r3 seed without Anil (Priya's six-slot S-17 and Ankit's weekday series with
+Ravi; Suresh and Meena live, paid to 31 Dec). No rides.

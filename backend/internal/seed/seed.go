@@ -464,3 +464,24 @@ func D5(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
 	}
 	return ids, nil
 }
+
+// R5 loads the R5 Integration tests seed (after Config): the R3 seed
+// without Anil, i.e. riders Priya, Ankit, Kavya; live auto drivers Ravi,
+// Suresh and Meena (paid to 31 Dec); bike driver Vijay; the admin; Priya's
+// active series S-17 (Mon/Wed/Fri 08:30 out, 18:30 return, Ravi on all six
+// slots) and Ankit's weekday 09:50 with Ravi. No rides.
+func R5(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
+	ids, err := R3(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	anil := ids["Anil"]
+	for _, q := range []string{"delete from vehicles where driver_id = $1", "delete from drivers where user_id = $1",
+		"delete from users where id = $1"} {
+		if _, err := pool.Exec(ctx, q, anil); err != nil {
+			return nil, fmt.Errorf("R5 seed, removing Anil: %w", err)
+		}
+	}
+	delete(ids, "Anil")
+	return ids, nil
+}

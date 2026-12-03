@@ -57,7 +57,7 @@ func WithOneTimeRidesOff() Option { return func(c *config) { c.oneTimeOff = true
 // seed), "r2" (the R2+D3 doc's seed: Priya's and Ankit's active series
 // with Ravi, the live drivers, the admin, no rides), "r3" (r2 plus Priya's
 // Mon/Wed/Fri 18:30 return slots with Ravi), "r4" (r2 plus Ravi's Sunday
-// day off and Kavya's Wednesday 09:00 series with Anil), "d1" (the D1 doc's seed: config and plans, rider Priya, the admin
+// day off and Kavya's Wednesday 09:00 series with Anil), "r5" (r3 without Anil), "d1" (the D1 doc's seed: config and plans, rider Priya, the admin
 // "Admin"; no drivers), "d5" (Subscription Renewal: see seed.D5) or "empty" (config only: ride types, fare rules and
 // plans, no users).
 func WithSeed(name string) Option { return func(c *config) { c.seed = name } }
@@ -220,6 +220,18 @@ func Start(t *testing.T, opts ...Option) *Env {
 			env.names[id] = name
 		}
 		env.Clock.Set(seed.R6Now)
+	case "r5":
+		// R5: the r3 seed without Anil (Priya's six-slot series and
+		// Ankit's weekday series, both with Ravi; Suresh and Meena live).
+		// No rides.
+		ids, err := seed.R5(ctx, pool)
+		if err != nil {
+			t.Fatalf("testkit: r5 seed: %v", err)
+		}
+		for name, id := range ids {
+			env.users[name] = id
+			env.names[id] = name
+		}
 	case "d5":
 		// D5: the r2 people without Anil (Ravi paid to 30 Nov; Suresh and
 		// Meena paid to 31 Dec with a confirmed December payment), Priya's

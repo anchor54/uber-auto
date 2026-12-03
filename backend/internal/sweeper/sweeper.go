@@ -38,6 +38,7 @@ type Sweeper struct {
 type Counts struct {
 	CloseOffers   offers.CloseCounts    `json:"close_offers"`
 	Renewal       drivers.RenewalCounts `json:"renewal"`
+	EndSeries     int                   `json:"end_series"`
 	PauseStatus   int                   `json:"pause_status"`
 	GenerateRides int                   `json:"generate_rides"`
 	Rides         offers.RideCounts     `json:"rides"`
@@ -52,7 +53,7 @@ func (s *Sweeper) log() *slog.Logger {
 	return s.Log
 }
 
-// RunOnce runs close_offers, pause_status, generate_rides, the ride tasks
+// RunOnce runs close_offers, renewal, end_series, pause_status, generate_rides, the ride tasks
 // (on_my_way_check with its outage limit, unfilled rides, evening_reminder,
 // close_stale_rides), one_time_switch_off and send_outbox once, and records the run in
 // sweeper_runs.
@@ -79,6 +80,10 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Counts, error) {
 		c.Renewal, err = s.Drivers.RunRenewal(ctx)
 		note("renewal", err)
 	}
+	// R5: series past their last ride's date end (before generation, so
+	// nothing is made for them).
+	c.EndSeries, err = s.Offers.EndDueSeries(ctx)
+	note("end_series", err)
 	c.PauseStatus, err = s.Offers.PauseStatuses(ctx)
 	note("pause_status", err)
 	c.GenerateRides, err = s.Offers.GenerateDueRides(ctx)

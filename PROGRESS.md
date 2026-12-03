@@ -14,7 +14,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R4+D4 Driver can't make it, time off | done (36 tests; 177 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | R6+D6 One-time rides | done (38 tests; 215 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | D5 Subscription renewal | done (28 tests; 243 total green) | done (driver CI green, APK + web) | done |
-| R5 Account and cancelling | in progress | – | – |
+| R5 Account and cancelling | done (35 tests; 278 total green) | in progress | backend committed |
 
 ## Token log (reported by subagents)
 | Agent | Tokens |
@@ -48,6 +48,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | D5 app test writer | 212,733 |
 | D5 app implementer | 306,468 |
 | R5 backend test writer | 213,939 |
+| R5 backend implementer | 276,468 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 

@@ -58,6 +58,11 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 		return 0, err
 	}
 	loc := s.loc(se.TimeZone)
+	// R5: nothing after a scheduled end (its date, and its last ride).
+	lastPickup, err := endCutoff(ctx, tx, se)
+	if err != nil {
+		return 0, err
+	}
 	made := 0
 	for _, sl := range slots {
 		if !sl.Active {
@@ -78,7 +83,7 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 		}
 		for _, date := range RideDatesFor(sl.Weekday, se.StartDate, scheduling.DateOf(now, loc)) {
 			pickup := scheduling.LocalInstant(date, sl.Pickup, loc)
-			if !pickup.After(now) {
+			if !pickup.After(now) || afterEnd(se, lastPickup, date, pickup) {
 				continue
 			}
 			drop := pickup.Add(time.Duration(se.TravelMinutes) * time.Minute)

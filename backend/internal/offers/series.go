@@ -31,18 +31,26 @@ type seriesRow struct {
 	RequestedAt   time.Time
 	Attempt       int
 	Version       int
+	// R5: a scheduled or done end.
+	EndsOn         *time.Time
+	EndReason      *string
+	EndedAt        *time.Time
+	EndLastRideID  *uuid.UUID
+	EndRequestedAt *time.Time
+	CreatedAt      time.Time
 }
 
 const seriesCols = `id, rider_id, status, city, vehicle_type, preferences, pickup_lat, pickup_lng, pickup_label,
 	drop_lat, drop_lng, drop_label, time_zone, start_date, distance_km::float8, travel_minutes, suggested_fare,
-	usual_payment, requested_at, attempt, version`
+	usual_payment, requested_at, attempt, version, ends_on, end_reason, ended_at, end_last_ride_id, end_requested_at, created_at`
 
 func scanSeries(row pgx.Row) (seriesRow, error) {
 	var s seriesRow
 	err := row.Scan(&s.ID, &s.RiderID, &s.Status, &s.City, &s.VehicleType, &s.Preferences,
 		&s.Pickup.Lat, &s.Pickup.Lng, &s.Pickup.Label, &s.Drop.Lat, &s.Drop.Lng, &s.Drop.Label,
 		&s.TimeZone, &s.StartDate, &s.DistanceKm, &s.TravelMinutes, &s.SuggestedFare,
-		&s.UsualPayment, &s.RequestedAt, &s.Attempt, &s.Version)
+		&s.UsualPayment, &s.RequestedAt, &s.Attempt, &s.Version, &s.EndsOn, &s.EndReason, &s.EndedAt, &s.EndLastRideID,
+		&s.EndRequestedAt, &s.CreatedAt)
 	return s, err
 }
 
@@ -158,6 +166,15 @@ type SeriesView struct {
 	ExpiresAt *time.Time `json:"expires_at"`
 	// R3: the running or upcoming pause, if any.
 	Pause *PauseView `json:"pause"`
+	// R5: a scheduled end (ends_on, the last ride) or a done one (ended_at).
+	EndsOn    *string        `json:"ends_on"`
+	EndReason *string        `json:"end_reason"`
+	EndedAt   *time.Time     `json:"ended_at"`
+	LastRide  *LastRideBrief `json:"last_ride"`
+	CreatedAt time.Time      `json:"created_at"`
+	// The Account card's chip: Active, Paused until {date}, Finding your
+	// driver, No driver yet, Ends {date}, Ended {date}.
+	StatusLabel string `json:"status_label"`
 }
 
 func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (SeriesView, error) {
@@ -170,7 +187,10 @@ func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (Seri
 		Preferences: se.Preferences, Pickup: se.Pickup, Drop: se.Drop, TimeZone: se.TimeZone,
 		StartDate: scheduling.FormatDate(se.StartDate), DistanceKm: se.DistanceKm, TravelMinutes: se.TravelMinutes,
 		SuggestedFare: se.SuggestedFare, UsualPayment: se.UsualPayment, RequestedAt: se.RequestedAt, Version: se.Version,
-		Slots: []SlotView{},
+		Slots: []SlotView{}, EndReason: se.EndReason, EndedAt: se.EndedAt, CreatedAt: se.CreatedAt,
+	}
+	if se.EndsOn != nil {
+		v.EndsOn = ptr(scheduling.FormatDate(*se.EndsOn))
 	}
 	if v.Preferences == nil {
 		v.Preferences = []string{}
@@ -217,6 +237,15 @@ func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (Seri
 			v.Pause = &pv
 		}
 	}
+	if se.EndLastRideID != nil {
+		if r, err := readRide(ctx, q, *se.EndLastRideID); err == nil {
+			b := s.lastRideBrief(r, dirOfRide(r, slotDirections(slots)), se.TimeZone)
+			v.LastRide = &b
+		} else if !noRows(err) {
+			return v, err
+		}
+	}
+	v.StatusLabel = statusLabel(se, v.Pause)
 	var o OfferSummary
 	err = q.QueryRow(ctx, `select id, kind, round, status, opened_at, expires_at, outcome from offers
 		where series_id = $1 and kind = 'series' order by opened_at desc, round desc limit 1`, id).
@@ -231,6 +260,29 @@ func (s *Service) seriesView(ctx context.Context, q querier, id uuid.UUID) (Seri
 		}
 	}
 	return v, nil
+}
+
+// statusLabel is the series card's chip.
+func statusLabel(se seriesRow, pause *PauseView) string {
+	switch {
+	case se.Status == "ended":
+		if se.EndedAt != nil {
+			return "Ended " + dayDate(scheduling.DateOf(*se.EndedAt, istZone))
+		}
+		return "Ended"
+	case se.EndsOn != nil:
+		return "Ends " + dayDate(*se.EndsOn)
+	case se.Status == "finding_driver":
+		return "Finding your driver"
+	case se.Status == "no_driver_found":
+		return "No driver yet"
+	case se.Status == "paused" && pause != nil:
+		back, _ := scheduling.ParseDate(pause.BackOn)
+		return "Paused until " + dayDate(back)
+	case se.Status == "paused":
+		return "Paused"
+	}
+	return "Active"
 }
 
 // PreviewSlot is a slot in series.preview.
@@ -600,3 +652,6 @@ func outboundDays(slots []slotRow) []int {
 	}
 	return days
 }
+
+// istZone is the zone for dates shown on cards (every series is in IST).
+var istZone = time.FixedZone("IST", 330*60)
