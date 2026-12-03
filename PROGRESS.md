@@ -9,8 +9,8 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 |---|---|---|---|
 | R1+D2 Create a series, get a driver | done (30 integration tests green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | D1 Driver registration and subscription | done (37 tests; 66 total green) | done (driver CI green, 179 tests, APK + web) | done |
-| R2+D3 Daily ride | done (33 tests; 99 total green) | in progress | backend committed |
-| R3 Skip, change, pause | – | – | – |
+| R2+D3 Daily ride | done (33 tests; 99 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
+| R3 Skip, change, pause | in progress | – | – |
 | R4+D4 Driver can't make it, time off | – | – | – |
 | R6+D6 One-time rides | – | – | – |
 | D5 Subscription renewal | – | – | – |
@@ -30,7 +30,7 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R2+D3 backend test writer | 166,555 |
 | R2+D3 backend implementer | 279,492 |
 | R2+D3 app test writer | 253,600 |
-| R2+D3 app implementer | 416,192 |
+| R2+D3 app implementer | 437,108 |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
@@ -43,3 +43,5 @@ Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 
 
 Cutoff 2: 5-hour limit hit ~06:30 IST 24 Nov during D1 backend; resumed 10:08 IST.
 Cutoff 3: weekly limit hit ~13:00 IST 24 Nov during R2+D3 apps; scheduled resume did not fire while idle; resumed manually 02:25 IST 3 Dec.
+Cutoff 4: 5-hour limit ~04:30 IST 3 Dec during R2+D3 rider fixes; resumed 07:27 IST.
+Known gaps to revisit: driver GPS plugin (location is simulated/no-op), rider Share trip copies to clipboard, no driver local reminder/offline cache.
