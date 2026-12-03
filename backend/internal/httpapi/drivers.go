@@ -200,6 +200,18 @@ func (s *Server) driverRoutes(handle func(string, handler)) {
 		writeJSON(w, 200, v)
 		return nil
 	})
+	handle("GET /v1/driver/earnings", func(w http.ResponseWriter, r *http.Request) error {
+		id, err := s.requireDriver(r)
+		if err != nil {
+			return err
+		}
+		v, err := d.EarningsMonth(r.Context(), id, r.URL.Query().Get("month"))
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, v)
+		return nil
+	})
 	handle("POST /v1/driver/payments", func(w http.ResponseWriter, r *http.Request) error {
 		id, err := s.requireDriver(r)
 		if err != nil {

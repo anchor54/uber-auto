@@ -1,4 +1,4 @@
-# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3 + R4 + D4 + R6 + D6)
+# ride-api endpoints (R1 + D2 + D1 + R2 + D3 + R3 + R4 + D4 + R6 + D6 + D5)
 
 JSON in and out, `snake_case`. Times are UTC RFC 3339 (`2026-11-19T04:45:00Z`); dates are
 `YYYY-MM-DD` in the series' zone (Asia/Kolkata); local clock times are `HH:MM`. Weekdays are ISO:
@@ -644,8 +644,8 @@ The admin gets "{name} is waiting for review".
   "status": "approved", "latest_payment": null }
 ```
 The first period runs from today to the month's last day; `amount_due` = monthly price × days left
-(today included) ÷ days in the month, rounded up to the rupee. (For a live driver it shows the next
-period.) 409 `not_approved` before approval or after rejection.
+(today included) ÷ days in the month, rounded up to the rupee. For a live or paused driver it shows the
+next whole month (D5, below). 409 `not_approved` before approval or after rejection.
 
 ### `POST /v1/driver/payments` → 201 (driver.claim_payment, "I've paid")
 `{ "period_start": "2026-11-21" }` (optional) → the payment, `claimed`:
@@ -657,6 +657,62 @@ period.) 409 `not_approved` before approval or after rejection.
 One open claim at a time and one claimed-or-confirmed payment per period: 409 `already_claimed`
 (state = that payment). 409 `not_approved` unless `approved` (or `paused`). The admin gets
 "{name} says they've paid ₹{amount}".
+
+## Subscription renewal (D5)
+
+Ravi, paid through `subscription_until` (a month's end), owes the next month: due on the 1st, grace to
+the 4th 23:59, pause on the first sweep after that. During grace he gets no offers (eligibility needs
+`subscription_until` ≥ today) but his rides go ahead. Dates in pushes are "5 Dec".
+
+### `GET /v1/driver/plan` → 200 (subscription.get) for a live or paused driver
+D1's keys, with the period = the month after `subscription_until` (this month when that is further
+back), `amount_due` = the full monthly price, plus:
+```json
+{ "state": "due", "price": 1199, "subscription_until": "2026-11-30", "due_date": "2026-12-01",
+  "grace_end": "2026-12-04", "hold_until": null, "latest_claim": <payment> | null,
+  "renewal": { "state", "month": "December", "month_start", "due_date", "grace_end", "pay_by",
+    "pay_by_label": "Fri 4 Dec, 11:59 PM", "days_left_to_pay": 3, "label": "December fee due · 3 days left",
+    "chip": "Due · 3 days left" | "Due today" | "Paused since 5 Dec" | null, "paid_till", "next_due_on",
+    "paused_at", "paused_since", "hold_until", "hold_passed",
+    "riders": [ { "rider_id", "name", "first_name", "rides", "covered", "cover_line": "2 of 4 rides covered" } ],
+    "latest_claim", "claim_open", "can_claim", "warning" } }
+```
+`state`: `paused` while paused (even with a claim waiting); else `claimed` while a claim waits; else `due`
+from 3 days before `due_date`; else `paid`. An approved (pre-live) driver: `due` / `claimed`, D5 dates null.
+
+### `POST /v1/driver/payments` → 201 (driver.claim_payment, renewal)
+Live or paused: `{ "period_start": "2026-12-01" }` (or `"2026-12"`, or omitted = the month due) → the
+payment, `claimed`, the whole month, the full monthly price. 409 `not_due` more than 4 days before the
+month (December from 27 Nov; also a later month while one is unpaid; state = the driver); 409
+`already_claimed` (state = that payment) for an open claim or a confirmed month; 422 `bad_period`.
+Pre-live statuses keep D1's `not_approved`. Admin push "Ravi Kumar says they've paid ₹1199."
+
+### `POST /v1/admin/payments/{id}/confirm` for a renewal
+One transaction: lock the driver (`FOR NO KEY UPDATE`), then the payment (`claimed` → `confirmed`, else
+409 `wrong_status`); `subscription_until` = the month's end. Live: push `driver_payment_confirmed`
+"Payment received. You're paid till 31 Dec." Paused: `live`, `paused_at`/`hold_until` cleared, status
+event; rides on his (still held) slots that are `needs_driver` (`driver_paused`) with no offer mid-pick
+come back to him when they fit (offers closed `cancelled`, interested drivers told, rider "Ravi is driving
+you after all …"); covered rides stay; released slots don't come back. Push `driver_reactivated` "Your
+account is active again. You're paid till 31 Dec." Reject is D1's.
+
+### `GET /v1/driver/earnings?month=2026-12` → 200 (earnings.month)
+`{ "month", "month_name", "total" (upi + cash), "upi", "cash", "upi_count", "cash_count", "commission": 0,
+"not_paid", "not_paid_count", "rides", "unpaid_rides": [ { "ride_id", "local_date", "local_pickup_time",
+"rider_id", "rider_name", "fare", "driver_paid_mark" } ], "regular_riders": [ { "rider_id", "name",
+"initials", "series_id", "days": "Mon, Wed, Fri", "ways": "one way" | "both ways", "since": "Nov", "fare",
+"line" } ] }`: the driver's completed rides of the month by `driver_paid_mark` (unmarked = not paid).
+422 `bad_month`.
+
+### Sweeper steps (after `close_offers`, before `pause_status`; counts under `renewal`)
+| Step | Due | Action |
+|---|---|---|
+| `renewal_reminders` | 10:00 local 3 days before the 1st, the 1st, the 3rd (only the latest due kind; none after the 4th) | live drivers not paid through the month, no claimed/confirmed payment for it, no `subscription_reminders` row of that kind → row + push `renewal_reminder`: "Your December fee of ₹1199 is due on 1 Dec." / "… is due. Pay by 4 Dec to keep getting requests." / "1 day left to pay your December fee." |
+| `subscription_lapse` | today > `subscription_until` + 4 | lock the driver; still live, no confirmed payment for the month, no `claimed` claim under 72 h old → `paused`, `paused_at`, `hold_until` = today + 6, one-time switch off; each assigned ride from today to `hold_until` with pickup ahead → `needs_driver` (`driver_paused`, `previous_driver_id` = him) with a one-ride offer (round 1 even under 10 min); on_the_way rides untouched; slots keep him; each affected rider `driver_unavailable` "Ravi isn't available from 5 Dec. We're finding you drivers for your rides."; driver `driver_paused` "Your account is paused. Your riders are held for you until 11 Dec." |
+| `release_held_slots` | paused, `hold_until` < today, still has slots | lock the driver, then each series; R4's slot release (reason `driver_paused`, the slot offer does **not** exclude him); his assigned rides of those slots → `needs_driver`; waiting rides stay; each rider `slot_finding_driver` "We're finding you a new regular driver for Mon, Wed and Fri."; driver `driver_riders_released` "Your riders have been offered to other drivers." |
+| `generate_rides` | (R2) | a slot whose driver is paused: rides created `needs_driver` (`driver_paused`) with a one-ride offer, no rider push |
+
+Ride `reason_line` for `driver_paused`: "Ravi isn't available" (the reason isn't shared).
 
 ## Admin (D1)
 

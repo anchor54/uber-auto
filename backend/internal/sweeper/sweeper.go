@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"commute-backend/internal/clock"
+	"commute-backend/internal/drivers"
 	"commute-backend/internal/notify"
 	"commute-backend/internal/offers"
 
@@ -24,7 +25,9 @@ type Sweeper struct {
 	DB     *pgxpool.Pool
 	Clock  clock.Clock
 	Offers *offers.Service
-	Outbox *notify.Outbox
+	// D5: renewal_reminders, subscription_lapse, release_held_slots.
+	Drivers *drivers.Service
+	Outbox  *notify.Outbox
 	// Optional: pinged after each run (Healthchecks.io); no ping for 5
 	// minutes raises an alert there.
 	HeartbeatURL string
@@ -33,12 +36,13 @@ type Sweeper struct {
 
 // Counts is what one run did, per step.
 type Counts struct {
-	CloseOffers   offers.CloseCounts `json:"close_offers"`
-	PauseStatus   int                `json:"pause_status"`
-	GenerateRides int                `json:"generate_rides"`
-	Rides         offers.RideCounts  `json:"rides"`
-	SwitchOff     int                `json:"one_time_switch_off"`
-	SendOutbox    int                `json:"send_outbox"`
+	CloseOffers   offers.CloseCounts    `json:"close_offers"`
+	Renewal       drivers.RenewalCounts `json:"renewal"`
+	PauseStatus   int                   `json:"pause_status"`
+	GenerateRides int                   `json:"generate_rides"`
+	Rides         offers.RideCounts     `json:"rides"`
+	SwitchOff     int                   `json:"one_time_switch_off"`
+	SendOutbox    int                   `json:"send_outbox"`
 }
 
 func (s *Sweeper) log() *slog.Logger {
@@ -71,6 +75,10 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Counts, error) {
 	var err error
 	c.CloseOffers, err = s.Offers.CloseDueOffers(ctx)
 	note("close_offers", err)
+	if s.Drivers != nil {
+		c.Renewal, err = s.Drivers.RunRenewal(ctx)
+		note("renewal", err)
+	}
 	c.PauseStatus, err = s.Offers.PauseStatuses(ctx)
 	note("pause_status", err)
 	c.GenerateRides, err = s.Offers.GenerateDueRides(ctx)

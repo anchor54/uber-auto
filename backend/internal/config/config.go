@@ -158,7 +158,8 @@ func Build(ctx context.Context, c Config, getenv func(string) string, pool *pgxp
 	}
 	files := &storage.Local{BaseURL: publicURL, Secret: secret, Dir: getenv("STORAGE_DIR"), Clock: clk}
 	api.Storage = files
-	api.Drivers = &drivers.Service{DB: pool, Clock: clk, Storage: files, RequireFile: true, Log: log}
+	api.Drivers = &drivers.Service{DB: pool, Clock: clk, Storage: files, RequireFile: true, Log: log, Offers: svc}
+	sw.Drivers = api.Drivers
 	if off, ok := clk.(*clock.Offset); ok {
 		api.DevClock = off
 	}

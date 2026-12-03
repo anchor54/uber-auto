@@ -39,6 +39,8 @@ type Service struct {
 	// RequireFile makes item_uploaded check that the file is in storage.
 	RequireFile bool
 	Log         *slog.Logger
+	// D5: what a pause, release and reactivation do to rides and slots.
+	Offers *offers.Service
 
 	loc *time.Location
 }
@@ -1012,6 +1014,15 @@ type PlanDue struct {
 	PayeeUPI      string       `json:"payee_upi"`
 	Status        string       `json:"status"`
 	LatestPayment *PaymentView `json:"latest_payment"`
+	// D5 (live or paused drivers; null before going live).
+	State             string       `json:"state"`
+	Price             int          `json:"price"`
+	SubscriptionUntil *string      `json:"subscription_until"`
+	DueDate           *string      `json:"due_date"`
+	GraceEnd          *string      `json:"grace_end"`
+	HoldUntil         *string      `json:"hold_until"`
+	LatestClaim       *PaymentView `json:"latest_claim"`
+	Renewal           *Renewal     `json:"renewal"`
 }
 
 func canPay(status string) bool {
@@ -1034,11 +1045,12 @@ func (s *Service) due(ctx context.Context, q querier, d driverRow, today time.Ti
 	if p == nil {
 		return PlanDue{}, fmt.Errorf("no plan for %s %s", v.Type, v.class())
 	}
-	from := today
-	if d.Status == StatusLive && d.SubscriptionUntil != nil && !d.SubscriptionUntil.Before(today) {
-		from = d.SubscriptionUntil.AddDate(0, 0, 1)
+	start, end := Period(today)
+	if (d.Status == StatusLive || d.Status == StatusPaused) && d.SubscriptionUntil != nil {
+		// D5: a live or paused driver pays for whole months: the month after
+		// subscription_until (this month when that is further back).
+		start, end = NextPeriod(d.SubscriptionUntil, today)
 	}
-	start, end := Period(from)
 	out := PlanDue{Plan: *p, MonthlyPrice: p.MonthlyPrice, AmountDue: AmountDue(p.MonthlyPrice, start),
 		PeriodStart: scheduling.FormatDate(start), PeriodEnd: scheduling.FormatDate(end),
 		DaysLeft: DaysIn(start) - start.Day() + 1, DaysInMonth: DaysIn(start), Reference: d.Reference, Status: d.Status}
@@ -1062,11 +1074,24 @@ func (s *Service) Plan(ctx context.Context, id uuid.UUID) (PlanDue, error) {
 	if !canPay(d.Status) && d.Status != StatusLive {
 		return PlanDue{}, s.stateErr(ctx, errf(409, "not_approved", "Your plan shows once you're approved."), id)
 	}
-	out, err := s.due(ctx, s.DB, d, s.today(s.now()))
+	today := s.today(s.now())
+	out, err := s.due(ctx, s.DB, d, today)
 	if err != nil {
 		return out, err
 	}
-	out.LatestPayment, err = latestPayment(ctx, s.DB, id)
+	out.Price = out.MonthlyPrice
+	if out.LatestPayment, err = latestPayment(ctx, s.DB, id); err != nil {
+		return out, err
+	}
+	out.LatestClaim = out.LatestPayment
+	if (d.Status == StatusLive || d.Status == StatusPaused) && d.SubscriptionUntil != nil {
+		err = s.renewal(ctx, s.DB, d, &out, today)
+	} else if d.Status == StatusApproved {
+		out.State = StateDue
+		if out.LatestPayment != nil && out.LatestPayment.Status == "claimed" {
+			out.State = StateClaimed
+		}
+	}
 	return out, err
 }
 
@@ -1083,6 +1108,12 @@ func (s *Service) ClaimPayment(ctx context.Context, id uuid.UUID, periodStart st
 			return errf(404, "not_registered", "Sign up as a driver first.")
 		}
 		if err != nil {
+			return err
+		}
+		if (d.Status == StatusLive || d.Status == StatusPaused) && d.SubscriptionUntil != nil {
+			// D5: a renewal claim.
+			id, ex, err := s.claimRenewal(ctx, tx, d, periodStart, now, today)
+			payID, existing = id, ex
 			return err
 		}
 		if !canPay(d.Status) {
@@ -1135,7 +1166,7 @@ func (s *Service) ClaimPayment(ctx context.Context, id uuid.UUID, periodStart st
 			return err
 		}
 		return pushAdmins(ctx, tx, now, "admin_payment_claimed", "Payment to confirm",
-			fmt.Sprintf("%s says they've paid ₹%d", d.Name, due.AmountDue), map[string]string{"payment_id": payID.String(), "driver_id": id.String()})
+			fmt.Sprintf("%s says they've paid ₹%d.", d.Name, due.AmountDue), map[string]string{"payment_id": payID.String(), "driver_id": id.String()})
 	})
 	if err == errClaimed {
 		e := errf(409, "already_claimed", "We're checking your payment already.")
@@ -1150,7 +1181,7 @@ func (s *Service) ClaimPayment(ctx context.Context, id uuid.UUID, periodStart st
 		return PaymentView{}, e
 	}
 	var oe *offers.Error
-	if errors.As(err, &oe) && oe.Code == "not_approved" {
+	if errors.As(err, &oe) && (oe.Code == "not_approved" || oe.Code == "not_due") {
 		return PaymentView{}, s.stateErr(ctx, oe, id)
 	}
 	if err != nil {
@@ -1425,9 +1456,22 @@ func (s *Service) ConfirmPayment(ctx context.Context, admin, id uuid.UUID) (Paym
 	var driver uuid.UUID
 	var lost bool
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// D5: lock the driver first (like the pause and every schedule
+		// change), then the payment.
+		if err := tx.QueryRow(ctx, "select driver_id from subscription_payments where id = $1", id).Scan(&driver); err != nil {
+			if noRows(err) {
+				lost = true
+				return nil
+			}
+			return err
+		}
+		d, err := lockDriverNK(ctx, tx, driver)
+		if err != nil {
+			return err
+		}
 		var periodEnd time.Time
-		err := tx.QueryRow(ctx, `update subscription_payments set status = 'confirmed', reviewed_at = $2, reviewed_by = $3
-			where id = $1 and status = 'claimed' returning driver_id, period_end`, id, now, admin).Scan(&driver, &periodEnd)
+		err = tx.QueryRow(ctx, `update subscription_payments set status = 'confirmed', reviewed_at = $2, reviewed_by = $3
+			where id = $1 and status = 'claimed' returning period_end`, id, now, admin).Scan(&periodEnd)
 		if noRows(err) {
 			lost = true
 			return nil
@@ -1435,17 +1479,19 @@ func (s *Service) ConfirmPayment(ctx context.Context, admin, id uuid.UUID) (Paym
 		if err != nil {
 			return err
 		}
-		d, err := readDriver(ctx, tx, driver, true)
-		if err != nil {
-			return err
-		}
 		to := d.Status
 		if canPay(d.Status) {
 			to = StatusLive
 		}
-		if _, err := tx.Exec(ctx, `update drivers set status = $2,
-			subscription_until = greatest(coalesce(subscription_until, $3::date), $3::date), version = version + 1, updated_at = $4
-			where user_id = $1`, driver, to, periodEnd, now); err != nil {
+		until := periodEnd
+		if d.SubscriptionUntil != nil && d.SubscriptionUntil.After(until) {
+			until = *d.SubscriptionUntil
+		}
+		if _, err := tx.Exec(ctx, `update drivers set status = $2, subscription_until = $3,
+			paused_at = case when $2 = 'live' then null else paused_at end,
+			hold_until = case when $2 = 'live' then null else hold_until end,
+			version = version + 1, updated_at = $4
+			where user_id = $1`, driver, to, until, now); err != nil {
 			return err
 		}
 		if err := event(ctx, tx, now, admin, "subscription_payment", id, "payment_confirmed", map[string]any{
@@ -1456,6 +1502,21 @@ func (s *Service) ConfirmPayment(ctx context.Context, admin, id uuid.UUID) (Paym
 			if err := statusEvent(ctx, tx, now, admin, driver, d.Status, to, map[string]any{"payment_id": id}); err != nil {
 				return err
 			}
+		}
+		data := map[string]string{"driver_id": driver.String(), "payment_id": id.String()}
+		switch d.Status {
+		case StatusPaused:
+			// Reactivation: rides still waiting on his slots come back if they fit.
+			if s.Offers != nil {
+				if _, err := s.Offers.ReturnPausedRides(ctx, tx, driver, now); err != nil {
+					return err
+				}
+			}
+			return push(ctx, tx, now, driver, "driver_reactivated", "Account active",
+				fmt.Sprintf("Your account is active again. You're paid till %s.", dayMonth(until)), data)
+		case StatusLive:
+			return push(ctx, tx, now, driver, "driver_payment_confirmed", "Payment received",
+				fmt.Sprintf("Payment received. You're paid till %s.", dayMonth(until)), data)
 		}
 		typ := "auto"
 		if v, err := readVehicle(ctx, tx, driver); err != nil {

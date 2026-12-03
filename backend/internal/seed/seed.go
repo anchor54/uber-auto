@@ -400,3 +400,67 @@ func R6(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
 	}
 	return ids, nil
 }
+
+// D5 loads the D5 Subscription Renewal seed (after Config): riders Priya,
+// Ankit and Kavya; live auto drivers Ravi (paid to 30 Nov, no December
+// payment), Suresh and Meena (paid to 31 Dec with a confirmed December
+// payment, no series), bike driver Vijay; no Anil; the admin; Priya's
+// Mon/Wed/Fri 08:30 and Ankit's weekday 09:50 series with Ravi on every slot.
+// No rides: generate_rides makes them. Day offs: none.
+func D5(ctx context.Context, pool *pgxpool.Pool) (map[string]uuid.UUID, error) {
+	ids := map[string]uuid.UUID{}
+	until := map[string]time.Time{
+		"Ravi":   time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC),
+		"Suresh": time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+		"Meena":  time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+		"Vijay":  time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+	}
+	for i, p := range SpecPeople {
+		first := offers.FirstName(p.Name)
+		if first == "Anil" {
+			continue
+		}
+		var id uuid.UUID
+		if err := pool.QueryRow(ctx, "insert into users (phone, role) values ($1, $2) returning id", p.Phone, p.Role).Scan(&id); err != nil {
+			return nil, err
+		}
+		ids[first] = id
+		if p.Role == "rider" {
+			if _, err := pool.Exec(ctx, "insert into riders (user_id, name, rating) values ($1, $2, 4.8)", id, p.Name); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		ref := fmt.Sprintf("DRV-%05d", 30000+i)
+		if _, err := pool.Exec(ctx, `insert into drivers (user_id, name, city, vehicle_type, vehicle_number, vehicle_desc, status,
+				subscription_until, rating, reference, day_off_set, upi_id, approved_at)
+			values ($1, $2, $3, $4, $5, $6, 'live', $7, 4.8, $8, true, $9, now())`,
+			id, p.Name, City, p.VehicleType, p.VehicleNumber, p.VehicleDesc, until[first], ref, strings.ToLower(first)+"@okaxis"); err != nil {
+			return nil, err
+		}
+		if _, err := pool.Exec(ctx, `insert into vehicles (driver_id, type, plate, colour, review_state) values ($1, $2, $3, '', 'verified')`,
+			id, p.VehicleType, p.VehicleNumber); err != nil {
+			return nil, err
+		}
+		if first != "Ravi" {
+			if _, err := pool.Exec(ctx, `insert into subscription_payments (driver_id, period_start, period_end, amount, reference, status,
+					claimed_at, reviewed_at, created_at)
+				values ($1, '2026-12-01', '2026-12-31', 1199, $2, 'confirmed', '2026-11-20T10:00:00+05:30', '2026-11-20T12:00:00+05:30', now())`,
+				id, ref); err != nil {
+				return nil, err
+			}
+		}
+	}
+	admin, err := Admin(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	ids[AdminPerson.Name] = admin
+	if _, err := seriesWithDriver(ctx, pool, ids["Priya"], ids["Ravi"], Koramangala, Whitefield, []int{1, 3, 5}, "08:30", "2026-11-02"); err != nil {
+		return nil, fmt.Errorf("Priya's series: %w", err)
+	}
+	if _, err := seriesWithDriver(ctx, pool, ids["Ankit"], ids["Ravi"], Whitefield, Indiranagar, []int{1, 2, 3, 4, 5}, "09:50", "2026-11-02"); err != nil {
+		return nil, fmt.Errorf("Ankit's series: %w", err)
+	}
+	return ids, nil
+}

@@ -12,8 +12,8 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R2+D3 Daily ride | done (33 tests; 99 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
 | R3 Skip, change, pause | done (41 tests; 140 total green) | done (rider CI green incl. emulator, APK, web) | done |
 | R4+D4 Driver can't make it, time off | done (36 tests; 177 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
-| R6+D6 One-time rides | done (38 tests; 215 total green) | in progress | backend committed |
-| D5 Subscription renewal | – | – | – |
+| R6+D6 One-time rides | done (38 tests; 215 total green) | done (rider + driver CI green incl. emulator, APK, web) | done |
+| D5 Subscription renewal | done (28 tests; 243 total green) | in progress | backend committed |
 | R5 Account and cancelling | – | – | – |
 
 ## Token log (reported by subagents)
@@ -42,6 +42,9 @@ Per feature: backend (test-writer + implementer subagents, run here against Post
 | R6+D6 backend test writer | 222,036 (post-cutoff) |
 | R6+D6 backend implementer | 311,075 (post-cutoff) |
 | R6+D6 app test writer | 276,459 |
+| R6+D6 app implementer | 553,211 |
+| D5 backend test writer | 232,285 (post-cutoff) |
+| D5 backend implementer | 279,175 (post-cutoff) |
 
 Cutoff: 5-hour limit hit ~23:58 IST 23 Nov during R1+D2 apps; resumed 05:07 IST 24 Nov.
 
@@ -62,3 +65,5 @@ Known gaps to revisit: driver GPS plugin (location is simulated/no-op), rider Sh
 Cutoff 5: 5-hour limit ~10:40 IST 3 Dec during R4+D4 backend; scheduled check resumed 12:29 IST.
 Known gap (R4): rider 'Got it' dismissal of a failed ride is device-local (no backend endpoint); rides.week lacks is_cover.
 Cutoff 6: 5-hour limit ~14:30 IST 3 Dec during R6+D6 backend; scheduled check resumed 17:31 IST.
+Cutoff 7: 5-hour limit ~20:00 IST 3 Dec during D5 backend + R6 CI; scheduled check resumed 22:34 IST.
+Product gap (D5, from tests): one-ride offers fail a held ride after 3 rounds, so the spec's 7-day 'held for you' promise can't hold for rides — needs a product decision.

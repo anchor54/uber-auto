@@ -58,7 +58,7 @@ func WithOneTimeRidesOff() Option { return func(c *config) { c.oneTimeOff = true
 // with Ravi, the live drivers, the admin, no rides), "r3" (r2 plus Priya's
 // Mon/Wed/Fri 18:30 return slots with Ravi), "r4" (r2 plus Ravi's Sunday
 // day off and Kavya's Wednesday 09:00 series with Anil), "d1" (the D1 doc's seed: config and plans, rider Priya, the admin
-// "Admin"; no drivers) or "empty" (config only: ride types, fare rules and
+// "Admin"; no drivers), "d5" (Subscription Renewal: see seed.D5) or "empty" (config only: ride types, fare rules and
 // plans, no users).
 func WithSeed(name string) Option { return func(c *config) { c.seed = name } }
 
@@ -220,13 +220,26 @@ func Start(t *testing.T, opts ...Option) *Env {
 			env.names[id] = name
 		}
 		env.Clock.Set(seed.R6Now)
+	case "d5":
+		// D5: the r2 people without Anil (Ravi paid to 30 Nov; Suresh and
+		// Meena paid to 31 Dec with a confirmed December payment), Priya's
+		// and Ankit's series with Ravi, the admin. No rides.
+		ids, err := seed.D5(ctx, pool)
+		if err != nil {
+			t.Fatalf("testkit: d5 seed: %v", err)
+		}
+		for name, id := range ids {
+			env.users[name] = id
+			env.names[id] = name
+		}
 	case "empty", "":
 	default:
 		t.Fatalf("testkit: unknown seed %q", cfg.seed)
 	}
 
 	env.Storage = &storage.Local{Secret: "testkit-storage-secret", Clock: env.Clock}
-	env.Drivers = &drivers.Service{DB: pool, Clock: env.Clock, Storage: env.Storage, RequireFile: true, Log: quiet}
+	env.Drivers = &drivers.Service{DB: pool, Clock: env.Clock, Storage: env.Storage, RequireFile: true, Log: quiet, Offers: env.Offers}
+	env.Sweeper.Drivers = env.Drivers
 	api := &httpapi.Server{
 		DB: pool, Clock: env.Clock, Offers: env.Offers, Drivers: env.Drivers, Storage: env.Storage,
 		Sweeper: env.Sweeper, City: seed.City,

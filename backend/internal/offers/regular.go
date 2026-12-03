@@ -230,13 +230,21 @@ func (s *Service) releaseSlot(ctx context.Context, tx pgx.Tx, d driverRow, se se
 		return nil, err
 	}
 	sl.DriverID = nil
-	exclude := d.ID
-	if err := s.openSlotRound(ctx, tx, se, sl, 0, 1, &exclude, now); err != nil {
+	exclude := &d.ID
+	if reason == ReasonDriverPaused {
+		// D5: a released paused driver may find riders on Requests like anyone.
+		exclude = nil
+	}
+	if err := s.openSlotRound(ctx, tx, se, sl, 0, 1, exclude, now); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `update offers set reason = $2 where kind = 'slot' and slot_id = $1 and status = 'open' and reason is null`,
 		sl.ID, reason); err != nil {
 		return nil, err
+	}
+	if reason == ReasonDriverPaused {
+		// D5: the caller tells each rider once for all their weekdays.
+		return ids, nil
 	}
 	at := scheduling.FormatClock(sl.Pickup)
 	name := label(FirstName(d.Name), "Your driver")

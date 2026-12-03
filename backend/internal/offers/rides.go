@@ -65,6 +65,11 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 		}
 		// D4: dates the slot's driver is on leave are created needs_driver.
 		var leave []time.Time
+		// D5: a paused slot driver is treated like one on leave every date.
+		paused, err := slotDriverPaused(ctx, tx, sl.DriverID)
+		if err != nil {
+			return made, err
+		}
 		if sl.DriverID != nil {
 			today := scheduling.DateOf(now, loc)
 			if leave, err = leaveDays(ctx, tx, *sl.DriverID, today, scheduling.AddDays(today, 2*scheduling.HorizonDays)); err != nil {
@@ -89,7 +94,7 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 			}
 			status := "needs_driver"
 			driver := sl.DriverID
-			onLeave := sl.DriverID != nil && slices.ContainsFunc(leave, func(l time.Time) bool { return l.Equal(date) })
+			onLeave := sl.DriverID != nil && (paused || slices.ContainsFunc(leave, func(l time.Time) bool { return l.Equal(date) }))
 			if driver != nil && !onLeave {
 				status = "assigned"
 			} else {
@@ -124,6 +129,9 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 				var prev *uuid.UUID
 				if onLeave {
 					reason, prev = "leave", sl.DriverID
+					if paused {
+						reason = ReasonDriverPaused
+					}
 				}
 				if _, err := tx.Exec(ctx, "update rides set needs_driver_reason = $2, previous_driver_id = coalesce($3, previous_driver_id) where id = $1",
 					id, reason, prev); err != nil {
@@ -137,7 +145,8 @@ func (s *Service) generateRides(ctx context.Context, tx pgx.Tx, seriesID uuid.UU
 				if err != nil {
 					return made, err
 				}
-				if onLeave {
+				if onLeave && !paused {
+					// (A paused driver's riders were told once at the pause.)
 					var name string
 					if err := tx.QueryRow(ctx, "select name from drivers where user_id = $1", *sl.DriverID).Scan(&name); err != nil {
 						return made, err

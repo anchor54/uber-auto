@@ -420,6 +420,9 @@ func reasonLine(r rideRow, prev string) *string {
 		return ptr(prev + "'s day off is now " + day)
 	case "no_slot_driver":
 		return ptr("No regular driver on " + day + "s yet")
+	case ReasonDriverPaused:
+		// D5: the reason isn't shared with riders.
+		return ptr(prev + " isn't available")
 	}
 	return nil
 }
