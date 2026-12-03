@@ -1,0 +1,10 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r4_flow_test.dart
+00:00 +0: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r1_screenshots_test.dart: R1 screens
+00:02 +1: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r1_screenshots_test.dart: R1 screens
+00:03 +2: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r1_screenshots_test.dart: R1 screens
+00:04 +3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r2_screenshots_test.dart: R2.1 card states, R2.2 before and after On my way, R2.3, R2.4
+00:05 +4: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r2_screenshots_test.dart: R2.1 card states, R2.2 before and after On my way, R2.3, R2.4
+00:05 +5: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r2_screenshots_test.dart: R2.1 card states, R2.2 before and after On my way, R2.3, R2.4
+00:06 +6: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r2_screenshots_test.dart: R2.1 on the way; R2.5 no-show notice
+00:07 +7: /home/runner/work/uber-auto/uber-auto/apps/rider/test/screenshots/r2_screenshots_test.dart: R2.1 finding another driver
+00:16 +8: All tests passed!
