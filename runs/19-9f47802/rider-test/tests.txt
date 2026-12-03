@@ -1,0 +1,355 @@
+00:00 +0: loading /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart
+00:00 +0: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on small phone 360x640
+00:02 +1: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: skip tomorrow's morning ride from Home, see it in Schedule, then undo it
+00:03 +2: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 request → finding → driver confirmed on iPhone 14 390x844
+00:03 +3: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: one date to 9:30, which Ravi can't make: Keep, then Change anyway; next week reverts
+00:04 +4: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: one date to 9:30, which Ravi can't make: Keep, then Change anyway; next week reverts
+00:05 +5: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: one date to 9:30, which Ravi can't make: Keep, then Change anyway; next week reverts
+00:06 +6: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Auto driver
+00:06 +7: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: every Wednesday to 8:15 for good: all Wednesdays move, other days stay
+00:07 +8: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: every Wednesday to 8:15 for good: all Wednesdays move, other days stay
+00:07 +9: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 gets a Cab · Sedan driver
+00:07 +10: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: pause two weeks from Schedule, see the Paused card, end it early
+00:08 +11: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: pause two weeks from Schedule, see the Paused card, end it early
+00:09 +12: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 per-day times: Friday later than the other days
+00:09 +13: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r3_flow_test.dart: the flows fit a small phone (360 x 640)
+00:10 +14: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 a Saturday-only ride, one way, cash
+00:10 +15: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r1_flow_test.dart: R1 no-driver path: three empty rounds, R1.7, try again, then cancel
+00:10 +16: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:11 +17: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:12 +18: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:13 +19: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +20: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +21: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +22: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +23: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +24: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +25: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +26: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on small phone 360x640
+00:14 +27: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +28: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +29: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +30: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +31: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +32: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +33: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +34: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +35: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +36: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +37: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:15 +38: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: R2 one ride from the evening before to paid and rated, on iPhone 14 390x844
+00:16 +39: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 header, route, repeat and timing copy
+00:17 +40: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 header, route, repeat and timing copy
+00:17 +41: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: the return ride: "You're home"
+00:18 +42: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: the return ride: "You're home"
+00:18 +43: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: the return ride: "You're home"
+00:18 +44: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day rows follow the chosen days
+00:18 +45: /home/runner/work/uber-auto/uber-auto/apps/rider/test/flows/r2_flow_test.dart: Ravi gives the ride up: the card says "Finding another driver"
+00:19 +46: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 a day whose time differs from the first chosen day is tagged "Different"
+00:20 +47: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 a day whose time differs from the first chosen day is tagged "Different"
+00:20 +48: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 the time picker moves in 5-minute steps
+00:21 +49: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:21 +50: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:22 +51: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:22 +52: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:23 +53: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 header and copy
+00:23 +54: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 a Saturday-only ride starts this Saturday
+00:23 +55: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 lists every allowed type with its description and fare
+00:23 +56: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 "Choose ride type" needs a pickup, a drop-off and at least one day
+00:24 +57: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 says the request goes to every driver of the selected type
+00:24 +58: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 says the request goes to every driver of the selected type
+00:24 +59: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 the same place for pickup and drop-off is not allowed
+00:24 +60: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 the footer shows "{ride type} · per ride" and the fare
+00:25 +61: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.3 Choose a ride type R1.3 the footer shows "{ride type} · per ride" and the fare
+00:25 +62: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day times reach R1.4 grouped by equal times
+00:25 +63: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/setup_test.dart: R1.2 Set up a regular ride R1.2 per-day times reach R1.4 grouped by equal times
+00:25 +64: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 header, route, ride type, first ride and fare
+00:25 +65: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 header, route, ride type, first ride and fare
+00:26 +66: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 the schedule table groups days with the same times
+00:26 +67: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:27 +68: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:27 +69: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6b Home, no ride R1.6b greets the rider and offers to set up a ride
+00:28 +70: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 "What happens next" panel
+00:28 +71: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 the request card, with no rounds, names or counts
+00:28 +72: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 the request card, with no rounds, names or counts
+00:29 +73: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 the request card, with no rounds, names or counts
+00:29 +74: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 requesting goes Home with the toast and sends the choices
+00:29 +75: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:30 +76: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:31 +77: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 per-day exceptions show in the time line
+00:31 +78: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 a 422 shows its message
+00:31 +79: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 is still showing before the round closes
+00:32 +80: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride_type_review_test.dart: R1.4 Review and request R1.4 back keeps everything chosen so far
+00:32 +81: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 "View request" opens R1.4 read-only
+00:32 +82: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1 Welcome shows the promise and the phone field
+00:33 +83: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1 Welcome shows the promise and the phone field
+00:33 +84: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:34 +85: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:34 +86: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 cancelling ends the series and Home offers set-up again
+00:34 +87: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1 Welcome a number that is not a mobile says why, without asking the server
+00:34 +88: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:34 +89: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:34 +90: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:34 +91: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a cancel that loses the race to the pick says who was assigned
+00:34 +92: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/auth_test.dart: R1.1b Enter the code a wrong code shows an error and clears the field
+00:34 +93: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a result push makes Home read the series again
+00:35 +94: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a result push makes Home read the series again
+00:35 +95: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.5 Home: finding your driver R1.5 a result push makes Home read the series again
+00:35 +96: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.6 Home: driver confirmed R1.6 next ride card with the driver per weekday
+00:36 +97: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date "Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen
+00:37 +98: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date "Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen
+00:37 +99: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date "Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen
+00:38 +100: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date "Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen
+00:39 +101: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date "Change a time", "Just Wed 28 Oct", "Pick me up at"; no result before a time is chosen
+00:39 +102: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: R1.7 Home: no driver yet R1.7 "Change times or ride type" goes R1.2 → R1.3 → R1.4 and tries again with the changes
+00:40 +103: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date a time that fits: green card, the cutoff note, "Change to 8:45 AM" moves only that date
+00:41 +104: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date a time that fits: green card, the cutoff note, "Change to 8:45 AM" moves only that date
+00:41 +105: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/home_test.dart: a type with no eligible driver goes straight to R1.7, with no waiting
+00:41 +106: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date a time that doesn't fit: the orange card for one date, Change anyway and Keep 8:40 AM
+00:42 +107: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card a pause from today: Paused chip, "Back on Mon 26 Oct with Ravi", its two buttons
+00:43 +108: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card a pause from today: Paused chip, "Back on Mon 26 Oct with Ravi", its two buttons
+00:44 +109: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card a pause from today: Paused chip, "Back on Mon 26 Oct with Ravi", its two buttons
+00:45 +110: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 one date the return ride of a date changes on its own
+00:45 +111: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card "End pause early" picks a new back-on date; rides from then are Ravi's again
+00:46 +112: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card "End pause early" picks a new back-on date; rides from then are Ravi's again
+00:46 +113: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 every weekday every Wednesday at 8:15 fits: the green card, from Wed 28 Oct; "Change to 8:15 AM" moves them all
+00:47 +114: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card "View schedule" opens Schedule with the pause banner
+00:48 +115: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 every weekday every Wednesday at 9:30 doesn't fit: the weekday card names the other days that stay
+00:48 +116: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card before the pause starts: the normal next-ride card with "Pause starts Mon 26 Oct"
+00:48 +117: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 every weekday "Change anyway" for Wednesdays: the slot looks for a new driver; other days keep Ravi
+00:49 +118: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_5_paused_card_test.dart: R3.5 paused card after the back-on date the card is back to normal
+00:49 +119: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 every weekday several weekdays: one result line per weekday; both change
+00:50 +120: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_3_change_time_test.dart: R3.3 every weekday the return leg: Return chosen, every Friday at 7:00 PM
+00:51 +121: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule title, month, legend without Holiday, This month card and the two buttons
+00:53 +122: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute title, the line keeping Ravi, and the two date fields
+00:54 +123: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute title, the line keeping Ravi, and the two date fields
+00:55 +124: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule month arrows: this month and the next two only
+00:55 +125: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute two weeks from Mon 26 Oct: What happens, then the button pauses and Schedule shows it
+00:56 +126: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute two weeks from Mon 26 Oct: What happens, then the button pauses and Schedule shows it
+00:57 +127: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule each day style: Ridden, Missed, Needs driver, Skipped, Booked, Paused, today
+00:57 +128: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute "Back on must be after the start" when back on is the start date; the button is off
+00:58 +129: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute "Back on must be after the start" when back on is the start date; the button is off
+00:58 +130: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule Skip in the sheet skips that ride; Undo skip brings it back with Ravi
+00:59 +131: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute "Up to 90 days" when back on is more than 90 days after the start
+01:00 +132: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule a day with both rides skipped turns Skipped in the grid
+01:00 +133: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute one pause at a time: with a pause already set, the server's pause_exists is shown and nothing changes
+01:01 +134: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_4_pause_test.dart: R3.4 Pause your commute one pause at a time: with a pause already set, the server's pause_exists is shown and nothing changes
+01:01 +135: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule a past date shows the outcome only, no buttons
+01:02 +136: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_2_schedule_test.dart: R3.2 Schedule a scheduled pause: banner "Paused {from} – {back on − 1}" with Change and Cancel pause
+01:02 +137: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride title, the line about the driver, Day chips, Which rides, the info box and the Pause link
+01:03 +138: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride title, the line about the driver, Day chips, Which rides, the info box and the Pause link
+01:04 +139: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride title, the line about the driver, Day chips, Which rides, the info box and the Pause link
+01:05 +140: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+01:06 +141: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+01:07 +142: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way "Morning ride · {time}" and when Ravi usually sets off; no driver on the map yet
+01:08 +143: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride both rides: "Skip 2 rides …" skips the morning and the return
+01:08 +144: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way turns into the on-the-way sheet at the next poll after On my way
+01:09 +145: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 before On my way turns into the on-the-way sheet at the next poll after On my way
+01:09 +146: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride another day: the Tomorrow chip shows that day's rides
+01:10 +147: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way "{n} min away", "Arriving {time} · {vehicle} · {plate}", Call, I'm running late; no PIN, no Message
+01:10 +148: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride past the cutoff a ride is greyed with "Too close to pickup" and can't be ticked
+01:10 +149: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way Call dials Ravi
+01:11 +150: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/r3/r3_1_skip_test.dart: R3.1 Skip a ride the server clock decides: ticked at 7:39, sent at 7:41 → "Too close to pickup", nothing skipped
+01:11 +151: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way "I'm running late" once: it reads "Sent" and is disabled; the API marks it
+01:12 +152: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way "I'm running late" once: it reads "Sent" and is disabled; the API marks it
+01:12 +153: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after On my way the API refuses a second running-late with already_sent
+01:13 +154: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+01:13 +155: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+01:14 +156: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+01:15 +157: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: Home registers the device for pushes once the rider has a commute
+01:16 +158: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: R2.2 after I've arrived becomes In the ride once Ravi taps Start ride
+01:16 +159: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: no push token (permission refused): nothing is registered
+01:17 +160: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: footer: the next ride, "{day} · {time} with Ravi"
+01:17 +161: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: a ride push with the app open makes Home read rides.next again
+01:18 +162: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: Back returns to Home
+01:18 +163: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: tapping "Ravi is on the way" opens Track ride for that ride, once
+01:19 +164: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_2_track_ride_test.dart: polls ride.live every 10 seconds while open, and stops when closed
+01:19 +165: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/push_test.dart: opening the app from "You've arrived" goes to pay and rate
+01:20 +166: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+01:21 +167: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+01:21 +168: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card label, pickup time, route and driver line
+01:22 +169: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride "Morning ride · in progress", "Arriving {time}", "{n} min to {drop-off}", progress, driver, Share trip, SOS
+01:23 +170: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride "Morning ride · in progress", "Arriving {time}", "{n} min to {drop-off}", progress, driver, Share trip, SOS
+01:25 +171: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride "Morning ride · in progress", "Arriving {time}", "{n} min to {drop-off}", progress, driver, Share trip, SOS
+01:25 +172: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card Skip until 1 hour before pickup, then not
+01:26 +173: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride SOS asks first, then dials 112
+01:27 +174: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride SOS asks first, then dials 112
+01:27 +175: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Ravi has arrived" after I've arrived
+01:28 +176: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.3 In the ride becomes "You're there" once Ravi taps End ride
+01:28 +177: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Finding another driver" when Ravi gives the ride up
+01:28 +178: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate "You're there", "Dropped at {time}", "Pay Ravi directly" ₹{fare}, UPI ID with Copy
+01:29 +179: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate "You're there", "Dropped at {time}", "Pay Ravi directly" ₹{fare}, UPI ID with Copy
+01:29 +180: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_1_next_ride_card_test.dart: R2.1 next ride card "Skipped" for a skipped ride
+01:30 +181: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Copy puts the UPI ID on the clipboard
+01:31 +182: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.2 a start_too_soon error shows under "Starts"
+01:32 +183: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.2 a start_too_soon error shows under "Starts"
+01:32 +184: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate Paid in cash is saved
+01:33 +185: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.2 a failed place search shows the reason instead of crashing
+01:33 +186: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate paying and rating are optional: Done alone goes Home and saves nothing
+01:33 +187: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.5 a failed cancel keeps the request and says why
+01:34 +188: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate the next ride line shows the return ride
+01:34 +189: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/network_errors_test.dart: R1.6b Home offline shows Try again, which reloads
+01:34 +190: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.4 Arrived, pay and rate the API: rating twice is already_rated; paying before completion is not_completed
+01:35 +191: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +192: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +193: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +194: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +195: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +196: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:35 +197: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a card on Home: "Ravi waited 10 minutes at {pickup} and had to leave…" with Got it
+01:36 +198: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +199: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +200: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +201: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +202: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +203: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +204: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +205: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +206: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +207: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +208: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +209: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +210: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +211: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +212: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +213: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +214: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +215: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +216: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +217: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +218: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +219: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +220: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +221: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +222: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +223: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:36 +224: /home/runner/work/uber-auto/uber-auto/apps/rider/test/features/ride/r2_3_to_5_ride_end_test.dart: R2.5 No-show notice a no-show while Track ride is open leaves the tracking screen for Home
+01:37 +225: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime morning, noon, evening and midnight
+01:37 +226: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: formatTime wraps past midnight
+01:37 +227: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: pickup window is five minutes either side
+01:37 +228: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate weekday commutes start the next working day
+01:37 +229: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate a Friday booking starts on Monday
+01:37 +230: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate Saturday-only rides start on the coming Saturday
+01:37 +231: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: firstRideDate never starts on the day of booking
+01:37 +232: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month weekdays with a return trip
+01:37 +233: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: rides per month one day a week, one way
+01:37 +234: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: daysLabel ranges, single days, lists and every day
+01:37 +235: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: arrive-by pickup leaves trip time plus a buffer
+01:37 +236: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: dates are formatted like the designs
+01:37 +237: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/schedule_test.dart: greeting follows the time of day
+01:37 +238: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip one ride: skipped, skip_reason rider, rider_changed, no driver; the return is untouched
+01:37 +239: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip both rides of a day in one call
+01:37 +240: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip the cutoff: allowed until 1 hour before pickup, not at 1 hour
+01:37 +241: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip all or nothing: one ride past the cutoff refuses the whole call
+01:37 +242: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip only assigned or needs_driver: skipping a skipped ride is wrong_status
+01:37 +243: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip a needs_driver ride can be skipped
+01:37 +244: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip a date not generated yet: the rows are made early, already skipped
+01:37 +245: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.skip skipDate for one direction only skips that leg
+01:37 +246: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.unskip undo a skip: preview fits with Ravi; back to assigned with Ravi
+01:37 +247: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.unskip a ride that is not skipped, or was skipped by a pause: not_rider_skipped
+01:37 +248: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.unskip undo past the cutoff: too_close_to_pickup
+01:37 +249: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: rides.unskip undo after Ravi took a cover ride in that gap: warn; on confirm needs_driver
+01:37 +250: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) a time that fits: preview fits; the ride moves and keeps Ravi; rider_changed
+01:37 +251: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) a time that does not fit: needs_confirmation, then needs_driver; next week stays with Ravi
+01:37 +252: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) the cutoff uses the earlier of the old and new time
+01:37 +253: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) moving later is allowed until 1 hour before the OLD pickup
+01:37 +254: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) a skipped ride cannot be moved: wrong_status
+01:37 +255: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) by series and date: a date not generated yet gets its ride at the new time
+01:37 +256: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: ride.change_time (one date) by series and date: a date with no ride that weekday is bad_date
+01:37 +257: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) fits: preview per weekday with its first date; nothing saved
+01:37 +258: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) fits: the slot and every future Wednesday move; Ravi keeps it; outcome moved
+01:37 +259: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) a date changed by hand keeps its own time (rider_changed)
+01:37 +260: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) doesn't fit: needs_confirmation and nothing changes; confirmed: the slot loses Ravi, its rides need a driver
+01:37 +261: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) several weekdays in one call: one result per weekday
+01:37 +262: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: slots.change_time (a weekday for good) a weekday change never moves a ride past the cutoff
+01:37 +263: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause pause two weeks: every ride in the range skipped (pause), rows made early, Ravi keeps every slot
+01:37 +264: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause range rules: from today on; back on 1 to 90 days after the start
+01:37 +265: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause 90 days is allowed
+01:37 +266: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause one pause at a time: pause_exists; cancel before it starts restores every ride; then pause again
+01:37 +267: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause cancel keeps the rides the rider skipped themselves
+01:37 +268: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause cancel after the start: already_started; with no pause: no_pause
+01:37 +269: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause a pause from today: rides past the cutoff stay booked; the series is paused at once
+01:37 +270: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.pause the series is paused while today is inside the pause, active again from back-on
+01:37 +271: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause end early: rides from the new back-on return to Ravi; earlier ones stay skipped
+01:37 +272: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause a ride that no longer fits goes to needs_driver with an offer, without a warning
+01:37 +273: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause the new back-on must be tomorrow or later and before the current one: bad_range
+01:37 +274: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause ending a pause on its last day: bad_range
+01:37 +275: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause the series is active again from the new back-on date
+01:37 +276: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: series.end_pause no pause: no_pause
+01:38 +277: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: schedule.month each date with its rides, state, driver; skipped and paused days; summary
+01:38 +278: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: schedule.month a ride past the cutoff cannot be changed
+01:38 +279: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r3_fake_api_test.dart: schedule.month dates beyond the 14-day horizon come back with no ride id yet
+01:38 +280: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: rides.next: the next ride of the series, assigned to Ravi, "Driver confirmed"
+01:38 +281: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: on the way → arrived → picked up → completed, with the state labels of API.md
+01:38 +282: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: ride.live: no position before On my way
+01:38 +283: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: running late: only on the way and not picked up, once
+01:38 +284: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: paid and rate: only once completed; rate once; marks saved
+01:38 +285: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a no-show leaves the return ride booked
+01:38 +286: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: a give-up is "Finding another driver"; no driver is "No driver found"
+01:38 +287: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_fake_api_test.dart: an unknown ride is not_found
+01:38 +288: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in verifying the code saves the session and later calls send it
+01:38 +289: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a saved session is restored at startup from /v1/me
+01:38 +290: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in no saved session means no request and Welcome
+01:38 +291: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in a rejected session is cleared so the next launch shows Welcome
+01:38 +292: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in offline at startup keeps the session and reports a network error
+01:38 +293: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: sign-in errors are {code, message, state} and become ApiExceptions
+01:38 +294: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview POST /v1/series/preview with one slot per weekday and direction
+01:38 +295: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview arrive-by slots are sent as arrive_by
+01:38 +296: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.preview 422 start_too_soon keeps its message
+01:38 +297: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create POST /v1/series sends the usual payment and reads the finding_driver series
+01:38 +298: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create no eligible driver: no_driver_found with no offer
+01:38 +299: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.create 422 ride_type_not_allowed
+01:38 +300: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get GET /v1/series/{id}: an active series with its driver per slot
+01:38 +301: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get 403 forbidden and 404 not_found
+01:38 +302: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.get home reads the rider and their series that are not ended
+01:38 +303: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request POST /v1/series/{id}/cancel-request → 204
+01:38 +304: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.cancel_request 409 already_assigned carries the series with its driver
+01:38 +305: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry POST /v1/series/{id}/retry with no body tries the same request again
+01:38 +306: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry with changes, the new slots and ride type are sent
+01:38 +307: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: series.retry 409 not_retryable
+01:38 +308: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/http_api_test.dart: R1.3 ride types come from /v1/ride-types?flow=recurring; unknown types are skipped
+01:38 +309: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rides.next: GET /v1/rides/next with the session, rides with driver and state
+01:39 +310: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: every ride status of API.md is read
+01:39 +311: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.get: GET /v1/rides/{id}; picked up and arrived timestamps
+01:39 +312: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: GET /v1/rides/{id}/live; position, age, stale, ETA; no PIN
+01:39 +313: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live before On my way: no position, no ETA
+01:39 +314: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: ride.live: 403 forbidden and 404 not_found become ApiExceptions
+01:39 +315: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: running late: POST /v1/rides/{id}/running-late → 204; 409 already_sent and wrong_status
+01:39 +316: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid: POST /v1/rides/{id}/paid {"mark"}; upi and cash
+01:39 +317: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: paid before completion: 409 not_completed
+01:39 +318: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/r2_http_api_test.dart: rate: POST /v1/rides/{id}/rate {stars, tags, note}; 409 already_rated
+01:39 +319: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: decodes Google's example polyline
+01:39 +320: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/polyline_test.dart: an empty route is no points; a cut-off one is an error
+01:39 +321: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the start, the whole route is ahead
+01:39 +322: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: partway up the first leg, it starts where the driver is
+01:39 +323: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: on the second leg, the first leg is gone
+01:39 +324: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/route_geometry_test.dart: at the end, only the end is left
+01:40 +325: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP rejects numbers that are not Indian mobiles
+01:40 +326: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: OTP accepts only the demo code
+01:40 +327: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: place search matches title or detail, case-insensitive
+01:40 +328: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview start date is the first chosen weekday from tomorrow on; nothing is saved
+01:40 +329: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview a Saturday-only ride starts on the coming Saturday
+01:40 +330: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview per-day times are kept per weekday
+01:40 +331: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview arrive-by: pickup = arrival − trip − 10 min, rounded down to 5 min
+01:40 +332: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.preview each ride type has its own fare
+01:40 +333: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds create opens round 1 for 15 minutes with no driver
+01:40 +334: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds round 1 closes 15 minutes later and the demo driver takes every slot
+01:40 +335: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds "Woman driver" finds nobody: three rounds, then no_driver_found
+01:40 +336: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds a type with no eligible driver is no_driver_found straight away, no rounds
+01:40 +337: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds closeRound closes the open round now
+01:40 +338: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds home lists series that are not ended
+01:40 +339: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.create and the rounds an unknown series is not_found
+01:40 +340: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request during finding_driver: ended, round cancelled
+01:40 +341: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request from no_driver_found: ended
+01:40 +342: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request already ended: no error
+01:40 +343: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.cancel_request after the pick: already_assigned with the series and its driver
+01:40 +344: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry back to finding_driver with a fresh round 1
+01:40 +345: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry with changes: slots and preferences are rewritten, then a driver is found
+01:40 +346: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fake_api_test.dart: series.retry not_retryable unless no_driver_found
+01:40 +347: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: demo commute is about 9 km and 31 minutes by auto
+01:40 +348: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares per ride type for the demo commute
+01:40 +349: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: the spec example: Koramangala to Whitefield by auto is 51 min and Rs 197
+01:40 +350: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: short trips pay the minimum fare
+01:40 +351: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: fares are whole rupees, base plus per km, rounded to the nearest rupee
+01:40 +352: /home/runner/work/uber-auto/uber-auto/apps/rider/test/core/fares_test.dart: cab fares rise with the class
+01:40 +353: All tests passed!
