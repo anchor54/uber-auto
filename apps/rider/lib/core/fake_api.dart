@@ -31,6 +31,12 @@ import 'schedule.dart';
 ///   (later) rounds, the demo driver picked when a round closes. Hooks:
 ///   [oneTimeDriverFound], [noneNearby], [setOneTimeEnabled]; types in
 ///   [noDriverTypes] are "None nearby" now.
+/// * R5 account and ending: account, ride history (this month and the 5
+///   before; paid marks for 7 days after a ride), usual payment, the end
+///   preview, end with a last ride or now, Keep my commute and sign out,
+///   with the backend's rules. A scheduled end turns into `ended` at the
+///   first read after its last ride's date. Hooks: [addPastRide] puts a
+///   finished ride in history; [signedOutTokens] records sign-outs.
 class FakeRiderApi implements RiderApi {
   FakeRiderApi({
     this.latency = Duration.zero,
@@ -375,6 +381,7 @@ class FakeRiderApi implements RiderApi {
     }
     _closeSlotOffers(now);
     _pauseStatus();
+    _endSeriesSweep();
   }
 
   bool _someoneInterested(Series s) => driversInterested && !s.preferences.contains(RidePreference.womanDriver);
@@ -700,6 +707,9 @@ class FakeRiderApi implements RiderApi {
     await _wait();
     final r = _find(id);
     if (r.status != RideStatus.completed) throw _conflict('not_completed', 'Mark the payment once the ride has ended.', id);
+    if (!_paidMarkOpen(r, _now())) {
+      throw _conflict('too_late', 'Rides can be marked paid for 7 days. This one stays not marked.', id);
+    }
     _rides[id] = _rides[id]!.copyWith(riderPaidMark: mark);
     return _find(id);
   }
@@ -1205,7 +1215,8 @@ class FakeRiderApi implements RiderApi {
         ));
       }
       final active = s.status == SeriesStatus.active || s.status == SeriesStatus.paused;
-      if (active && !d.isBefore(s.startDate) && !d.isBefore(today)) {
+      final endsOn = s.endsOn;
+      if (active && !d.isBefore(s.startDate) && !d.isBefore(today) && (endsOn == null || !d.isAfter(endsOn))) {
         for (final slot in s.slots) {
           if (slot.weekday != d.weekday || !slot.active) continue;
           if (rides.any((r) => r.direction == slot.direction)) continue;
@@ -1657,6 +1668,412 @@ class FakeRiderApi implements RiderApi {
   Future<void> registerDevice(String pushToken, String platform) async {
     await _wait();
     pushTokens.add(pushToken);
+  }
+
+  // ---------------------------------------------------------------- flow R5
+
+  /// Push tokens sent with sign-out, for tests.
+  final List<String?> signedOutTokens = [];
+
+  /// Times the rider signed out, for tests.
+  int signOuts = 0;
+
+  static bool _paidMarkOpen(Ride r, DateTime now) => !now.isAfter((r.completedAt ?? r.pickupAt).add(paidMarkWindow));
+
+  static bool _bookable(Ride r) => r.status == RideStatus.assigned || r.status == RideStatus.needsDriver;
+
+  /// "Fri 27 Nov, 18:30", as the backend labels a ride.
+  static String _rideLabel(Ride r) => '${formatDateCompact(r.date)}, ${_hhmm(r.pickupAt.hour * 60 + r.pickupAt.minute)}';
+
+  static LastRide _lastRideOf(Ride r) => LastRide(
+        rideId: r.id,
+        date: r.date,
+        direction: r.direction,
+        pickupAt: r.pickupAt,
+        pickupTime: r.pickupAt.hour * 60 + r.pickupAt.minute,
+        label: _rideLabel(r),
+      );
+
+  /// The series' rides in pickup order.
+  List<Ride> _ridesOf(String seriesId) =>
+      [for (final r in _rides.values) if (r.seriesId == seriesId) r]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+
+  /// The rides an end cancels: after the last ride ([last] its pickup; null
+  /// for "End now": every ride still ahead) that are booked or skipped by a
+  /// pause. Rider-skipped rides stay skipped; rides under way are kept.
+  List<String> _cancelSet(String seriesId, DateTime? last, DateTime now) => [
+        for (final r in _ridesOf(seriesId))
+          if ((_bookable(r) || (r.status == RideStatus.skipped && r.skipReason == SkipReason.pause)) &&
+              r.pickupAt.isAfter(last ?? now))
+            r.id,
+      ];
+
+  ApiException _cantEnd(Series s) => ApiException(
+        'wrong_status',
+        switch (s.status) {
+          SeriesStatus.findingDriver => 'This request is still finding a driver. Cancel the request instead.',
+          SeriesStatus.ended => 'This series has already ended.',
+          _ => "This series can't be ended.",
+        },
+        state: s,
+      );
+
+  static bool _canEnd(Series s) =>
+      s.status == SeriesStatus.active || s.status == SeriesStatus.paused || s.status == SeriesStatus.noDriverFound;
+
+  /// The distinct regular drivers of the series' slots.
+  List<Driver> _slotDrivers(Series s) {
+    final out = <Driver>[];
+    for (final x in s.slots) {
+      final d = x.driver;
+      if (d != null && !out.any((o) => o.id == d.id)) out.add(d);
+    }
+    return out;
+  }
+
+  /// Closes the series' live pauses (a running one ends, a scheduled one is cancelled).
+  void _closePauses(String seriesId, DateTime now) {
+    final list = _pauses[seriesId];
+    if (list == null) return;
+    for (var j = 0; j < list.length; j++) {
+      final p = list[j];
+      if (!p.isLive) continue;
+      list[j] = p.isScheduled ? p.copyWith(status: PauseStatus.cancelled, cancelledAt: now) : p.copyWith(status: PauseStatus.ended);
+    }
+  }
+
+  /// The series as `ended`: slots inactive (drivers kept), pauses closed,
+  /// slot offers closed.
+  void _markEnded(int i, DateTime endedAt) {
+    final s = _series[i];
+    _closePauses(s.id, endedAt);
+    _slotOffers.removeWhere((k, _) => k.$1 == s.id);
+    _series[i] = s.copyWith(
+      status: SeriesStatus.ended,
+      endedAt: endedAt,
+      endsOn: s.endsOn ?? dateOnly(endedAt),
+      clearPause: true,
+      slots: [
+        for (final x in s.slots)
+          SeriesSlot(
+            id: x.id,
+            weekday: x.weekday,
+            direction: x.direction,
+            timing: x.timing,
+            arriveByTime: x.arriveByTime,
+            pickupTime: x.pickupTime,
+            estimatedDropTime: x.estimatedDropTime,
+            driver: x.driver,
+            active: false,
+          ),
+      ],
+    );
+  }
+
+  /// The sweeper's end_series: a series whose last ride's date is before
+  /// today ends (as at the first sweep after that midnight). Repeats change nothing.
+  void _endSeriesSweep() {
+    final today = _today;
+    for (var i = 0; i < _series.length; i++) {
+      final s = _series[i];
+      final endsOn = s.endsOn;
+      if (endsOn == null || !endsOn.isBefore(today) || !_canEnd(s)) continue;
+      _markEnded(i, addDays(endsOn, 1));
+    }
+  }
+
+  SeriesCard _card(Series s) {
+    final drivers = _slotDrivers(s);
+    final paidTo = switch (drivers.length) {
+      0 => 'your driver',
+      1 => drivers.first.firstName,
+      _ => 'your drivers',
+    };
+    final last = s.lastRide;
+    final days = s.slots.map((x) => x.weekday).toSet().toList()..sort();
+    return SeriesCard(
+      series: s,
+      chip: seriesChipLabel(s),
+      route: '${s.pickup.title} ⇄ ${s.drop.title}',
+      days: joinAnd([for (final d in days) weekdayShort(d)]),
+      fare: s.suggestedFare,
+      paidTo: paidTo,
+      fareLine: 'Per ride, paid to $paidTo',
+      driver: drivers.length == 1 ? drivers.first : null,
+      lastRideLine: last != null && s.status != SeriesStatus.ended ? 'Your last ride is ${last.label}.' : null,
+      canEnd: _canEnd(s) && s.endsOn == null,
+      canKeep: s.status != SeriesStatus.ended && s.endsOn != null,
+      isPast: s.status == SeriesStatus.ended,
+    );
+  }
+
+  @override
+  Future<AccountSummary> account() async {
+    await _wait();
+    _catchUp();
+    final now = _now();
+    final live = [for (final s in _series.reversed) if (s.status != SeriesStatus.ended) _card(s)];
+    final past = [
+      for (final s in _series.reversed)
+        if (s.status == SeriesStatus.ended && s.endedAt != null && !now.difference(s.endedAt!).isNegative && now.difference(s.endedAt!) <= pastWindow)
+          _card(s),
+    ];
+    return AccountSummary(
+      name: _profile?.name ?? demoRiderName,
+      phone: _profile?.phone ?? '',
+      usualPayment: live.isEmpty ? PaymentMethod.upi : live.first.series.usualPayment,
+      series: live,
+      past: past,
+      month: _history(monthOf(now)).summary,
+    );
+  }
+
+  static const historyMonths = 6;
+
+  HistoryMonth _history(DateTime month) {
+    final now = _now();
+    final m = monthOf(month);
+    final rides = <HistoryRide>[];
+    var completed = 0, marked = 0, paidAmount = 0, notMarked = 0, notMarkedAmount = 0;
+    final list = _sorted().reversed;
+    for (final r in list) {
+      if (r.date.year != m.year || r.date.month != m.month || r.pickupAt.isAfter(now)) continue;
+      final outcome = switch (r.status) {
+        RideStatus.completed => HistoryOutcome.completed,
+        RideStatus.skipped => HistoryOutcome.skipped,
+        RideStatus.riderNoShow => HistoryOutcome.missed,
+        RideStatus.failed => HistoryOutcome.noDriver,
+        _ => null,
+      };
+      if (outcome == null) continue;
+      final done = outcome == HistoryOutcome.completed;
+      if (done) {
+        completed++;
+        if (r.riderPaidMark != null) {
+          marked++;
+          paidAmount += r.fare;
+        } else {
+          notMarked++;
+          notMarkedAmount += r.fare;
+        }
+      }
+      rides.add(HistoryRide(
+        id: r.id,
+        seriesId: r.seriesId,
+        date: r.date,
+        pickupAt: r.pickupAt,
+        pickupTime: r.pickupAt.hour * 60 + r.pickupAt.minute,
+        direction: r.direction,
+        from: r.pickup.title,
+        to: r.drop.title,
+        driverName: outcome == HistoryOutcome.noDriver ? null : r.driver?.name,
+        outcome: outcome,
+        fare: r.fare,
+        paidMark: r.riderPaidMark,
+        canMarkPaid: done && _paidMarkOpen(r, now),
+        markUntil: done ? (r.completedAt ?? r.pickupAt).add(paidMarkWindow) : null,
+        isOneTime: r.isOneTime,
+      ));
+    }
+    final thisMonth = monthOf(now);
+    return HistoryMonth(
+      month: m,
+      months: [for (var i = 0; i < historyMonths; i++) monthOf(thisMonth, -i)],
+      summary: MonthCounts(
+        month: m,
+        rides: rides.length,
+        completed: completed,
+        markedPaid: marked,
+        paidAmount: paidAmount,
+        notMarked: notMarked,
+        notMarkedAmount: notMarkedAmount,
+      ),
+      rides: rides,
+    );
+  }
+
+  @override
+  Future<HistoryMonth> history([DateTime? month]) async {
+    await _wait();
+    _catchUp();
+    final thisMonth = monthOf(_now());
+    final m = monthOf(month ?? thisMonth);
+    final back = (thisMonth.year * 12 + thisMonth.month) - (m.year * 12 + m.month);
+    if (back < 0 || back >= historyMonths) {
+      throw const ApiException('bad_month', 'History goes back to this month and the 5 before.');
+    }
+    return _history(m);
+  }
+
+  /// Puts a finished ride of the latest series (or [seriesId]) in history,
+  /// [pickupAt] in the past: completed (optionally marked [paidMark]),
+  /// skipped, missed or failed. Returns its id.
+  String addPastRide({
+    required DateTime pickupAt,
+    RideStatus status = RideStatus.completed,
+    PaymentMethod? paidMark,
+    String? seriesId,
+    RideDirection direction = RideDirection.outbound,
+  }) {
+    final s = seriesId == null ? _series.last : _series[_indexOf(seriesId)];
+    final out = direction == RideDirection.outbound;
+    final driver = s.slotFor(pickupAt.weekday, direction)?.driver ?? s.mainDriver ?? demoDriverFor(s.rideType).withPhone(demoDriverPhone);
+    final day = dateOnly(pickupAt);
+    final id = 'ride_${s.id}_${dateKey(day)}_${direction.name}';
+    final dropAt = pickupAt.add(Duration(minutes: s.travelMinutes));
+    _rides[id] = Ride(
+      id: id,
+      seriesId: s.id,
+      date: day,
+      direction: direction,
+      status: status,
+      pickup: out ? s.pickup : s.drop,
+      drop: out ? s.drop : s.pickup,
+      pickupAt: pickupAt,
+      dropAt: dropAt,
+      travelMinutes: s.travelMinutes,
+      distanceKm: s.distanceKm,
+      fare: s.suggestedFare,
+      rideType: s.rideType,
+      usualPayment: s.usualPayment,
+      driver: status == RideStatus.failed || status == RideStatus.skipped ? null : driver,
+      skipReason: status == RideStatus.skipped ? SkipReason.rider : null,
+      onTheWayAt: status == RideStatus.completed ? pickupAt.subtract(const Duration(minutes: 15)) : null,
+      pickedUpAt: status == RideStatus.completed ? pickupAt : null,
+      completedAt: status == RideStatus.completed ? dropAt : null,
+      noShowAt: status == RideStatus.riderNoShow ? pickupAt.add(const Duration(minutes: 10)) : null,
+      failedAt: status == RideStatus.failed ? pickupAt : null,
+      failReason: status == RideStatus.failed ? 'no_driver' : null,
+      riderPaidMark: paidMark,
+    );
+    return id;
+  }
+
+  @override
+  Future<Series> setUsualPayment(String seriesId, PaymentMethod method) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    if (s.status == SeriesStatus.ended) throw ApiException('ended', 'This series has ended.', state: s);
+    final i = _indexOf(seriesId);
+    _series[i] = s.copyWith(usualPayment: method);
+    final now = _now();
+    for (final e in _rides.entries.toList()) {
+      final r = e.value;
+      if (r.seriesId != seriesId || !r.pickupAt.isAfter(now)) continue;
+      _rides[e.key] = r.copyWith(usualPayment: method);
+    }
+    return _series[i];
+  }
+
+  @override
+  Future<EndPreview> endPreview(String seriesId) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    if (!_canEnd(s)) throw _cantEnd(s);
+    _runScript();
+    final now = _now();
+    final choices = <EndChoice>[
+      for (final r in _ridesOf(s.id))
+        if (_bookable(r) && beforeCutoff(now, r.pickupAt))
+          EndChoice(
+            ride: _lastRideOf(r),
+            cancels: _cancelSet(s.id, r.pickupAt, now),
+            buttonLabel: 'End after ${formatDateCompact(r.date)}',
+          ),
+    ];
+    final drivers = _slotDrivers(s);
+    final name = switch (drivers.length) {
+      0 => 'Your driver',
+      1 => drivers.first.firstName,
+      _ => 'Your drivers',
+    };
+    return EndPreview(
+      series: s,
+      driverName: name,
+      line: 'Choose your last ride. ${name == 'Your drivers' ? 'Your drivers are' : '$name is'} told right away.',
+      lastRideChoices: choices,
+      nowCancels: _cancelSet(s.id, null, now),
+    );
+  }
+
+  @override
+  Future<EndResult> endSeries(String seriesId, {String? lastRideId, bool now = false, String? reason}) async {
+    await _wait();
+    if (lastRideId == null && !now) throw const ApiException('not_a_future_ride', 'Choose your last ride, or end now.');
+    final s = _seriesById(seriesId);
+    if (!_canEnd(s)) throw _cantEnd(s);
+    _runScript();
+    final at = _now();
+    final why = reason?.trim();
+    final kept = why == null || why.isEmpty ? null : (why.length > 200 ? why.substring(0, 200) : why);
+    Ride? last;
+    if (!now) {
+      final r = _rides[lastRideId];
+      if (r == null || r.seriesId != s.id) {
+        throw const ApiException('not_a_future_ride', "That isn't a ride of this series.");
+      }
+      if (!_bookable(r) || !r.pickupAt.isAfter(at)) {
+        throw const ApiException('not_a_future_ride', 'Choose a ride that is still ahead.');
+      }
+      if (!beforeCutoff(at, r.pickupAt)) {
+        throw ApiException('too_close_to_pickup', 'That ride is less than 1 hour away. Choose a later one.',
+            state: s, extra: {'cutoff_at': r.pickupAt.subtract(changeCutoff).toUtc().toIso8601String()});
+      }
+      last = r;
+    }
+    final cancelled = _cancelSet(s.id, last?.pickupAt, at);
+    for (final id in cancelled) {
+      _rides[id] = _rides[id]!.copyWith(status: RideStatus.cancelled, cancelReason: 'series_ended', cancelledAt: at);
+      _noOffer.remove(id);
+    }
+    final i = _indexOf(s.id);
+    if (last == null) {
+      _series[i] = s.copyWith(endsOn: _today, endReason: kept);
+      _markEnded(i, at);
+    } else {
+      _series[i] = s.copyWith(endsOn: last.date, endReason: kept, lastRide: _lastRideOf(last));
+    }
+    final out = _series[i];
+    return EndResult(series: out, endsOn: out.endsOn, ended: last == null, lastRide: out.lastRide, ridesCancelled: cancelled);
+  }
+
+  @override
+  Future<KeepResult> keepSeries(String seriesId) async {
+    await _wait();
+    final s = _seriesById(seriesId);
+    _runScript();
+    if (s.status == SeriesStatus.ended) throw ApiException('already_ended', 'This series has ended. Set up a new one.', state: s);
+    if (s.endsOn == null) throw ApiException('no_end_scheduled', "There's no end to undo.", state: s);
+    final lastId = s.lastRide?.rideId;
+    final last = lastId == null ? null : _rides[lastId];
+    if (last != null &&
+        (last.pickedUpAt != null || last.status == RideStatus.completed || last.status == RideStatus.riderNoShow)) {
+      throw ApiException('already_ended', 'Your last ride has started. Set up a new series.', state: s);
+    }
+    final now = _now();
+    final restored = <String>[], offered = <String>[], paused = <String>[];
+    for (final r in _ridesOf(s.id)) {
+      if (r.status != RideStatus.cancelled || r.cancelReason != 'series_ended' || !beforeCutoff(now, r.pickupAt)) continue;
+      if (_livePauses(s.id).any((p) => p.covers(r.date))) {
+        _rides[r.id] = r.copyWith(status: RideStatus.skipped, skipReason: SkipReason.pause, clearDriver: true, clearCancel: true);
+        paused.add(r.id);
+        continue;
+      }
+      _rides[r.id] = r.copyWith(clearCancel: true);
+      (_restore(s, r.id) ? offered : restored).add(r.id);
+    }
+    final i = _indexOf(s.id);
+    _series[i] = s.copyWith(clearEnd: true);
+    return KeepResult(series: _series[i], ridesRestored: restored, ridesOffered: offered, ridesPaused: paused);
+  }
+
+  @override
+  Future<void> signOut({String? pushToken}) async {
+    await _wait();
+    signOuts++;
+    signedOutTokens.add(pushToken);
+    if (pushToken != null) pushTokens.remove(pushToken);
+    _profile = null;
   }
 
   // ---------------------------------------------------------------- flow R6

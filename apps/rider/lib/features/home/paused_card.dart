@@ -15,7 +15,11 @@ class PausedCard extends StatelessWidget {
     this.onEndEarly,
     this.onViewSchedule,
     this.busy = false,
+    this.ending,
   });
+
+  /// R5.4: the scheduled end ("Ends {date}", Keep my commute), if any.
+  final Widget? ending;
 
   final Series series;
   final VoidCallback? onEndEarly;
@@ -47,6 +51,7 @@ class PausedCard extends StatelessWidget {
               const StatusChip('Paused', key: Key('home.pausedChip'), background: AppColors.chip, foreground: AppColors.muted),
             ],
           ),
+          if (ending != null) ...[const SizedBox(height: 12), ending!],
           const SizedBox(height: 12),
           Text(
             pause == null

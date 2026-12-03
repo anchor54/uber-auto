@@ -171,6 +171,12 @@ Series seriesFromJson(Map<String, Object?> j) => Series(
       slots: _slots(j['slots']),
       offer: _offerFrom(j['offer']),
       pause: j['pause'] is Map<String, Object?> ? pauseFromJson(j['pause'] as Map<String, Object?>) : null,
+      endsOn: j['ends_on'] is String ? dateFrom(j['ends_on'] as String) : null,
+      endReason: j['end_reason'] as String?,
+      // As sent (UTC): screens show it with toLocal().
+      endedAt: j['ended_at'] is String ? DateTime.parse(j['ended_at'] as String) : null,
+      lastRide: lastRideFromJson(j['last_ride']),
+      statusLabel: j['status_label'] as String?,
     );
 
 RiderProfile riderFromJson(Map<String, Object?> j) {
@@ -499,4 +505,165 @@ PauseResult pauseResultFromJson(Map<String, Object?> j) => PauseResult(
       ridesOffered: _ids(j['rides_offered']),
       commuteDays: (j['commute_days'] as num?)?.toInt() ?? 0,
       series: j['series'] is Map<String, Object?> ? seriesFromJson(j['series'] as Map<String, Object?>) : null,
+    );
+
+// ---------------------------------------------------------------- flow R5
+
+/// `last_ride` (series) and the last-ride choices of series.end.preview.
+LastRide? lastRideFromJson(Object? j) {
+  if (j is! Map<String, Object?>) return null;
+  final date = dateFrom((j['local_date'] ?? j['date']) as String);
+  final time = j['local_pickup_time'] as String? ?? '00:00';
+  return LastRide(
+    rideId: (j['ride_id'] ?? j['id']) as String,
+    date: date,
+    direction: directionFrom(j['direction']),
+    // As sent (UTC), like ended_at: only compared and shown via the label.
+    pickupAt: j['pickup_at'] is String ? DateTime.parse(j['pickup_at'] as String) : date,
+    pickupTime: parseClock(time),
+    label: (j['label'] as String?) ?? '${formatDateCompact(date)}, $time',
+  );
+}
+
+/// "2026-11" as the month's first day.
+DateTime monthFrom(String s) {
+  final p = s.split('-').map(int.parse).toList();
+  return DateTime(p[0], p[1]);
+}
+
+MonthCounts monthCountsFromJson(Map<String, Object?> j, {DateTime? fallbackMonth}) {
+  int n(String k) => (j[k] as num?)?.toInt() ?? 0;
+  final m = j['month'];
+  return MonthCounts(
+    month: m is String && m.isNotEmpty ? monthFrom(m) : (fallbackMonth ?? DateTime(2000)),
+    rides: n('rides'),
+    completed: n('completed'),
+    markedPaid: n('marked_paid'),
+    paidAmount: n('paid_amount'),
+    notMarked: n('not_marked'),
+    notMarkedAmount: n('not_marked_amount'),
+    line: j['line'] as String?,
+  );
+}
+
+SeriesCard seriesCardFromJson(Map<String, Object?> j) {
+  final s = seriesFromJson(j);
+  final line = j['last_ride_line'] as String?;
+  return SeriesCard(
+    series: s,
+    chip: (j['chip'] as String?) ?? s.statusLabel ?? seriesChipLabel(s),
+    route: (j['route'] as String?) ?? '${s.pickup.title} ⇄ ${s.drop.title}',
+    days: (j['days'] as String?) ?? daysLabel(s.weekdays),
+    fare: (j['fare'] as num?)?.toInt() ?? s.suggestedFare,
+    paidTo: (j['paid_to'] as String?) ?? 'your driver',
+    fareLine: (j['fare_line'] as String?) ?? 'Per ride, paid to ${(j['paid_to'] as String?) ?? 'your driver'}',
+    driver: j['driver'] is Map<String, Object?> ? driverFromJson(j['driver'] as Map<String, Object?>) : null,
+    lastRideLine: line == null || line.isEmpty ? null : line,
+    canEnd: (j['can_end'] as bool?) ?? false,
+    canKeep: (j['can_keep'] as bool?) ?? false,
+    isPast: (j['is_past'] as bool?) ?? s.status == SeriesStatus.ended,
+  );
+}
+
+AccountSummary accountFromJson(Map<String, Object?> j) {
+  final name = j['name'] as String?;
+  final month = j['month'];
+  return AccountSummary(
+    name: name == null || name.isEmpty ? null : name,
+    phone: (j['phone'] as String?) ?? '',
+    usualPayment: paymentFrom(j['usual_payment']),
+    series: [for (final c in (j['series'] as List? ?? const [])) seriesCardFromJson(c as Map<String, Object?>)],
+    past: [for (final c in (j['past'] as List? ?? const [])) seriesCardFromJson(c as Map<String, Object?>)],
+    month: month is Map<String, Object?>
+        ? monthCountsFromJson(month)
+        : MonthCounts(
+            month: DateTime(DateTime.now().year, DateTime.now().month),
+            rides: (j['month_rides'] as num?)?.toInt() ?? 0,
+            notMarked: (j['month_not_marked'] as num?)?.toInt() ?? 0,
+          ),
+  );
+}
+
+HistoryOutcome historyOutcomeFrom(Object? s) => switch (s) {
+      'completed' => HistoryOutcome.completed,
+      'skipped' => HistoryOutcome.skipped,
+      'missed' => HistoryOutcome.missed,
+      _ => HistoryOutcome.noDriver,
+    };
+
+HistoryRide historyRideFromJson(Map<String, Object?> j) {
+  final date = dateFrom((j['local_date'] ?? j['date']) as String);
+  final mark = j['paid_mark'] ?? j['rider_paid_mark'];
+  final driver = j['driver'];
+  return HistoryRide(
+    id: j['id'] as String,
+    seriesId: j['series_id'] as String?,
+    date: date,
+    pickupAt: _time(j['pickup_at']) ?? date,
+    pickupTime: parseClock((j['local_pickup_time'] as String?) ?? '00:00'),
+    direction: directionFrom(j['direction']),
+    from: (j['from'] as String?) ?? '',
+    to: (j['to'] as String?) ?? '',
+    driverName: (j['driver_name'] as String?) ?? (driver is Map<String, Object?> ? driver['name'] as String? : null),
+    outcome: historyOutcomeFrom(j['outcome']),
+    fare: (j['fare'] as num?)?.toInt() ?? 0,
+    paidMark: mark == 'upi' || mark == 'cash' ? paymentFrom(mark) : null,
+    canMarkPaid: (j['can_mark_paid'] as bool?) ?? false,
+    markUntil: _time(j['mark_until']),
+    isOneTime: j['kind'] == 'one_time',
+  );
+}
+
+HistoryMonth historyFromJson(Map<String, Object?> j) {
+  final month = monthFrom(j['month'] as String);
+  final summary = j['summary'];
+  return HistoryMonth(
+    month: month,
+    months: [for (final m in (j['months'] as List? ?? const [])) monthFrom(m as String)],
+    summary: summary is Map<String, Object?> ? monthCountsFromJson(summary, fallbackMonth: month) : MonthCounts(month: month),
+    rides: [for (final r in (j['rides'] as List? ?? const [])) historyRideFromJson(r as Map<String, Object?>)],
+  );
+}
+
+EndPreview endPreviewFromJson(Map<String, Object?> j) {
+  final now = j['now'];
+  final reasons = [
+    for (final r in (j['reasons'] as List? ?? const []))
+      if (r is Map<String, Object?> && r['code'] is String) (r['code'] as String, (r['label'] as String?) ?? r['code'] as String),
+  ];
+  final choices = <EndChoice>[];
+  for (final c in (j['choices'] as List? ?? const [])) {
+    final m = c as Map<String, Object?>;
+    final ride = lastRideFromJson(m)!;
+    choices.add(EndChoice(
+      ride: ride,
+      cancels: _ids(m['cancels'] ?? m['rides_cancelled']),
+      buttonLabel: (m['button_label'] as String?) ?? 'End after ${formatDateCompact(ride.date)}',
+    ));
+  }
+  return EndPreview(
+    series: seriesFromJson(j['series'] as Map<String, Object?>),
+    driverName: (j['driver_name'] as String?) ?? 'Your driver',
+    line: (j['line'] as String?) ?? 'Choose your last ride.',
+    lastRideChoices: choices,
+    nowCancels: now is Map<String, Object?> ? _ids(now['cancels'] ?? now['rides_cancelled']) : const [],
+    nowButtonLabel: now is Map<String, Object?> ? (now['button_label'] as String?) ?? 'End now' : 'End now',
+    reasons: reasons.isEmpty ? endReasons : reasons,
+    pauseInstead: j['pause_instead'] is String ? j['pause_instead'] as String : 'Only away for a while? Pause instead',
+  );
+}
+
+EndResult endResultFromJson(Map<String, Object?> j) => EndResult(
+      series: seriesFromJson(j['series'] as Map<String, Object?>),
+      endsOn: j['ends_on'] is String ? dateFrom(j['ends_on'] as String) : null,
+      ended: (j['ended'] as bool?) ?? false,
+      lastRide: lastRideFromJson(j['last_ride']),
+      ridesCancelled: _ids(j['rides_cancelled']),
+    );
+
+KeepResult keepResultFromJson(Map<String, Object?> j) => KeepResult(
+      series: seriesFromJson(j['series'] as Map<String, Object?>),
+      ridesRestored: _ids(j['rides_restored']),
+      ridesOffered: _ids(j['rides_offered']),
+      ridesPaused: _ids(j['rides_paused']),
     );

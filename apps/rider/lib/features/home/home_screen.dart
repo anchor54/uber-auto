@@ -22,6 +22,9 @@ import '../one_time/book_ride_screen.dart';
 import '../one_time/cancel_ride_sheet.dart';
 import '../one_time/finding_driver_screen.dart';
 import '../../ui/calendar.dart';
+import '../account/account_screen.dart';
+import '../account/end_commute_screen.dart';
+import '../account/ending_notice.dart';
 import 'next_ride_card.dart';
 import 'one_time_card.dart';
 import 'paused_card.dart';
@@ -36,6 +39,8 @@ import 'paused_card.dart';
 ///   early and View schedule; a scheduled one adds "Pause starts {date}" to
 ///   the next ride card. Skip opens R3.1, the Schedule tab and "Full
 ///   schedule" open R3.2.
+/// * R5.4 a scheduled end: "Ends {date}", "Your last ride is …" and Keep my
+///   commute on the series' card ([EndingNotice]); once ended the card goes.
 /// * R1.6b no series (or only ended ones): "Set up a daily or weekly ride".
 /// * R6: "Where to?" books a one-time ride (R6.1, only while the one-time
 ///   rides switch is on); R6.7 a card per one-time ride from rides.next
@@ -424,10 +429,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (end == true && mounted) _comingSoon('Ending a series', 'R5');
+    if (end == true && mounted) await _push(EndCommuteScreen(series: s));
   }
-
-  void _comingSoon(String what, String flow) => showInfo(context, '$what comes with flow $flow.');
 
   Widget _loadError(Object? error) {
     final message = error is ApiException ? error.message : 'Something went wrong loading your rides.';
@@ -489,7 +492,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             case RiderTab.schedule:
               _openSchedule();
             case RiderTab.account:
-              _comingSoon('Your account', 'R5');
+              _push(const AccountScreen());
           }
         },
       ),
@@ -817,10 +820,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// R5.4 "Keep my commute": the scheduled end is undone.
+  Future<void> _keep(Series s) async {
+    if (!_busy.add(s.id)) return;
+    setState(() {});
+    try {
+      await keepCommute(context, s);
+    } finally {
+      await _settle(s);
+    }
+  }
+
   Widget _activeCard(Series s, DateTime now, {bool oneTime = false}) {
     final pause = s.pause;
+    final ending = s.endScheduled ? EndingNotice(series: s, busy: _busy.contains(s.id), onKeep: () => _keep(s)) : null;
     if (s.status == SeriesStatus.paused || (pause != null && pause.isRunning)) {
       return PausedCard(
+        ending: ending,
         series: s,
         busy: _busy.contains(s.id),
         onEndEarly: () => _endPauseEarly(s),
@@ -829,6 +845,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final ride = _rideFor(s);
     return NextRideCard(
+      ending: ending,
       pauseStarts: pause != null && pause.isScheduled ? pause.from : null,
       series: s,
       ride: ride,

@@ -417,4 +417,47 @@ class HttpRiderApi implements RiderApi {
     final why = reason?.trim();
     return rideFromJson(_map(await _post('/v1/rides/$id/cancel', {if (why != null && why.isNotEmpty) 'reason': why})));
   }
+
+  // ---- flow R5 ----
+
+  @override
+  Future<AccountSummary> account() async => accountFromJson(await _get('/v1/account'));
+
+  @override
+  Future<HistoryMonth> history([DateTime? month]) async =>
+      historyFromJson(await _get('/v1/rides/history', query: month == null ? null : {'month': monthKey(month)}));
+
+  @override
+  Future<Series> setUsualPayment(String seriesId, PaymentMethod method) async =>
+      seriesFromJson(_map(await _post('/v1/series/$seriesId/usual-payment', {'usual_payment': paymentKey(method)})));
+
+  @override
+  Future<EndPreview> endPreview(String seriesId) async =>
+      endPreviewFromJson(_map(await _post('/v1/series/$seriesId/end/preview', const <String, Object?>{})));
+
+  @override
+  Future<EndResult> endSeries(String seriesId, {String? lastRideId, bool now = false, String? reason}) async =>
+      endResultFromJson(_map(await _post('/v1/series/$seriesId/end', {
+        if (now) 'now': true else 'last_ride_id': lastRideId,
+        if (reason != null) 'reason': reason,
+      })));
+
+  @override
+  Future<KeepResult> keepSeries(String seriesId) async =>
+      keepResultFromJson(_map(await _post('/v1/series/$seriesId/keep', const <String, Object?>{})));
+
+  /// Tells the server (best effort: offline, the session is still forgotten
+  /// here) and clears the saved token.
+  @override
+  Future<void> signOut({String? pushToken}) async {
+    try {
+      await _post('/v1/auth/sign-out', {if (pushToken != null) 'fcm_token': pushToken});
+    } on ApiException {
+      // Signed out here either way.
+    } finally {
+      _token = null;
+      _dismissed.clear();
+      await store.clear();
+    }
+  }
 }

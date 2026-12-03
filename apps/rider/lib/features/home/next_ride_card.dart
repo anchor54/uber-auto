@@ -35,7 +35,12 @@ class NextRideCard extends StatelessWidget {
     this.onGotIt,
     this.lateMinutes,
     this.onBookOneTime,
+    this.ending,
   });
+
+  /// R5.4: the scheduled end ("Ends {date}", the last-ride line and Keep my
+  /// commute), shown under the date row; null when no end is scheduled.
+  final Widget? ending;
 
   /// R4.3 "Book a one-time ride" (R6.1); null while one-time rides are off.
   final VoidCallback? onBookOneTime;
@@ -203,6 +208,7 @@ class NextRideCard extends StatelessWidget {
               ),
             ],
           ),
+          if (ending != null) ...[const SizedBox(height: 12), ending!],
           const SizedBox(height: 12),
           Text(minutes == null ? '–' : formatTime(minutes), key: const Key('home.nextTime'), style: AppText.display(36, letterSpacing: -1)),
           const SizedBox(height: 2),

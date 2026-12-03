@@ -340,10 +340,34 @@ class Series {
     this.version = 1,
     this.offer,
     this.pause,
+    this.endsOn,
+    this.endReason,
+    this.endedAt,
+    this.lastRide,
+    this.statusLabel,
   });
 
   final String id;
   final SeriesStatus status;
+
+  /// R5: the date of the chosen last ride once an end is scheduled (and
+  /// today for an "End now"), else null.
+  final DateTime? endsOn;
+
+  /// R5: why the rider ended it (`changing_job`, …), if they said.
+  final String? endReason;
+
+  /// R5: when the series became `ended`.
+  final DateTime? endedAt;
+
+  /// R5: the chosen last ride while an end is scheduled.
+  final LastRide? lastRide;
+
+  /// The backend's chip ("Active", "Ends Fri 27 Nov", …); null from old data.
+  final String? statusLabel;
+
+  /// R5.4: an end is scheduled and hasn't happened yet.
+  bool get endScheduled => endsOn != null && status != SeriesStatus.ended;
 
   /// R3: the running or upcoming pause, or null.
   final SeriesPause? pause;
@@ -409,6 +433,12 @@ class Series {
     PaymentMethod? usualPayment,
     SeriesPause? pause,
     bool clearPause = false,
+    DateTime? endsOn,
+    String? endReason,
+    DateTime? endedAt,
+    LastRide? lastRide,
+    bool clearEnd = false,
+    String? statusLabel,
   }) =>
       Series(
         id: id,
@@ -428,6 +458,11 @@ class Series {
         slots: slots ?? this.slots,
         offer: clearOffer ? null : (offer ?? this.offer),
         pause: clearPause ? null : (pause ?? this.pause),
+        endsOn: clearEnd ? null : (endsOn ?? this.endsOn),
+        endReason: clearEnd ? null : (endReason ?? this.endReason),
+        endedAt: endedAt ?? this.endedAt,
+        lastRide: clearEnd ? null : (lastRide ?? this.lastRide),
+        statusLabel: statusLabel ?? this.statusLabel,
       );
 
   /// The first slot's driver: "{driver} keeps your days".
@@ -824,6 +859,8 @@ class Ride {
     DateTime? cancelUntil,
     String? cancelReason,
     DateTime? cancelledAt,
+    bool clearCancel = false,
+    PaymentMethod? usualPayment,
     MakeItWeekly? makeItWeekly,
     bool? bookOneTime,
   }) =>
@@ -841,7 +878,7 @@ class Ride {
         distanceKm: distanceKm,
         fare: fare,
         rideType: rideType,
-        usualPayment: usualPayment,
+        usualPayment: usualPayment ?? this.usualPayment,
         driver: clearDriver ? null : (driver ?? this.driver),
         stateLabel: stateLabel ?? this.stateLabel,
         onTheWayAt: onTheWayAt ?? this.onTheWayAt,
@@ -877,8 +914,8 @@ class Ride {
         canCancel: canCancel ?? this.canCancel,
         cancelNeedsReason: cancelNeedsReason ?? this.cancelNeedsReason,
         cancelUntil: cancelUntil ?? this.cancelUntil,
-        cancelReason: cancelReason ?? this.cancelReason,
-        cancelledAt: cancelledAt ?? this.cancelledAt,
+        cancelReason: clearCancel ? null : (cancelReason ?? this.cancelReason),
+        cancelledAt: clearCancel ? null : (cancelledAt ?? this.cancelledAt),
         retryOf: retryOf,
         makeItWeekly: makeItWeekly ?? this.makeItWeekly,
         bookOneTime: bookOneTime ?? this.bookOneTime,
@@ -1386,4 +1423,316 @@ String? oneTimeTimeProblem(DateTime pickupAt, DateTime now) {
   if (pickupAt.isAfter(now.add(oneTimeMaxAhead))) return 'Book up to 7 days ahead.';
   if (pickupAt.minute % 5 != 0 || pickupAt.second != 0) return 'Choose a time in 5-minute steps.';
   return null;
+}
+
+// ---------------------------------------------------------------- flow R5
+
+/// The ride a rider chose as their last (R5.3), or one they can choose.
+class LastRide {
+  const LastRide({
+    required this.rideId,
+    required this.date,
+    required this.direction,
+    required this.pickupAt,
+    required this.pickupTime,
+    required this.label,
+  });
+
+  final String rideId;
+
+  /// The local date of the ride.
+  final DateTime date;
+  final RideDirection direction;
+  final DateTime pickupAt;
+
+  /// Minutes after midnight, local.
+  final int pickupTime;
+
+  /// "Fri 27 Nov, 18:30", as the backend writes it.
+  final String label;
+}
+
+/// R5.3's "Why are you leaving?" codes and labels, in the backend's order.
+const endReasons = <(String, String)>[
+  ('changing_job', 'Changing job or office'),
+  ('working_from_home', 'Working from home more'),
+  ('too_expensive', 'Too expensive'),
+  ('unhappy_with_rides', 'Unhappy with the rides'),
+  ('something_else', 'Something else'),
+];
+
+/// One series on Account (R5.1): the series plus the backend's lines.
+class SeriesCard {
+  const SeriesCard({
+    required this.series,
+    required this.chip,
+    required this.route,
+    required this.days,
+    required this.fare,
+    required this.paidTo,
+    required this.fareLine,
+    this.driver,
+    this.lastRideLine,
+    this.canEnd = false,
+    this.canKeep = false,
+    this.isPast = false,
+  });
+
+  final Series series;
+
+  /// "Active", "Paused until Mon 7 Dec", "Finding your driver", "No driver
+  /// yet", "Ends Fri 27 Nov"; past: "Ended 23 Nov".
+  final String chip;
+
+  /// "Koramangala ⇄ Whitefield"
+  final String route;
+
+  /// "Mon, Wed and Fri"
+  final String days;
+  final int fare;
+
+  /// A first name, or "your drivers" when weekdays have different drivers.
+  final String paidTo;
+
+  /// "Per ride, paid to Ravi"
+  final String fareLine;
+
+  /// The driver when every weekday has the same one.
+  final Driver? driver;
+
+  /// "Your last ride is Fri 27 Nov, 18:30." while an end is scheduled.
+  final String? lastRideLine;
+  final bool canEnd;
+  final bool canKeep;
+  final bool isPast;
+
+  String get id => series.id;
+}
+
+/// "{n} rides · ₹{amount} marked paid · {m} not marked" for one month.
+class MonthCounts {
+  const MonthCounts({
+    required this.month,
+    this.rides = 0,
+    this.completed = 0,
+    this.markedPaid = 0,
+    this.paidAmount = 0,
+    this.notMarked = 0,
+    this.notMarkedAmount = 0,
+    this.line,
+  });
+
+  /// The month's first day.
+  final DateTime month;
+  final int rides;
+  final int completed;
+  final int markedPaid;
+  final int paidAmount;
+  final int notMarked;
+  final int notMarkedAmount;
+
+  /// The backend's summary line, if it sent one.
+  final String? line;
+
+  String get summaryLine => line ?? '$rides rides · ₹$paidAmount marked paid · $notMarked not marked';
+}
+
+/// account.get (R5.1).
+class AccountSummary {
+  const AccountSummary({
+    required this.name,
+    required this.phone,
+    required this.usualPayment,
+    required this.series,
+    required this.past,
+    required this.month,
+  });
+
+  final String? name;
+  final String phone;
+
+  /// The newest live series' method (UPI when there is none).
+  final PaymentMethod usualPayment;
+
+  /// Every series not ended, newest first.
+  final List<SeriesCard> series;
+
+  /// Ended series of the last 30 days, newest first.
+  final List<SeriesCard> past;
+
+  /// This month's ride history counts.
+  final MonthCounts month;
+}
+
+enum HistoryOutcome { completed, skipped, missed, noDriver }
+
+extension HistoryOutcomeInfo on HistoryOutcome {
+  String get label => switch (this) {
+        HistoryOutcome.completed => 'Completed',
+        HistoryOutcome.skipped => 'Skipped',
+        HistoryOutcome.missed => 'Missed',
+        HistoryOutcome.noDriver => 'No driver',
+      };
+}
+
+/// One row of ride history (R5.2).
+class HistoryRide {
+  const HistoryRide({
+    required this.id,
+    this.seriesId,
+    required this.date,
+    required this.pickupAt,
+    required this.pickupTime,
+    required this.direction,
+    required this.from,
+    required this.to,
+    this.driverName,
+    required this.outcome,
+    required this.fare,
+    this.paidMark,
+    this.canMarkPaid = false,
+    this.markUntil,
+    this.isOneTime = false,
+  });
+
+  final String id;
+  final String? seriesId;
+  final DateTime date;
+  final DateTime pickupAt;
+
+  /// Minutes after midnight, local.
+  final int pickupTime;
+  final RideDirection direction;
+  final String from;
+  final String to;
+  final String? driverName;
+  final HistoryOutcome outcome;
+  final int fare;
+
+  /// The rider's own mark, or null ("Not marked").
+  final PaymentMethod? paidMark;
+
+  /// Completed and within 7 days of the ride: the mark can be set or changed.
+  final bool canMarkPaid;
+  final DateTime? markUntil;
+  final bool isOneTime;
+
+  /// "UPI", "Cash", "Not marked", or null for rides with nothing to pay.
+  String? get paidLabel => paidMark?.label ?? (outcome == HistoryOutcome.completed ? 'Not marked' : null);
+}
+
+/// rides.history: one month of the rider's past rides, newest first.
+class HistoryMonth {
+  const HistoryMonth({required this.month, required this.months, required this.summary, required this.rides});
+
+  /// The month's first day.
+  final DateTime month;
+
+  /// The months history can show: this month and the 5 before, newest first.
+  final List<DateTime> months;
+  final MonthCounts summary;
+  final List<HistoryRide> rides;
+}
+
+/// One choice of R5.3's last-ride picker and what it cancels.
+class EndChoice {
+  const EndChoice({required this.ride, required this.cancels, required this.buttonLabel});
+
+  final LastRide ride;
+
+  /// The rides this choice cancels.
+  final List<String> cancels;
+
+  /// "End after Fri 27 Nov"
+  final String buttonLabel;
+
+  String get rideId => ride.rideId;
+  DateTime get pickupAt => ride.pickupAt;
+
+  /// "Fri 27 Nov, 18:30"
+  String get label => ride.label;
+  int get cancelCount => cancels.length;
+}
+
+/// series.end.preview (R5.3).
+class EndPreview {
+  const EndPreview({
+    required this.series,
+    required this.driverName,
+    required this.line,
+    required this.lastRideChoices,
+    required this.nowCancels,
+    this.nowButtonLabel = 'End now',
+    this.reasons = endReasons,
+    this.pauseInstead = 'Only away for a while? Pause instead',
+  });
+
+  final Series series;
+
+  /// "Ravi", "Your drivers" or "Your driver".
+  final String driverName;
+
+  /// "Choose your last ride. Ravi is told right away."
+  final String line;
+
+  /// Every ride that can still be the last one, in pickup order.
+  final List<EndChoice> lastRideChoices;
+
+  /// What "End now" cancels.
+  final List<String> nowCancels;
+  final String nowButtonLabel;
+  final List<(String, String)> reasons;
+  final String pauseInstead;
+}
+
+/// series.end's answer.
+class EndResult {
+  const EndResult({required this.series, this.endsOn, required this.ended, this.lastRide, this.ridesCancelled = const []});
+  final Series series;
+  final DateTime? endsOn;
+
+  /// "End now": the series ended at once.
+  final bool ended;
+  final LastRide? lastRide;
+  final List<String> ridesCancelled;
+}
+
+/// series.keep's answer ("Keep my commute").
+class KeepResult {
+  const KeepResult({required this.series, this.ridesRestored = const [], this.ridesOffered = const [], this.ridesPaused = const []});
+  final Series series;
+  final List<String> ridesRestored;
+
+  /// Rides that no longer fit their driver: looking for another one.
+  final List<String> ridesOffered;
+  final List<String> ridesPaused;
+}
+
+/// How long after a ride its paid mark can be set or changed.
+const paidMarkWindow = Duration(days: 7);
+
+/// How long an ended series shows under "Past".
+const pastWindow = Duration(days: 30);
+
+/// "{d} {Mon}" without the weekday: "23 Nov".
+String _dayMonth(DateTime d) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return '${d.day} ${months[d.month - 1]}';
+}
+
+/// The R5.1 status chip for [s] as the backend words it.
+String seriesChipLabel(Series s) {
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  String dayDate(DateTime d) => '${weekdays[d.weekday - 1]} ${_dayMonth(d)}';
+  final endedAt = s.endedAt?.toLocal();
+  final endsOn = s.endsOn;
+  if (s.status == SeriesStatus.ended) return endedAt == null ? 'Ended' : 'Ended ${_dayMonth(endedAt)}';
+  if (endsOn != null) return 'Ends ${dayDate(endsOn)}';
+  final pause = s.pause;
+  return switch (s.status) {
+    SeriesStatus.findingDriver => 'Finding your driver',
+    SeriesStatus.noDriverFound => 'No driver yet',
+    SeriesStatus.paused => pause == null ? 'Paused' : 'Paused until ${dayDate(pause.backOn)}',
+    _ => 'Active',
+  };
 }

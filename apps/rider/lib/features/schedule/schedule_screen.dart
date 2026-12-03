@@ -8,6 +8,7 @@ import '../../ui/calendar.dart';
 import '../../ui/tab_bar.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../account/account_screen.dart';
 import 'change_time_screen.dart';
 import 'pause_screen.dart';
 import 'r3_copy.dart';
@@ -206,7 +207,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             case RiderTab.schedule:
               _reload();
             case RiderTab.account:
-              showInfo(context, 'Your account comes with flow R5.');
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
           }
         },
       ),

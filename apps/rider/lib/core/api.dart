@@ -190,4 +190,38 @@ abstract class RiderApi {
   /// that [reason] is needed (422 `reason_required`). Later rides: 409
   /// `too_close_to_pickup` under 1 hour before pickup. 409 `wrong_status`.
   Future<Ride> cancelRide(String id, {String? reason});
+
+  // ---- flow R5: account and ending a series (backend/API.md, "Account and ending a series") ----
+
+  /// account.get: name, phone, the usual payment method, every series not
+  /// ended (newest first) as a card, ended series of the last 30 days
+  /// ("Past") and this month's ride counts.
+  Future<AccountSummary> account();
+
+  /// rides.history for [month] (default this month): the rider's past rides
+  /// with an outcome, newest first, with fare and paid mark. 422 `bad_month`
+  /// (in the future, or more than 5 months before this month).
+  Future<HistoryMonth> history([DateTime? month]);
+
+  /// series.set_usual_payment: drivers see it on their ride cards. 409 `ended`.
+  Future<Series> setUsualPayment(String seriesId, PaymentMethod method);
+
+  /// series.end.preview: the rides that can be the last one (more than 1
+  /// hour away, assigned or needing a driver) and what each choice cancels.
+  /// Changes nothing. 409 `wrong_status` (finding a driver, or ended).
+  Future<EndPreview> endPreview(String seriesId);
+
+  /// series.end with [lastRideId], or [now] (every ride ahead is cancelled
+  /// and the series ends at once). [reason] is one of [endReasons]' codes.
+  /// 409 `too_close_to_pickup`, `wrong_status`; 422 `not_a_future_ride`.
+  Future<EndResult> endSeries(String seriesId, {String? lastRideId, bool now = false, String? reason});
+
+  /// series.keep ("Keep my commute"): clears a scheduled end and brings the
+  /// cancelled rides back (to their driver, or to an offer when they no
+  /// longer fit). 409 `already_ended`, `no_end_scheduled`.
+  Future<KeepResult> keepSeries(String seriesId);
+
+  /// auth.sign_out: removes this device's push token ([pushToken]) on the
+  /// server and forgets the session here. Rides are unaffected.
+  Future<void> signOut({String? pushToken});
 }
