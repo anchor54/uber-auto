@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/models.dart';
 import '../../ui/tab_bar.dart';
 import '../../ui/tokens.dart';
+import '../../ui/widgets.dart';
+import '../regular_days/regular_days_screen.dart';
 import '../requests/requests_screen.dart';
+import '../time_off/time_off_screen.dart';
 import '../today/today_screen.dart';
 import '../week/week_screen.dart';
 
@@ -76,6 +79,22 @@ class _DriverShellState extends State<DriverShell> {
           title: 'Account',
           flow: 'D5',
           line: widget.profile?.name,
+          // D4: time off and regular days live here too.
+          actions: [
+            OutlineButtonBox(
+              key: const Key('account.timeOff'),
+              label: 'Time off',
+              height: 54,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TimeOffScreen())),
+            ),
+            const SizedBox(height: 10),
+            OutlineButtonBox(
+              key: const Key('account.regularDays'),
+              label: 'Your regular days',
+              height: 54,
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RegularDaysScreen())),
+            ),
+          ],
         ),
     };
     return Scaffold(
@@ -86,11 +105,12 @@ class _DriverShellState extends State<DriverShell> {
 }
 
 class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({super.key, required this.title, required this.flow, this.line});
+  const _ComingSoon({super.key, required this.title, required this.flow, this.line, this.actions = const []});
 
   final String title;
   final String flow;
   final String? line;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +127,7 @@ class _ComingSoon extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             Text('This comes with flow $flow.', style: AppText.body(14, color: AppColors.muted)),
+            if (actions.isNotEmpty) ...[const SizedBox(height: 20), ...actions],
           ],
         ),
       ),

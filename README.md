@@ -30,10 +30,13 @@ tokens and widgets).
 | D3 driver app: Today's run (D3.1), Pickup and Drop-off (D3.2, D3.4), Rider not here (D3.3), Can't do this ride (D3.5), Ride complete (D3.6), location while on the way | Built: demo and real mode (real builds send no GPS position yet) |
 | R3 Skip, change and pause: backend (cutoff, fit check, one-ride and slot offers, pauses, schedule.month) | Built |
 | R3 rider app: Schedule (R3.2) with the day sheet, Skip a ride (R3.1), Change a time for one date or every weekday (R3.3), Pause (R3.4), the paused card and "Pause starts" on Home (R3.5) | Built: demo and real mode |
-| R4 Driver can't make it, R5 Account, R6 One-time ride | To do |
+| R4 + D4 Driver can't make it and time off: backend (one-ride and slot offers, leave, regular days, day-off change) | Built |
+| R4 rider app: Finding another driver (R4.1), cover line and Replacement found (R4.2), No driver found (R4.3), new weekday driver line (R4.4), running-late banner on Track ride (R4.5) | Built: demo and real mode |
+| D4 driver app: Take time off (D4.1), Time off with live cover status, change or cancel (D4.2), Your regular days with Stop a weekday and Change day off (D4.3), One ride to cover (D4.4), covering lines and Cover tags (D4.5) | Built: demo and real mode |
+| R5 Account, R6 One-time ride | To do |
 | D1 Driver registration, verification and subscription: backend and `cmd/admin` | Built |
 | D1 driver app: Sign up, Documents, Vehicle, Day off, Verification, Plan, Pay and go live, "You're live" on Requests | Built: demo and real mode |
-| D4–D6 Driver app screens (Earnings, Account, one-time rides) | To do |
+| D5–D6 Driver app screens (Earnings, Account, one-time rides) | To do |
 
 ## Rider app
 
@@ -51,6 +54,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080    # real backend (e
 * After "Request a regular driver", Home shows "Finding your driver". Each round of offers lasts 8 seconds in demo mode (15 minutes on the backend); when it closes, the demo driver Ravi is picked and Home shows the next ride card (R2.1) with "Driver confirmed". 20 seconds later the first ride plays itself out at 20× speed: Ravi taps On my way (Track ride opens from Home: his position, "{n} min away", Call, "I'm running late"), arrives, starts the ride (no PIN), ends it, and "You're there" asks you to pay and rate.
 * Track ride polls ride.live every 10 seconds while it is open (`RiderApp.livePollEvery`; null turns the timer off). The demo backend's hooks play the driver in tests: `driverOnMyWay`, `arrive`, `start`, `end`, `driverNoShow`, `driverGivesUp`, `noDriverFound`, `skipRide` (each on the next ride unless given a `rideId`). Like the backend, it hands a ride that is still `assigned` at pickup − 15 minutes to another driver.
 * **R3** (`lib/features/schedule/`): the Schedule tab and Home's "Full schedule" open `ScheduleScreen` (month grid, legend, "This month", Pause commute, Change times, the pause banner); tapping a date opens `RideActionsSheet` (Skip and Undo skip act at once; Change time opens `ChangeTimeScreen`). Home's Skip opens `SkipScreen`; Schedule's "Change times" opens `ChangeWeekdayScreen`; "Pause commute" opens `PauseScreen`. A running pause turns Home's card into the paused card (End pause early, View schedule). Every change is allowed until 1 hour before the earlier of the old and new pickup; the app greys actions out on its clock, the server decides. The demo backend enforces the same rules: Ravi also drives someone every weekday 09:50–10:30 (`driverOtherRides`, 14 minutes away) and has Sundays off (`driverDayOff`), so moving the demo commute to 9:30 AM doesn't fit and asks "Change anyway"; a weekday that goes to another driver shows "We're finding a driver for Wednesdays" on Home until its slot offer (`roundLength`) picks Suresh. Hooks: `addCoverRide(pickupAt, dropAt)` gives Ravi another ride that day, `closeSlotOffers()`. Dates more than 14 days ahead come from `schedule()` with no ride id and are created on first change, as on the backend.
+* **R4** (Home's `NextRideCard`, `lib/features/ride/replacement_screen.dart`, Track ride): a ride that needs a driver shows "Finding another driver" with the reason (`Ride.reasonLine`), "Skip this ride" and "Details"; a cover shows the cover's name with a "Cover" tag and "{regular} is back on {date}", and Details opens `ReplacementScreen` (Okay / Skip that ride instead); a failed ride shows "No driver found … Please make your own way. Nothing is owed." with Got it (`RiderApi.dismissRide`, kept on the device: rides.next then moves on to the series' next ride). Track ride shows "{driver} is running about {n} min late" with Call while the live ETA lands over 10 minutes after pickup. Demo hooks: `driverCantMakeIt(rideId)`, `driverTakesLeave(from, [to])`, `coverPicked(rideId, name)`, `noCover(rideId)`.
 * "Share trip" copies the trip to the clipboard (no share-sheet plugin yet).
 * Choosing the **Woman driver** preference means nobody is interested: after 3 rounds Home shows "No driver yet" with Try again, Change times or ride type, and Cancel request.
 
@@ -116,6 +120,20 @@ can be set to null to turn those timers off. Call, SOS and Start navigation go t
 Ravi's regular rides (Priya Mon/Wed/Fri 08:30, Ankit weekdays 09:50) for 14 days; its hooks
 `riderRunningLate`, `riderPaid` and `rideReassigned` play the rider and the sweeper, and like the
 backend it hands over a ride still `assigned` at pickup − 15 minutes.
+
+Time off and regular days (D4): Your week has "Take time off" (`AddLeaveScreen`: From/To, the
+rides affected by rider, "Take {n} days off"), "Time off" (`TimeOffScreen`: "Who's covering"
+with each ride's live status, read again every 10 seconds while open, and "Change or cancel time
+off") and "Your regular days" (`RegularDaysScreen`: the weekly day off with Change →
+`ChangeDayOffScreen`, and ⋯ → "Stop driving {rider} on {weekday}s" → `ReleaseSlotScreen`); the
+Account tab links to the same screens. One-ride offers show "One ride" / "Still open" on
+Requests and open as "Cover one ride" with a m:ss countdown; a won cover joins Today and Your
+week with a "Cover" tag and Requests says "You're covering {rider}, {day} {time}". The demo
+backend follows the backend's leave rules (from today, at most 30 days, no overlap, rides within
+15 minutes left out; cancel/shorten gives back only rides still finding a cover); hooks
+`coverTaken(rideId, name)`, `noCoverFound(rideId)`, `addRideOffer({round})`, `openNextRound(id)`;
+in demo mode (`autoCoverAfter`) "Suresh Murthy" covers each ride 20 seconds after it is offered.
+Ravi's day off is Sunday.
 
 Photos go through `ImageSource` (`lib/core/image_source.dart`): the app uses `image_picker`; tests
 inject their own. The demo backend's admin hooks (`adminApprove`, `adminRequestChanges`,

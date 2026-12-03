@@ -12,6 +12,12 @@ import '../../ui/widgets.dart';
 ///
 /// [ride] is the series' entry in rides.next; null (no ride generated yet)
 /// falls back to the series' next slot, shown as "Driver confirmed".
+///
+/// R4 states: R4.1 "Finding another driver" with the reason, the promise,
+/// "Skip this ride" and "Details"; R4.2 a cover ride: the cover's name with a
+/// "Cover" tag, "{cover} is covering for {regular}. {regular} is back on
+/// {date}." and Details; R4.3 "No driver found": make your own way, Got it;
+/// R4.4 a new regular driver for a weekday; R4.5 "Running late".
 class NextRideCard extends StatelessWidget {
   const NextRideCard({
     super.key = const Key('home.nextRide'),
@@ -23,7 +29,23 @@ class NextRideCard extends StatelessWidget {
     this.onSkip,
     this.onPayRate,
     this.pauseStarts,
+    this.onDetails,
+    this.onSkipRide,
+    this.onGotIt,
+    this.lateMinutes,
   });
+
+  /// R4.1 / R4.2: opens the ride's details ("Replacement found").
+  final VoidCallback? onDetails;
+
+  /// R4.1 "Skip this ride": skips this one ride (until 1 hour before pickup).
+  final VoidCallback? onSkipRide;
+
+  /// R4.3 "Got it": the failed ride stops showing.
+  final VoidCallback? onGotIt;
+
+  /// R4.5: the driver will be this many minutes late (from the live ETA).
+  final int? lateMinutes;
 
   /// R3.5: a pause is scheduled from this date ("Pause starts {date}").
   final DateTime? pauseStarts;
@@ -93,6 +115,39 @@ class NextRideCard extends StatelessWidget {
     );
   }
 
+  /// R4.4: "{new driver} is your new {weekday} driver from {date}. {other
+  /// days} stay with {regular}." for each weekday whose regular driver isn't
+  /// the series' usual one.
+  List<Widget> _newDrivers() {
+    final out = series.outbound.where((x) => x.driver != null).toList();
+    if (out.isEmpty) return const [];
+    final counts = <String, int>{};
+    for (final x in out) {
+      counts[x.driver!.id] = (counts[x.driver!.id] ?? 0) + 1;
+    }
+    final mainId = (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+    final main = out.firstWhere((x) => x.driver!.id == mainId).driver!;
+    final others = out.where((x) => x.driver!.id != mainId).toList();
+    if (others.isEmpty) return const [];
+    final mainDays = {for (final x in out) if (x.driver!.id == mainId) x.weekday};
+    final today = dateOnly(now);
+    return [
+      for (final x in others)
+        Padding(
+          key: Key('home.newDriver.${dayCode(x.weekday)}'),
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            '${x.driver!.firstName} is your new ${weekdayLong(x.weekday)} driver from '
+            '${formatDateCompact(_nextOn(today, x.weekday))}. ${daysLabel(mainDays)} stay with ${main.firstName}.',
+            style: AppText.body(13, weight: FontWeight.w600, color: AppColors.ink, height: 1.4),
+          ),
+        ),
+    ];
+  }
+
+  static DateTime _nextOn(DateTime from, int weekday) =>
+      DateTime(from.year, from.month, from.day + ((weekday - from.weekday) % 7 + 7) % 7);
+
   @override
   Widget build(BuildContext context) {
     final r = ride;
@@ -113,7 +168,10 @@ class NextRideCard extends StatelessWidget {
 
     final track = r != null && r.canTrack(now) && onTrack != null;
     final payRate = r != null && r.phase == RidePhase.completed && onPayRate != null;
-    final skip = !track && !payRate && onSkip != null && (r == null ? series.status == SeriesStatus.active : r.canSkip(now));
+    final finding = r != null && r.phase == RidePhase.findingDriver;
+    final failed = r != null && r.noDriverFound;
+    final skip = !track && !payRate && !finding && !failed && onSkip != null && (r == null ? series.status == SeriesStatus.active : r.canSkip(now));
+    final cover = r != null && r.isCover && driver != null;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -154,6 +212,31 @@ class NextRideCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text('$etaMinutes min away', key: const Key('home.eta'), style: AppText.body(14, weight: FontWeight.w600, color: AppColors.green)),
           ],
+          if (lateMinutes != null) ...[
+            const SizedBox(height: 4),
+            Text('Running late · about $lateMinutes min',
+                key: const Key('home.late'), style: AppText.body(14, weight: FontWeight.w600, color: AppColors.orangeText)),
+          ],
+          if (finding) ...[
+            const SizedBox(height: 10),
+            if (r!.reasonLine != null)
+              Text(r.reasonLine!, key: const Key('home.reason'), style: AppText.body(14, weight: FontWeight.w600, color: AppColors.orangeText)),
+            const SizedBox(height: 4),
+            Text(
+              "We're finding you another driver. We'll tell you as soon as someone is confirmed.",
+              key: const Key('home.findingNote'),
+              style: AppText.body(13, color: AppColors.ink, height: 1.45),
+            ),
+          ],
+          if (failed) ...[
+            const SizedBox(height: 10),
+            Text(
+              "We couldn't find a driver for ${weekdayShort(r!.date.weekday)} ${formatTime(r.pickupAt.hour * 60 + r.pickupAt.minute)}. "
+              'Please make your own way. Nothing is owed.',
+              key: const Key('home.noDriverNote'),
+              style: AppText.body(13, color: AppColors.ink, height: 1.45),
+            ),
+          ],
           if (driver != null) ...[
             const SizedBox(height: 12),
             Row(
@@ -164,8 +247,18 @@ class NextRideCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${driver.name} · ${(r?.rideType ?? series.rideType).label}',
-                          key: const Key('home.driver'), style: AppText.body(14, weight: FontWeight.w600)),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text('${driver.name} · ${(r?.rideType ?? series.rideType).label}',
+                                key: const Key('home.driver'), style: AppText.body(14, weight: FontWeight.w600)),
+                          ),
+                          if (cover) ...[
+                            const SizedBox(width: 6),
+                            const StatusChip('Cover', key: Key('home.coverTag'), background: AppColors.chip, foreground: AppColors.ink),
+                          ],
+                        ],
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         [driver.car, driver.plate, if (days.isNotEmpty) 'your driver ${daysLabel(days)}'].join(' · '),
@@ -175,6 +268,15 @@ class NextRideCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+          if (cover) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${driver!.firstName} is covering for ${r!.regularFirstName}.'
+              '${r.regularDriverNextDate == null ? '' : ' ${r.regularFirstName} is back on ${formatDateCompact(r.regularDriverNextDate!)}.'}',
+              key: const Key('home.coverLine'),
+              style: AppText.body(13, color: AppColors.ink, height: 1.4),
             ),
           ],
           const SizedBox(height: 10),
@@ -196,7 +298,25 @@ class NextRideCard extends StatelessWidget {
               child: Text('Pause starts ${formatDateCompact(pauseStarts!)}',
                   key: const Key('home.pauseStarts'), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.muted)),
             ),
-          if (track || skip || payRate) const SizedBox(height: 14),
+          // R4.4: a weekday with a new regular driver.
+          ..._newDrivers(),
+          if (track || skip || payRate || finding || failed || (cover && onDetails != null)) const SizedBox(height: 14),
+          if (finding)
+            Row(
+              children: [
+                if (r!.canSkip(now) && onSkipRide != null) ...[
+                  Expanded(child: OutlineButtonBox(key: const Key('home.skip'), label: 'Skip this ride', onPressed: onSkipRide)),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(child: OutlineButtonBox(key: const Key('home.details'), label: 'Details', onPressed: onDetails)),
+              ],
+            )
+          else if (failed)
+            OutlineButtonBox(key: const Key('home.gotIt'), label: 'Got it', onPressed: onGotIt)
+          else if (cover && onDetails != null && !track && !payRate) ...[
+            OutlineButtonBox(key: const Key('home.details'), label: 'Details', onPressed: onDetails),
+            if (skip) const SizedBox(height: 8),
+          ],
           if (track)
             PrimaryButton(key: const Key('home.track'), label: 'Track ride', height: 48, onPressed: onTrack)
           else if (payRate)

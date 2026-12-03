@@ -195,7 +195,36 @@ class HttpRiderApi implements RiderApi {
   List<Ride> _rideList(Map<String, Object?> res) => [for (final r in res['rides'] as List) rideFromJson(r as Map<String, Object?>)];
 
   @override
-  Future<List<Ride>> nextRides() async => _rideList(await _get('/v1/rides/next'));
+  Future<List<Ride>> nextRides() async {
+    final list = _rideList(await _get('/v1/rides/next'));
+    if (_dismissed.isEmpty) return list;
+    // A failed ride the rider said "Got it" to: its series' following ride instead.
+    final out = <Ride>[];
+    for (final r in list) {
+      if (!_dismissed.contains(r.id)) {
+        out.add(r);
+        continue;
+      }
+      final later = await rides(from: r.date, days: 14);
+      final next = later
+          .where((x) =>
+              x.seriesId == r.seriesId &&
+              x.pickupAt.isAfter(r.pickupAt) &&
+              x.status != RideStatus.cancelled &&
+              !_dismissed.contains(x.id))
+          .firstOrNull;
+      if (next != null) out.add(next);
+    }
+    return out;
+  }
+
+  /// R4.3 "Got it": failed rides not to show again.
+  final Set<String> _dismissed = {};
+
+  @override
+  Future<void> dismissRide(String rideId) async {
+    _dismissed.add(rideId);
+  }
 
   @override
   Future<List<Ride>> rides({DateTime? from, int days = 14}) async => _rideList(await _get('/v1/rides', query: {

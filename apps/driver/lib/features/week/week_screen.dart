@@ -5,6 +5,9 @@ import '../../core/models.dart';
 import '../../core/schedule.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets.dart';
+import '../regular_days/regular_days_screen.dart';
+import '../time_off/add_leave_screen.dart';
+import '../time_off/time_off_screen.dart';
 
 /// D2.3 Your week: the week's rides as a timetable (a row per rider, a
 /// column per day), a banner after a win with the new rider's row tagged
@@ -144,9 +147,28 @@ class _WeekScreenState extends State<WeekScreen> {
         key: const Key('week.timeOff'),
         label: 'Take time off',
         height: 54,
-        onPressed: () => showInfo(context, 'Taking time off comes with flow D5.'),
+        onPressed: () => _open(const AddLeaveScreen()),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          LinkButton(key: const Key('week.leaves'), label: 'Time off', onPressed: () => _open(const TimeOffScreen())),
+          const SizedBox(width: 12),
+          LinkButton(
+          key: const Key('week.regularDays'),
+          label: 'Your regular days',
+          onPressed: () => _open(const RegularDaysScreen()),
+        ),
+        ],
       ),
     ];
+  }
+
+  /// D4's screens, pushed over the week; the week is read again after.
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) setState(_load);
   }
 
   Widget _winBanner(List<WeekRide> rides) {
@@ -211,6 +233,10 @@ class _WeekScreenState extends State<WeekScreen> {
                       if (rides.any((r) => r.isNew)) ...[
                         const SizedBox(height: 4),
                         const Chip2('New rider', background: AppColors.greenDark, foreground: AppColors.green),
+                      ],
+                      if (rides.any((r) => r.isCover)) ...[
+                        const SizedBox(height: 4),
+                        Chip2('Cover', key: Key('week.cover.${rides.first.seriesId ?? rides.first.id}'), foreground: AppColors.ink),
                       ],
                     ],
                   ),

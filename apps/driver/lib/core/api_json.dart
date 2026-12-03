@@ -98,7 +98,7 @@ Offer offerFromJson(Map<String, Object?> j, {required DateTime fetchedAt}) {
     preferences: [for (final p in (j['preferences'] as List? ?? const [])) p as String],
     pickup: placeFromJson(j['pickup'] as Map<String, Object?>),
     drop: placeFromJson(j['drop'] as Map<String, Object?>),
-    startDate: dateFrom(j['start_date'] as String),
+    startDate: dateFrom((j['local_date'] ?? j['start_date']) as String),
     distanceKm: _num(j['distance_km']),
     travelMinutes: _int(j['travel_minutes']),
     farePerRide: _int(j['fare_per_ride']),
@@ -106,6 +106,10 @@ Offer offerFromJson(Map<String, Object?> j, {required DateTime fetchedAt}) {
     farePerMonth: _int(j['fare_per_month']),
     usualPayment: paymentFrom(j['usual_payment']),
     slots: [for (final s in (j['slots'] as List? ?? const [])) slotFromJson(s as Map<String, Object?>)],
+    rideId: j['ride_id'] as String?,
+    slotId: j['slot_id'] as String?,
+    pickupAt: _time(j['pickup_at']),
+    reason: _str(j['reason']),
   );
 }
 
@@ -140,6 +144,7 @@ WeekRide weekRideFromJson(Map<String, Object?> j) {
     status: (j['status'] as String?) ?? 'assigned',
     pickupLabel: pickup == null ? '' : placeFromJson(pickup).label,
     dropLabel: dropPlace == null ? '' : placeFromJson(dropPlace).label,
+    isCover: (j['is_cover'] as bool?) ?? false,
   );
 }
 
@@ -207,6 +212,7 @@ DriverRide driverRideFromJson(Map<String, Object?> j) {
     driverFlags: [for (final t in (j['driver_flags'] as List? ?? const [])) t as String],
     giveUpReason: j['give_up_reason'] as String?,
     isNew: (j['new'] as bool?) ?? false,
+    isCover: (j['is_cover'] as bool?) ?? false,
   );
 }
 
@@ -339,4 +345,150 @@ UploadTarget uploadTargetFromJson(Map<String, Object?> j) => UploadTarget(
       contentType: (j['content_type'] as String?) ?? 'image/jpeg',
       maxBytes: j['max_bytes'] == null ? maxUploadBytes : _int(j['max_bytes']),
       expiresAt: _time(j['expires_at']) ?? DateTime.now().add(const Duration(minutes: 10)),
+    );
+
+// D4 shapes (backend/API.md, "Driver can't make it and time off").
+
+List<Map<String, Object?>> _maps(Object? v) => [for (final x in (v as List? ?? const [])) x as Map<String, Object?>];
+
+LeaveCover leaveCoverFromJson(Map<String, Object?> j) => LeaveCover(
+      id: (j['id'] as String?) ?? '',
+      name: (j['name'] as String?) ?? (j['first_name'] as String?) ?? '',
+      vehicleType: (j['vehicle_type'] as String?) ?? '',
+      vehicleNumber: (j['vehicle_number'] as String?) ?? '',
+    );
+
+LeaveRide leaveRideFromJson(Map<String, Object?> j) {
+  final cover = j['cover'];
+  return LeaveRide(
+    rideId: (j['ride_id'] ?? j['id']) as String,
+    seriesId: j['series_id'] as String?,
+    date: dateFrom(j['local_date'] as String),
+    direction: directionFrom(j['direction']),
+    pickupTime: parseClock(j['local_pickup_time'] as String),
+    pickupAt: _time(j['pickup_at']),
+    riderId: (j['rider_id'] as String?) ?? '',
+    riderName: (j['rider_name'] as String?) ?? (j['rider_first_name'] as String?) ?? '',
+    status: rideStatusFrom(j['status']),
+    coverStatus: coverStatusFrom(j['cover_status']),
+    coverLabel: (j['cover_label'] as String?) ?? '',
+    cover: cover is Map<String, Object?> ? leaveCoverFromJson(cover) : null,
+    offerId: j['offer_id'] as String?,
+  );
+}
+
+LeaveRider leaveRiderFromJson(Map<String, Object?> j) {
+  final rides = [for (final r in _maps(j['rides'])) leaveRideFromJson(r)];
+  return LeaveRider(
+    riderId: (j['rider_id'] as String?) ?? '',
+    name: (j['name'] as String?) ?? (j['first_name'] as String?) ?? '',
+    rideCount: j['ride_count'] == null ? rides.length : _int(j['ride_count']),
+    times: [for (final t in (j['times'] as List? ?? const [])) parseClock(t as String)],
+    rides: rides,
+  );
+}
+
+LeavePreview leavePreviewFromJson(Map<String, Object?> j) {
+  final rides = [for (final r in _maps(j['rides'])) leaveRideFromJson(r)];
+  return LeavePreview(
+    from: dateFrom((j['from_date'] ?? j['from']) as String),
+    to: dateFrom((j['to_date'] ?? j['to']) as String),
+    days: _int(j['days']),
+    rideCount: j['ride_count'] == null ? rides.length : _int(j['ride_count']),
+    message: (j['message'] as String?) ?? '',
+    rides: rides,
+    riders: [for (final r in _maps(j['riders'])) leaveRiderFromJson(r)],
+  );
+}
+
+/// Whether an error's `state` is a leave (409 leave_overlaps, already_ended).
+bool looksLikeLeave(Map<String, Object?> j) => j.containsKey('from_date') && j.containsKey('back_on');
+
+DriverLeave leaveFromJson(Map<String, Object?> j) {
+  final rides = [for (final r in _maps(j['rides'])) leaveRideFromJson(r)];
+  final to = dateFrom((j['to_date'] ?? j['to']) as String);
+  return DriverLeave(
+    id: j['id'] as String,
+    from: dateFrom((j['from_date'] ?? j['from']) as String),
+    to: to,
+    days: _int(j['days']),
+    backOn: _date(j['back_on']) ?? addDays(to, 1),
+    status: leaveStatusFrom(j['status']),
+    createdAt: _time(j['created_at']),
+    changedAt: _time(j['changed_at']),
+    cancelledAt: _time(j['cancelled_at']),
+    rideCount: j['ride_count'] == null ? rides.length : _int(j['ride_count']),
+    rides: rides,
+    riders: [for (final r in _maps(j['riders'])) leaveRiderFromJson(r)],
+  );
+}
+
+List<String> _ids(Object? v) => [for (final x in (v as List? ?? const [])) '$x'];
+
+LeaveChange leaveChangeFromJson(Map<String, Object?> j) => LeaveChange(
+      leave: j['leave'] is Map<String, Object?> ? leaveFromJson(j['leave'] as Map<String, Object?>) : null,
+      ridesReturned: _ids(j['rides_returned']),
+      ridesCovered: _ids(j['rides_covered']),
+      ridesStillOpen: _ids(j['rides_still_open']),
+    );
+
+RegularSlot regularSlotFromJson(Map<String, Object?> j) => RegularSlot(
+      slotId: (j['slot_id'] ?? j['id']) as String,
+      seriesId: (j['series_id'] as String?) ?? '',
+      weekday: _int(j['weekday']),
+      direction: directionFrom(j['direction']),
+      pickupTime: parseClock(j['local_pickup_time'] as String),
+      riderId: (j['rider_id'] as String?) ?? '',
+      riderName: (j['rider_name'] as String?) ?? '',
+      pickup: placeFromJson((j['pickup'] as Map<String, Object?>?) ?? const {}),
+      drop: placeFromJson((j['drop'] as Map<String, Object?>?) ?? const {}),
+    );
+
+int? _weekdayOrNull(Object? v) => switch (v) {
+      num n => n.toInt(),
+      String s => const {'MON': 1, 'TUE': 2, 'WED': 3, 'THU': 4, 'FRI': 5, 'SAT': 6, 'SUN': 7}[s.toUpperCase()],
+      _ => null,
+    };
+
+RegularDays regularDaysFromJson(Map<String, Object?> j) => RegularDays(
+      dayOff: _weekdayOrNull(j['day_off']),
+      riders: [
+        for (final r in _maps(j['riders']))
+          RegularRider(
+            riderId: (r['rider_id'] as String?) ?? '',
+            name: (r['name'] as String?) ?? (r['first_name'] as String?) ?? '',
+            seriesId: (r['series_id'] as String?) ?? '',
+            pickup: placeFromJson((r['pickup'] as Map<String, Object?>?) ?? const {}),
+            drop: placeFromJson((r['drop'] as Map<String, Object?>?) ?? const {}),
+            slots: [for (final x in _maps(r['slots'])) regularSlotFromJson(x)],
+          ),
+      ],
+    );
+
+SlotReleasePreview slotReleasePreviewFromJson(Map<String, Object?> j) => SlotReleasePreview(
+      slotId: j['slot_id'] as String,
+      slot: regularSlotFromJson({'slot_id': j['slot_id'], ...(j['slot'] as Map<String, Object?>)}),
+      rides: [for (final r in _maps(j['rides'])) driverRideFromJson(r)],
+      message: (j['message'] as String?) ?? '',
+    );
+
+SlotRelease slotReleaseFromJson(Map<String, Object?> j, String slotId) {
+  final offer = j['offer'];
+  return SlotRelease(
+    slotId: slotId,
+    offerId: offer is Map<String, Object?> ? offer['id'] as String? : null,
+    rides: [for (final r in _maps(j['rides'])) driverRideFromJson(r)],
+  );
+}
+
+DayOffPreview dayOffPreviewFromJson(Map<String, Object?> j) => DayOffPreview(
+      dayOff: _weekdayOrNull(j['day_off']),
+      slots: [for (final x in _maps(j['slots'])) regularSlotFromJson(x)],
+      message: (j['message'] as String?) ?? '',
+    );
+
+DayOffChange dayOffChangeFromJson(Map<String, Object?> j) => DayOffChange(
+      dayOff: _weekdayOrNull(j['day_off']),
+      slotsReleased: _ids(j['slots_released']),
+      offerIds: [for (final o in _maps(j['offers'])) o['id'] as String],
     );

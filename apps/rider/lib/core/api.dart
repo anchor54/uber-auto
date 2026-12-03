@@ -56,6 +56,11 @@ abstract class RiderApi {
   /// still ahead, or finished in the last hour), with driver and state.
   Future<List<Ride>> nextRides();
 
+  /// R4.3 "Got it" on a ride no driver was found for: rides.next stops
+  /// showing it and moves on to the series' following ride. Kept on this
+  /// device (the backend has no call for it).
+  Future<void> dismissRide(String rideId);
+
   /// The rider's rides from [from] (default today) for [days] days, in
   /// pickup order: Schedule, and the "next ride" lines.
   Future<List<Ride>> rides({DateTime? from, int days = 14});

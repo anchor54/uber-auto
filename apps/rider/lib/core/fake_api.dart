@@ -499,6 +499,7 @@ class FakeRiderApi implements RiderApi {
       final r = e.value;
       if (r.status != RideStatus.assigned || e.key == _scriptedRideId) continue;
       if (now.isBefore(r.pickupAt.subtract(const Duration(minutes: 15)))) continue;
+      if (now.isBefore(r.pickupAt)) _reasons[e.key] = ('no_on_my_way', r.driver?.firstName ?? 'Your driver');
       _rides[e.key] = now.isBefore(r.pickupAt)
           ? r.copyWith(status: RideStatus.needsDriver, clearDriver: true)
           : r.copyWith(status: RideStatus.failed, failedAt: now, failReason: 'missed_by_outage', clearDriver: true);
@@ -540,8 +541,53 @@ class FakeRiderApi implements RiderApi {
       final from = arrived != null && arrived.isAfter(r.pickupAt) ? arrived : r.pickupAt;
       noShowOpens = from.add(const Duration(minutes: 10));
     }
-    final x = r.copyWith(paymentStatus: _paymentStatus(r), noShowOpensAt: noShowOpens);
+    final x = _cover(r.copyWith(paymentStatus: _paymentStatus(r), noShowOpensAt: noShowOpens));
     return x.copyWith(stateLabel: x.chipLabel);
+  }
+
+  /// R4's fields, as the backend works them out: the slot's regular driver,
+  /// whether the ride's driver covers for them, the reason line while a
+  /// driver is needed, whether an offer is running, and the regular's next
+  /// ride of the series.
+  Ride _cover(Ride r) {
+    final s = _series.where((x) => x.id == r.seriesId).firstOrNull;
+    final regular = s?.slotFor(r.date.weekday, r.direction)?.driver;
+    final d = r.driver;
+    final isCover = d != null && regular != null && d.id != regular.id;
+    final waiting = r.status == RideStatus.needsDriver || r.status == RideStatus.failed;
+    final why = _reasons[r.id];
+    String? line;
+    if (waiting && why != null) {
+      final (reason, prev) = why;
+      final day = weekdayLong(r.date.weekday);
+      line = switch (reason) {
+        'leave' => '$prev is off on $day',
+        'gave_up' => "$prev can't make this ride",
+        'no_on_my_way' => "$prev hasn't started yet",
+        'rider_change' => "Your new time doesn't fit $prev's day",
+        'slot_released' => '$prev has stopped driving you on ${day}s',
+        'day_off_change' => "$prev's day off is now $day",
+        _ => null,
+      };
+    }
+    DateTime? back;
+    if (regular != null && (isCover || waiting)) {
+      for (final x in _rides.values) {
+        if (x.seriesId != r.seriesId || !x.date.isAfter(r.date) || x.driver?.id != regular.id) continue;
+        if (x.status != RideStatus.assigned && x.status != RideStatus.onTheWay) continue;
+        if (back == null || x.date.isBefore(back)) back = x.date;
+      }
+    }
+    return r.copyWith(
+      isCover: isCover,
+      finding: r.status == RideStatus.needsDriver && !_noOffer.contains(r.id),
+      needsDriverReason: why?.$1,
+      reasonLine: line,
+      clearReasonLine: line == null,
+      regularDriver: regular,
+      regularDriverNextDate: back,
+      clearRegularDriverNextDate: back == null,
+    );
   }
 
   List<Ride> _sorted() {
@@ -568,7 +614,7 @@ class FakeRiderApi implements RiderApi {
     for (final s in _series) {
       if (s.status != SeriesStatus.active && s.status != SeriesStatus.paused) continue;
       final pick = _sorted().where((r) {
-        if (r.seriesId != s.id) return false;
+        if (r.seriesId != s.id || _dismissed.contains(r.id)) return false;
         final overAt = r.completedAt ?? r.noShowAt ?? r.failedAt;
         return r.status == RideStatus.onTheWay ||
             (r.status != RideStatus.cancelled && r.pickupAt.isAfter(now)) ||
@@ -671,7 +717,7 @@ class FakeRiderApi implements RiderApi {
     for (final s in _series) {
       if (s.status != SeriesStatus.active && s.status != SeriesStatus.paused) continue;
       final pick = _sorted().where((r) {
-        if (r.seriesId != s.id) return false;
+        if (r.seriesId != s.id || _dismissed.contains(r.id)) return false;
         final overAt = r.completedAt ?? r.noShowAt ?? r.failedAt;
         return r.status == RideStatus.onTheWay ||
             (r.status != RideStatus.cancelled && r.pickupAt.isAfter(now)) ||
@@ -747,9 +793,80 @@ class FakeRiderApi implements RiderApi {
   }
 
   /// Can't do this ride: `needs_driver` ("Finding another driver").
-  Ride driverGivesUp({String? rideId}) {
+  Ride driverGivesUp({String? rideId}) => driverCantMakeIt(rideId);
+
+  // ---- R4: the driver can't make it, covers, no driver found ----
+
+  /// Why each ride needed a driver, and the driver it was taken from.
+  final Map<String, (String, String)> _reasons = {};
+
+  /// R4.3: failed rides the rider said "Got it" to (rides.next skips them).
+  final Set<String> _dismissed = {};
+
+  @override
+  Future<void> dismissRide(String rideId) async {
+    await _wait();
+    _dismissed.add(rideId);
+  }
+
+  /// Rides waiting with no offer running (a slot with no driver yet).
+  final Set<String> _noOffer = {};
+
+  Ride _needsDriver(String id, String reason) {
+    final r = _rides[id]!;
+    _reasons[id] = (reason, r.driver?.firstName ?? 'Your driver');
+    _noOffer.remove(id);
+    return _set(id, r.copyWith(status: RideStatus.needsDriver, clearDriver: true));
+  }
+
+  /// The regular driver taps "Can't do this ride" (R4.1, reason `gave_up`):
+  /// `needs_driver`, "{driver} can't make this ride", a one-ride offer runs.
+  Ride driverCantMakeIt([String? rideId]) => _needsDriver(_target(rideId), 'gave_up');
+
+  /// The regular driver takes time off from [from] to [to] (default: that
+  /// day): each of their rides on those dates is `needs_driver` with
+  /// "{driver} is off on {day}" (R4.1, reason `leave`).
+  List<Ride> driverTakesLeave(DateTime from, [DateTime? to]) {
+    final f = dateOnly(from);
+    final t = dateOnly(to ?? from);
+    final out = <Ride>[];
+    for (final e in _rides.entries.toList()) {
+      final r = e.value;
+      if (r.status != RideStatus.assigned || r.date.isBefore(f) || r.date.isAfter(t)) continue;
+      if (!r.pickupAt.isAfter(_now().add(const Duration(minutes: 15)))) continue;
+      out.add(_needsDriver(e.key, 'leave'));
+    }
+    return out;
+  }
+
+  /// The one-ride offer picked a cover (R4.2): `assigned` to [name] (Suresh
+  /// by default, in his auto), `is_cover`, the regular driver back on their
+  /// next ride.
+  Ride coverPicked([String? rideId, String name = 'Suresh Babu']) {
     final id = _target(rideId);
-    return _set(id, _rides[id]!.copyWith(status: RideStatus.needsDriver, clearDriver: true));
+    final r = _rides[id]!;
+    final base = demoCoverDriver(r.rideType);
+    final first = name.split(' ').first.toLowerCase();
+    final cover = Driver(
+      id: first == 'suresh' ? base.id : 'd_$first',
+      name: name,
+      vehicle: base.vehicle,
+      plate: base.plate,
+      rating: base.rating,
+      upiId: base.upiId,
+      phone: base.phone,
+      rideType: r.rideType,
+    );
+    _noOffer.remove(id);
+    return _set(id, r.copyWith(status: RideStatus.assigned, driver: cover));
+  }
+
+  /// Three rounds and nobody fitted (R4.3): `failed`, `no_driver` ("No
+  /// driver found", make your own way).
+  Ride noCover([String? rideId]) {
+    final id = _target(rideId);
+    if (!_reasons.containsKey(id)) _reasons[id] = ('gave_up', _rides[id]!.driver?.firstName ?? 'Your driver');
+    return _set(id, _rides[id]!.copyWith(status: RideStatus.failed, failedAt: _now(), failReason: 'no_driver', clearDriver: true));
   }
 
   /// The one-ride offer found another driver: `assigned` again.

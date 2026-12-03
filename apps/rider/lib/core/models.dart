@@ -610,10 +610,37 @@ class Ride {
     this.route,
     this.skipReason,
     this.riderChanged = false,
+    this.isCover = false,
+    this.finding = false,
+    this.needsDriverReason,
+    this.reasonLine,
+    this.regularDriver,
+    this.regularDriverNextDate,
   });
 
   final String id;
   final String? seriesId;
+
+  /// R4: another driver covers this one ride for the slot's regular driver.
+  final bool isCover;
+
+  /// R4: an offer (one-ride, or the slot's) is looking for a driver now.
+  final bool finding;
+
+  /// R4: why the ride needed a driver: `leave`, `gave_up`, `no_on_my_way`,
+  /// `rider_change`, `slot_released`, `day_off_change`, `no_slot_driver`.
+  final String? needsDriverReason;
+
+  /// R4.1's reason: "Ravi is off on Wednesday", "Ravi can't make this
+  /// ride", "Ravi hasn't started yet", "Your new time doesn't fit Ravi's day".
+  final String? reasonLine;
+
+  /// R4: the slot's regular driver (name and phone only).
+  final Driver? regularDriver;
+
+  /// R4.2: the regular driver's next ride of this series ("{regular} is back
+  /// on {date}"), for a cover or a ride that needs a driver.
+  final DateTime? regularDriverNextDate;
 
   /// R3: why a skipped ride is skipped (the rider, or a pause).
   final SkipReason? skipReason;
@@ -732,6 +759,14 @@ class Ride {
     SkipReason? skipReason,
     bool clearSkipReason = false,
     bool? riderChanged,
+    bool? isCover,
+    bool? finding,
+    String? needsDriverReason,
+    String? reasonLine,
+    bool clearReasonLine = false,
+    Driver? regularDriver,
+    DateTime? regularDriverNextDate,
+    bool clearRegularDriverNextDate = false,
   }) =>
       Ride(
         id: id,
@@ -770,6 +805,12 @@ class Ride {
         route: route,
         skipReason: clearSkipReason ? null : (skipReason ?? this.skipReason),
         riderChanged: riderChanged ?? this.riderChanged,
+        isCover: isCover ?? this.isCover,
+        finding: finding ?? this.finding,
+        needsDriverReason: needsDriverReason ?? this.needsDriverReason,
+        reasonLine: clearReasonLine ? null : (reasonLine ?? this.reasonLine),
+        regularDriver: regularDriver ?? this.regularDriver,
+        regularDriverNextDate: clearRegularDriverNextDate ? null : (regularDriverNextDate ?? this.regularDriverNextDate),
       );
 }
 
@@ -818,6 +859,24 @@ class LiveRide {
 
 extension RideLabels on Ride {
   String get driverFirstName => driver?.firstName ?? 'Your driver';
+
+  /// R4.3: nobody could be found to drive it ("Please make your own way").
+  bool get noDriverFound => status == RideStatus.failed && failReason != 'missed_by_outage';
+
+  /// The regular driver's first name, for R4's lines.
+  String get regularFirstName => regularDriver?.firstName ?? 'Your driver';
+
+  /// R4.5: how many minutes after pickup the driver will arrive, from the
+  /// live ETA; null unless on the way, not yet arrived, and more than 10
+  /// minutes late.
+  int? minutesLate(DateTime now, {int? etaMinutes, DateTime? arrivalAt}) {
+    if (phase != RidePhase.onTheWay) return null;
+    final at = arrivalAt ?? (etaMinutes == null ? null : now.add(Duration(minutes: etaMinutes)));
+    if (at == null) return null;
+    final late = at.difference(pickupAt);
+    if (late <= const Duration(minutes: 10)) return null;
+    return (late.inSeconds / 60).ceil();
+  }
 
   /// R2.1's state chip: "Driver confirmed", "Ravi is on the way", …
   String get chipLabel => switch (phase) {

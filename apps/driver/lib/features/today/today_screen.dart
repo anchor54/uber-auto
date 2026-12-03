@@ -328,6 +328,25 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     };
   }
 
+  /// D4.5: a ride this driver covers for another: the "Cover" tag and
+  /// "You're covering {rider}, {day} {time}".
+  List<Widget> _coverLine(DriverRide r) => [
+        const SizedBox(height: 6),
+        Row(
+          key: Key('today.covering.${r.id}'),
+          children: [
+            Chip2('Cover', key: Key('today.cover.${r.id}'), background: AppColors.greenDark, foreground: AppColors.green),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                "You're covering ${r.rider.firstName}, ${weekdayShort(r.date.weekday)} ${formatClock(r.pickupAt)}",
+                style: AppText.body(12, color: AppColors.muted),
+              ),
+            ),
+          ],
+        ),
+      ];
+
   Widget _timeColumn(DriverRide r, {bool strong = false}) => SizedBox(
         width: 64,
         child: Text(
@@ -378,6 +397,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
                         Text(_stateLine(r, covered: covered),
                             key: Key('today.state.${r.id}'),
                             style: AppText.body(13, color: r.phase == RunPhase.noShow ? AppColors.orange : AppColors.muted)),
+                        if (r.isCover) ..._coverLine(r),
                       ],
                     ),
                   ),
@@ -427,6 +447,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
                           Text('${r.rider.firstName} · ${rideRoute(r)}', style: AppText.body(15, weight: FontWeight.w600)),
                           const SizedBox(height: 3),
                           Text(line, key: Key('today.state.${r.id}'), style: AppText.body(13, color: AppColors.yellow)),
+                          if (r.isCover) ..._coverLine(r),
                         ],
                       ),
                     ),

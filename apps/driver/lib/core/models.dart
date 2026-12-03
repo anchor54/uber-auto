@@ -143,6 +143,10 @@ class Offer {
     required this.farePerMonth,
     required this.usualPayment,
     required this.slots,
+    this.rideId,
+    this.slotId,
+    this.pickupAt,
+    this.reason,
   });
 
   final String id;
@@ -182,6 +186,27 @@ class Offer {
   final int farePerMonth;
   final PaymentMethod usualPayment;
   final List<OfferSlot> slots;
+
+  /// One-ride offers (D4.4): the ride offered and its pickup.
+  final String? rideId;
+
+  /// Slot offers: the weekday's slot.
+  final String? slotId;
+  final DateTime? pickupAt;
+
+  /// Why a one-ride offer is open (`leave`, `gave_up`, `no_on_my_way`,
+  /// `rider_change`, `no_slot_driver`, …), when the backend says.
+  final String? reason;
+
+  /// Rounds 2 and 3 of an offer: "Still open".
+  bool get stillOpen => round > 1;
+
+  /// D4.4's "Why it's open" line.
+  String get whyOpen => switch (reason) {
+        'leave' => "${rider.firstName}'s regular driver is off that day.",
+        'no_slot_driver' || 'slot_released' || 'day_off_change' => '${rider.firstName} has no regular driver on this day.',
+        _ => "${rider.firstName}'s regular driver can't make this ride.",
+      };
 
   /// When the window closes, on the app's clock.
   DateTime get closesAt => fetchedAt.add(Duration(seconds: secondsLeft));
@@ -226,6 +251,10 @@ class Offer {
         farePerMonth: farePerMonth,
         usualPayment: usualPayment,
         slots: slots,
+        rideId: rideId,
+        slotId: slotId,
+        pickupAt: pickupAt,
+        reason: reason,
       );
 }
 
@@ -265,6 +294,7 @@ class WeekRide {
     this.status = 'assigned',
     this.pickupLabel = '',
     this.dropLabel = '',
+    this.isCover = false,
   });
 
   final String id;
@@ -286,6 +316,9 @@ class WeekRide {
   final String status;
   final String pickupLabel;
   final String dropLabel;
+
+  /// D4.5: a ride this driver covers for another (one date only).
+  final bool isCover;
 
   String get riderFirstName => riderName.split(' ').first;
 }
@@ -393,6 +426,7 @@ class DriverRide {
     this.driverFlags = const [],
     this.giveUpReason,
     this.isNew = false,
+    this.isCover = false,
   });
 
   final String id;
@@ -431,6 +465,9 @@ class DriverRide {
   final List<String> driverFlags;
   final String? giveUpReason;
   final bool isNew;
+
+  /// D4.5: this driver covers the ride for the rider's regular driver.
+  final bool isCover;
 
   bool get riderRunningLate => lateNoticeAt != null;
 
@@ -516,6 +553,7 @@ class DriverRide {
         driverFlags: driverFlags ?? this.driverFlags,
         giveUpReason: giveUpReason ?? this.giveUpReason,
         isNew: isNew,
+        isCover: isCover,
       );
 }
 
@@ -914,4 +952,309 @@ String cityName(String code) {
     if (c == code) return n;
   }
   return code;
+}
+
+// ---------------------------------------------------------------------------
+// D4: time off, regular days and covers (backend/API.md, "Driver can't make
+// it and time off").
+// ---------------------------------------------------------------------------
+
+/// "Suresh Murthy" -> "Suresh M." (a single name stays as it is).
+String nameAndInitial(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.length < 2) return parts.isEmpty ? '' : parts.first;
+  final last = parts.last.replaceAll('.', '');
+  return last.isEmpty ? parts.first : '${parts.first} ${last.substring(0, 1).toUpperCase()}.';
+}
+
+/// Where a ride handed to covers stands (leave.list `cover_status`).
+enum CoverStatus { finding, covered, noCover, skipped }
+
+CoverStatus coverStatusFrom(Object? s) => switch (s) {
+      'covered' => CoverStatus.covered,
+      'no_cover' => CoverStatus.noCover,
+      'skipped' => CoverStatus.skipped,
+      _ => CoverStatus.finding,
+    };
+
+/// The driver covering one of this driver's rides.
+class LeaveCover {
+  const LeaveCover({required this.id, required this.name, this.vehicleType = '', this.vehicleNumber = ''});
+  final String id;
+  final String name;
+  final String vehicleType;
+  final String vehicleNumber;
+
+  String get firstName => name.split(' ').first;
+}
+
+/// One ride of a leave (leave.preview and leave.list): who it is for and
+/// who covers it.
+class LeaveRide {
+  const LeaveRide({
+    required this.rideId,
+    this.seriesId,
+    required this.date,
+    required this.direction,
+    required this.pickupTime,
+    this.pickupAt,
+    required this.riderId,
+    required this.riderName,
+    this.status = RideStatus.assigned,
+    this.coverStatus = CoverStatus.finding,
+    this.coverLabel = '',
+    this.cover,
+    this.offerId,
+  });
+
+  final String rideId;
+  final String? seriesId;
+  final DateTime date;
+  final RideDirection direction;
+
+  /// Minutes after midnight, local.
+  final int pickupTime;
+  final DateTime? pickupAt;
+  final String riderId;
+  final String riderName;
+  final RideStatus status;
+  final CoverStatus coverStatus;
+
+  /// The backend's words for the status: "Finding cover", "Suresh M. · auto",
+  /// "No cover found".
+  final String coverLabel;
+  final LeaveCover? cover;
+  final String? offerId;
+
+  String get riderFirstName => riderName.split(' ').first;
+
+  /// D4.2's status: "Finding cover", "{cover} · {vehicle}", "No cover found".
+  String get statusLabel {
+    switch (coverStatus) {
+      case CoverStatus.finding:
+        return 'Finding cover';
+      case CoverStatus.noCover:
+        return 'No cover found';
+      case CoverStatus.skipped:
+        return 'Skipped by the rider';
+      case CoverStatus.covered:
+        final c = cover;
+        if (c == null) return coverLabel.isEmpty ? 'Covered' : coverLabel;
+        final vehicle = c.vehicleType.isEmpty ? '' : ' · ${vehicleNoun(c.vehicleType)}';
+        return '${nameAndInitial(c.name)}$vehicle';
+    }
+  }
+}
+
+/// A leave's rides for one rider: "Priya · 2 rides · 8:30 AM".
+class LeaveRider {
+  const LeaveRider({
+    required this.riderId,
+    required this.name,
+    required this.rideCount,
+    required this.times,
+    required this.rides,
+  });
+
+  final String riderId;
+  final String name;
+  final int rideCount;
+
+  /// Pickup times, minutes after midnight, in order.
+  final List<int> times;
+  final List<LeaveRide> rides;
+
+  String get firstName => name.split(' ').first;
+}
+
+/// leave.preview (D4.1): the rides that would go to covers, by rider.
+class LeavePreview {
+  const LeavePreview({
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.rideCount,
+    this.message = '',
+    required this.rides,
+    required this.riders,
+  });
+
+  final DateTime from;
+  final DateTime to;
+  final int days;
+  final int rideCount;
+
+  /// "2 rides need a cover".
+  final String message;
+  final List<LeaveRide> rides;
+  final List<LeaveRider> riders;
+}
+
+enum LeaveStatus { scheduled, running, ended, cancelled }
+
+LeaveStatus leaveStatusFrom(Object? s) => switch (s) {
+      'running' => LeaveStatus.running,
+      'ended' => LeaveStatus.ended,
+      'cancelled' => LeaveStatus.cancelled,
+      _ => LeaveStatus.scheduled,
+    };
+
+/// A leave (leave.add, leave.list): its dates and each ride's cover status.
+class DriverLeave {
+  const DriverLeave({
+    required this.id,
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.backOn,
+    this.status = LeaveStatus.scheduled,
+    this.createdAt,
+    this.changedAt,
+    this.cancelledAt,
+    required this.rideCount,
+    required this.rides,
+    required this.riders,
+  });
+
+  final String id;
+  final DateTime from;
+
+  /// The last day off.
+  final DateTime to;
+  final int days;
+
+  /// The day after [to]: the riders come back to the driver.
+  final DateTime backOn;
+  final LeaveStatus status;
+  final DateTime? createdAt;
+  final DateTime? changedAt;
+  final DateTime? cancelledAt;
+  final int rideCount;
+  final List<LeaveRide> rides;
+  final List<LeaveRider> riders;
+
+  /// Some ride still waits for a cover.
+  bool get finding => rides.any((r) => r.coverStatus == CoverStatus.finding);
+}
+
+/// leave.change: the leave, and what happened to the rides given back.
+class LeaveChange {
+  const LeaveChange({
+    this.leave,
+    this.ridesReturned = const [],
+    this.ridesCovered = const [],
+    this.ridesStillOpen = const [],
+  });
+
+  /// The leave as it is now (null if the backend didn't send it).
+  final DriverLeave? leave;
+
+  /// Back with this driver.
+  final List<String> ridesReturned;
+
+  /// Already covered: they stay with the cover.
+  final List<String> ridesCovered;
+
+  /// Still waiting for a cover (they didn't fit this driver's day).
+  final List<String> ridesStillOpen;
+}
+
+/// One weekday and direction this driver drives a rider (regular_days.get).
+class RegularSlot {
+  const RegularSlot({
+    required this.slotId,
+    required this.seriesId,
+    required this.weekday,
+    required this.direction,
+    required this.pickupTime,
+    required this.riderId,
+    required this.riderName,
+    required this.pickup,
+    required this.drop,
+  });
+
+  final String slotId;
+  final String seriesId;
+
+  /// ISO weekday.
+  final int weekday;
+  final RideDirection direction;
+
+  /// Minutes after midnight, local.
+  final int pickupTime;
+  final String riderId;
+  final String riderName;
+  final OfferPlace pickup;
+  final OfferPlace drop;
+
+  String get riderFirstName => riderName.split(' ').first;
+}
+
+/// A rider this driver drives regularly, with their weekdays.
+class RegularRider {
+  const RegularRider({
+    required this.riderId,
+    required this.name,
+    required this.seriesId,
+    required this.pickup,
+    required this.drop,
+    required this.slots,
+  });
+
+  final String riderId;
+  final String name;
+  final String seriesId;
+  final OfferPlace pickup;
+  final OfferPlace drop;
+
+  /// In weekday order, outbound before return.
+  final List<RegularSlot> slots;
+
+  String get firstName => name.split(' ').first;
+}
+
+/// regular_days.get (D4.3): the weekly day off and the riders by weekday.
+class RegularDays {
+  const RegularDays({this.dayOff, required this.riders});
+
+  /// ISO weekday; null: no fixed day off.
+  final int? dayOff;
+  final List<RegularRider> riders;
+
+  List<RegularSlot> get slots => [for (final r in riders) ...r.slots];
+}
+
+/// slot.release.preview: the slot and the rides that go to other drivers.
+class SlotReleasePreview {
+  const SlotReleasePreview({required this.slotId, required this.slot, required this.rides, this.message = ''});
+  final String slotId;
+  final RegularSlot slot;
+  final List<DriverRide> rides;
+  final String message;
+}
+
+/// slot.release: the slot is without a driver and a slot offer runs.
+class SlotRelease {
+  const SlotRelease({required this.slotId, this.offerId, this.rides = const []});
+  final String slotId;
+  final String? offerId;
+
+  /// The rides handed over (now `needs_driver`).
+  final List<DriverRide> rides;
+}
+
+/// day_off.preview: the slots a new day off would release.
+class DayOffPreview {
+  const DayOffPreview({this.dayOff, required this.slots, this.message = ''});
+  final int? dayOff;
+  final List<RegularSlot> slots;
+  final String message;
+}
+
+/// day_off.change: the new day off and the slots released.
+class DayOffChange {
+  const DayOffChange({this.dayOff, this.slotsReleased = const [], this.offerIds = const []});
+  final int? dayOff;
+  final List<String> slotsReleased;
+  final List<String> offerIds;
 }

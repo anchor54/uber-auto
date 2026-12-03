@@ -276,6 +276,12 @@ void showInfo(BuildContext context, String message) {
 /// "Closes in 12 min" from [seconds] left (rounded up).
 String closesIn(int seconds) => 'Closes in ${(seconds / 60).ceil()} min';
 
+/// "Closes in 4:05" from [seconds] left (D4.4's one-ride countdown).
+String closesInClock(int seconds) {
+  final s = seconds < 0 ? 0 : seconds;
+  return 'Closes in ${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 /// "4 min left" from [seconds] left (rounded up).
 String minutesLeft(int seconds) => '${(seconds / 60).ceil()} min left';
 

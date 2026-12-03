@@ -31,11 +31,14 @@ class RequestsScreen extends StatefulWidget {
 }
 
 class _RequestsData {
-  const _RequestsData(this.list, this.win);
+  const _RequestsData(this.list, this.win, [this.rides = const {}]);
   final OfferList list;
 
   /// The won offer whose banner shows, or null.
   final Offer? win;
+
+  /// One-ride offers (D4.4) that have a result line, by offer id.
+  final Map<String, Offer> rides;
 }
 
 class _RequestsScreenState extends State<RequestsScreen> {
@@ -63,16 +66,24 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final seen = _seen;
     final next = api.offers().then((list) async {
       Offer? win;
+      final rides = <String, Offer>{};
       for (final r in list.results) {
-        if (r.result != 'picked' || seen.contains(r.offerId)) continue;
+        // Only a win banner (not yet tapped) and one-ride results need the offer.
+        final maybeWin = r.result == 'picked' && !seen.contains(r.offerId) && win == null;
+        Offer? o;
         try {
-          win = await api.offer(r.offerId);
+          o = await api.offer(r.offerId);
         } on ApiException {
-          win = null;
+          o = null;
         }
-        if (win != null) break;
+        if (o == null) continue;
+        if (o.kind == OfferKind.ride) {
+          rides[r.offerId] = o;
+        } else if (maybeWin) {
+          win = o;
+        }
       }
-      return _RequestsData(list, win);
+      return _RequestsData(list, win, rides);
     });
     _data = next;
     next.then((d) {
@@ -211,10 +222,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
   List<Widget> _content(_RequestsData d) {
     final now = AppScope.of(context).clock.now();
     final win = d.win;
-    final losses = [for (final r in d.list.results) if (r.result != 'picked') r];
+    final losses = [for (final r in d.list.results) if (r.result != 'picked' && !d.rides.containsKey(r.offerId)) r];
+    final covers = [for (final r in d.list.results) if (d.rides.containsKey(r.offerId)) r];
     return [
       if (widget.showLiveBanner) ...[_liveBanner(d), const SizedBox(height: 14)],
       if (win != null) ...[_winBanner(win), const SizedBox(height: 14)],
+      for (final r in covers) ...[_coverResult(r, d.rides[r.offerId]!), const SizedBox(height: 12)],
       for (final o in d.list.offers) ...[
         if (o.kind == OfferKind.ride) _rideCard(o, now) else _seriesCard(o, now),
         const SizedBox(height: 12),
@@ -418,7 +431,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Chip2('One ride', foreground: AppColors.ink),
+                    o.stillOpen
+                        ? Chip2('Still open', key: Key('requests.stillOpen.${o.id}'), foreground: AppColors.orange)
+                        : const Chip2('One ride', foreground: AppColors.ink),
                     const SizedBox(height: 8),
                     Text('${o.pickup.label} → ${o.drop.label}', style: AppText.body(15, weight: FontWeight.w600)),
                     const SizedBox(height: 2),
@@ -435,6 +450,34 @@ class _RequestsScreenState extends State<RequestsScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// D4.5 on Requests: "You're covering {rider}, {day} {time}", "This one
+  /// went to another driver", or "The rider no longer needs this ride".
+  Widget _coverResult(OfferResult r, Offer o) {
+    final picked = r.result == 'picked';
+    final slot = o.slots.firstOrNull;
+    final at = o.pickupAt;
+    final time = at != null ? formatClock(at) : (slot == null ? '' : formatTime(slot.pickupTime));
+    final text = switch (r.result) {
+      'picked' => "You're covering ${o.rider.firstName}, ${weekdayShort(o.startDate.weekday)} $time",
+      'rider_withdrew' => 'The rider no longer needs this ride',
+      _ => 'This one went to another driver',
+    };
+    return CardBox(
+      key: Key('requests.coverResult.${r.offerId}'),
+      color: picked ? AppColors.greenDark : AppColors.card,
+      child: Row(
+        children: [
+          Icon(picked ? Icons.check_circle : Icons.info_outline, color: picked ? AppColors.green : AppColors.muted, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: AppText.body(14, weight: FontWeight.w600, color: picked ? AppColors.green : AppColors.ink)),
+          ),
+        ],
       ),
     );
   }

@@ -223,6 +223,8 @@ class _TrackViewState extends State<_TrackView> {
     }
     final started = phase == RidePhase.onTheWay || phase == RidePhase.arrived;
     final lateSent = _sent || ride.runningLate;
+    // R4.5: the live ETA lands more than 10 minutes after pickup.
+    final late = ride.minutesLate(now, etaMinutes: eta, arrivalAt: live?.arrivalAt);
 
     return Scaffold(
       body: SafeArea(
@@ -255,6 +257,31 @@ class _TrackViewState extends State<_TrackView> {
                         key: const Key('track.lastSeen'), style: AppText.body(13, color: AppColors.orangeText, weight: FontWeight.w600)),
                   ],
                   const SizedBox(height: 14),
+                  if (late != null) ...[
+                    Container(
+                      key: const Key('track.lateBanner'),
+                      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                      decoration: BoxDecoration(color: AppColors.orangeTint, borderRadius: BorderRadius.circular(14)),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '$first is running about $late min late',
+                              style: AppText.body(14, weight: FontWeight.w600, color: AppColors.orangeText, height: 1.35),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlineButtonBox(
+                            key: const Key('track.lateCall'),
+                            label: 'Call',
+                            expand: false,
+                            onPressed: driver?.phone == null ? null : () => callNumber(context, driver!.phone!),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (driver != null)
                     CardBox(
                       child: Row(

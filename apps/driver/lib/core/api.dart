@@ -149,4 +149,46 @@ abstract class DriverApi {
 
   /// Registers this device's push token.
   Future<void> registerDevice(String pushToken, String platform);
+
+  // D4: time off and regular days (backend/API.md, "Driver can't make it
+  // and time off"). Dates are local days.
+
+  /// leave.preview (D4.1): the driver's `assigned` rides from [from] to [to]
+  /// (both included) more than 15 minutes away, by rider. Nothing is saved.
+  /// 422 `bad_range` (From before today, To before From, over 30 days).
+  Future<LeavePreview> leavePreview({required DateTime from, required DateTime to});
+
+  /// leave.add: each of those rides goes to a one-ride offer for covers and
+  /// its rider is told. 422 `bad_range`; 409 `leave_overlaps` ("You already
+  /// have time off on {date}", state: the leave in the way).
+  Future<DriverLeave> addLeave({required DateTime from, required DateTime to});
+
+  /// leave.list: current and future leave, not cancelled, with each ride's
+  /// cover status.
+  Future<List<DriverLeave>> leaves();
+
+  /// leave.change: a new last day [toDate] (shorten or lengthen, at most 30
+  /// days in all), or [cancel]. Rides of the dates given back that are still
+  /// finding a cover come back to this driver; covered rides stay with the
+  /// cover. 409 `already_ended`; 422 `bad_range`; 404.
+  Future<LeaveChange> changeLeave(String id, {DateTime? toDate, bool cancel = false});
+
+  /// regular_days.get (D4.3): the weekly day off and each rider's weekdays.
+  Future<RegularDays> regularDays();
+
+  /// slot.release.preview: the slot's future rides this driver holds.
+  /// 409 `not_your_slot`.
+  Future<SlotReleasePreview> releaseSlotPreview(String slotId);
+
+  /// slot.release ("Stop driving {rider} on {weekday}s"): at once; the slot
+  /// goes to a slot offer for a new regular driver. 409 `not_your_slot`.
+  Future<SlotRelease> releaseSlot(String slotId);
+
+  /// day_off.preview: the slots on [weekday] (ISO; null: no fixed day off)
+  /// that would be released. 422 `bad_weekday`.
+  Future<DayOffPreview> dayOffPreview(int? weekday);
+
+  /// day_off.change: the new day off applies at once; every slot on it is
+  /// released with a slot offer. 422 `bad_weekday`.
+  Future<DayOffChange> changeDayOff(int? weekday);
 }

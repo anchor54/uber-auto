@@ -14,6 +14,7 @@ import '../commute_setup/review_screen.dart';
 import '../commute_setup/setup_controller.dart';
 import '../commute_setup/setup_screen.dart';
 import '../ride/arrived_screen.dart';
+import '../ride/replacement_screen.dart';
 import '../ride/track_ride_screen.dart';
 import '../schedule/schedule_screen.dart';
 import '../schedule/skip_screen.dart';
@@ -753,7 +754,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onTrack: ride == null ? null : () => _openRide(ride.id, ride: ride),
       onPayRate: ride == null ? null : () => _openArrived(ride),
       onSkip: () => _push(SkipScreen(series: s, date: ride?.date)),
+      onDetails: ride == null ? null : () => _push(ReplacementScreen(ride: ride)),
+      onSkipRide: ride == null ? null : () => _skipRide(s, ride),
+      onGotIt: ride == null ? null : () => _gotIt(s, ride),
+      lateMinutes: ride == null ? null : ride.minutesLate(now, etaMinutes: _eta[ride.id]),
     );
+  }
+
+  /// R4.1 "Skip this ride": this one ride, at once (the 1-hour cutoff applies).
+  Future<void> _skipRide(Series s, Ride ride) async {
+    if (!_busy.add(s.id)) return;
+    setState(() {});
+    try {
+      await AppScope.of(context).api.skipRides([ride.id]);
+      if (mounted) showInfo(context, 'Skipped. There is nothing to pay for this ride.');
+    } on ApiException catch (e) {
+      if (mounted) showInfo(context, e.message);
+    } finally {
+      await _settle(s);
+    }
+  }
+
+  /// R4.3 "Got it": the failed ride stops showing; Home goes on to the next.
+  Future<void> _gotIt(Series s, Ride ride) async {
+    if (!_busy.add(s.id)) return;
+    setState(() {});
+    try {
+      await AppScope.of(context).api.dismissRide(ride.id);
+    } on ApiException catch (e) {
+      if (mounted) showInfo(context, e.message);
+    } finally {
+      await _settle(s);
+    }
   }
 
   Widget _weekStrip(Series s, DateTime today) {

@@ -62,6 +62,7 @@ class FakeDriverApi implements DriverApi {
     this.autoReviewAfter,
     bool seedRun = false,
     this.demoFirstRideIn,
+    this.autoCoverAfter,
   }) : _now = now ?? DateTime.now {
     _seedRavi();
     if (seed) _seed();
@@ -71,6 +72,11 @@ class FakeDriverApi implements DriverApi {
   /// Demo mode: today's first ride (Ankit's) is this long from now, so On my
   /// way can be tapped at once. Null: no such ride.
   final Duration? demoFirstRideIn;
+
+  /// Demo mode (D4): a ride handed to covers is covered by [demoCoverName]
+  /// this long after its offer opened. Null (tests): only [coverTaken] and
+  /// [noCoverFound] decide.
+  final Duration? autoCoverAfter;
 
   static const demoOtp = '123456';
   static const demoPhone = '9000000201';
@@ -136,7 +142,60 @@ class FakeDriverApi implements DriverApi {
       ridesPerMonth: 1,
       payment: PaymentMethod.cash,
       slots: [OfferSlot(weekday: tomorrow.weekday, direction: RideDirection.outbound, pickupTime: 9 * 60, estimatedDropTime: 9 * 60 + 38)],
+      rideId: 'ride_kavya_${dateKeyOf(tomorrow)}',
+      reason: 'leave',
     ));
+  }
+
+  /// Opens a one-ride offer (D4.4) to this driver now: [rider]'s ride on
+  /// [date] at [pickupTime] (minutes after midnight), for [reason] (`leave`,
+  /// `gave_up`, `no_slot_driver`, …).
+  Offer addRideOffer({
+    OfferRider rider = const OfferRider(firstName: 'Kavya', name: 'Kavya N.', rating: 4.7),
+    OfferPlace pickup = const OfferPlace(label: 'Indiranagar', lat: 12.9784, lng: 77.6408),
+    OfferPlace drop = const OfferPlace(label: 'Manyata Tech Park', lat: 13.0475, lng: 77.6203),
+    DateTime? date,
+    int pickupTime = 9 * 60,
+    int round = 1,
+    int travelMinutes = 38,
+    double distanceKm = 11.2,
+    int fare = 155,
+    PaymentMethod payment = PaymentMethod.cash,
+    String reason = 'leave',
+  }) {
+    final now = _now();
+    final day = dateOnly(date ?? addDays(now, 1));
+    final id = ++_ids;
+    final o = _FakeOffer(
+      id: 'of_ride_$id',
+      kind: OfferKind.ride,
+      seriesId: 'sr_${rider.firstName.toLowerCase()}_$id',
+      openedAt: now,
+      expiresAt: now.add(rideWindow),
+      rider: rider,
+      pickup: pickup,
+      drop: drop,
+      startDate: day,
+      distanceKm: distanceKm,
+      travelMinutes: travelMinutes,
+      fare: fare,
+      ridesPerMonth: 1,
+      payment: payment,
+      slots: [OfferSlot(weekday: day.weekday, direction: RideDirection.outbound, pickupTime: pickupTime, estimatedDropTime: pickupTime + travelMinutes)],
+      rideId: 'ride_cover_${id}_${dateKeyOf(day)}',
+      reason: reason,
+    )..round = round;
+    _offers.add(o);
+    return _view(o, now);
+  }
+
+  /// Nobody fitted: the next round of [offerId] opens now ("Still open"),
+  /// for another window.
+  void openNextRound(String offerId) {
+    final o = _find(offerId);
+    if (o.closedAt != null) return;
+    o.round++;
+    o.expiresAt = _now().add(o.kind == OfferKind.ride ? rideWindow : seriesWindow);
   }
 
   /// Opens a new series offer to this driver now (demo and tests).
@@ -246,6 +305,7 @@ class FakeDriverApi implements DriverApi {
           isNew: true,
           pickupLabel: s.direction == RideDirection.outbound ? o.pickup.label : o.drop.label,
           dropLabel: s.direction == RideDirection.outbound ? o.drop.label : o.pickup.label,
+          isCover: o.kind == OfferKind.ride,
         ));
       }
       if (o.kind == OfferKind.ride) break;
@@ -253,6 +313,7 @@ class FakeDriverApi implements DriverApi {
     }
     o.wonAt = now;
     _runFromOffer(o);
+    if (o.kind != OfferKind.ride) _slotsFromOffer(o);
   }
 
   static String dateKeyOf(DateTime d) =>
@@ -294,7 +355,7 @@ class FakeDriverApi implements DriverApi {
       id: o.id,
       kind: o.kind,
       seriesId: o.seriesId,
-      round: 1,
+      round: o.round,
       status: o.closedAt != null ? OfferStatus.closed : (open ? OfferStatus.open : OfferStatus.closing),
       outcome: o.outcome,
       openedAt: o.openedAt,
@@ -318,6 +379,11 @@ class FakeDriverApi implements DriverApi {
       farePerMonth: o.ridesPerMonth * o.fare,
       usualPayment: o.payment,
       slots: o.slots,
+      rideId: o.rideId,
+      pickupAt: o.kind == OfferKind.ride && o.slots.isNotEmpty
+          ? DateTime(o.startDate.year, o.startDate.month, o.startDate.day, o.slots.first.pickupTime ~/ 60, o.slots.first.pickupTime % 60)
+          : null,
+      reason: o.reason,
     );
   }
 
@@ -418,12 +484,14 @@ class FakeDriverApi implements DriverApi {
             isNew: _isNew(r, now),
             pickupLabel: r.pickupLabel,
             dropLabel: r.dropLabel,
+            isCover: r.isCover,
           ),
     ]..sort((a, b) => a.date != b.date ? a.date.compareTo(b.date) : a.pickupTime.compareTo(b.pickupTime));
     return DriverWeek(weekStart: from, weekEnd: to, rides: rides);
   }
 
   bool _isNew(WeekRide r, DateTime now) {
+    if (r.isCover) return false;
     for (final o in _offers) {
       if (o.seriesId == r.seriesId && o.wonAt != null) return now.difference(o.wonAt!) < const Duration(hours: 24);
     }
@@ -463,6 +531,7 @@ class FakeDriverApi implements DriverApi {
     final ravi = _FakeDriver(id: 'drv_ravi', phone: demoPhone, name: demoName, city: 'blr', reference: 'DRV-10003')
       ..status = DriverStatus.live
       ..upiId = 'ravi@okaxis'
+      ..dayOff = 7
       ..dayOffSet = true
       ..subscriptionUntil = DateTime(now.year, now.month + 2, 0)
       ..vehicle = const VehicleDetails(
@@ -947,6 +1016,33 @@ class FakeDriverApi implements DriverApi {
     final now = _now();
     final today = dateOnly(now);
     final demo = demoFirstRideIn;
+    // Ravi's regular days (D4.3): Priya Mon/Wed/Fri 08:30, Ankit Mon–Fri 09:50.
+    if (withPriya) {
+      for (final d in const [1, 3, 5]) {
+        _slots.add(_FakeSlot(
+          id: 'slot_priya_$d',
+          seriesId: 'sr_priya',
+          weekday: d,
+          direction: RideDirection.outbound,
+          pickupTime: 8 * 60 + 30,
+          rider: _priya,
+          pickup: const OfferPlace(label: 'Koramangala', lat: 12.9352, lng: 77.6245),
+          drop: const OfferPlace(label: 'Whitefield', lat: 12.9698, lng: 77.7178),
+        ));
+      }
+    }
+    for (var d = 1; d <= 5; d++) {
+      _slots.add(_FakeSlot(
+        id: 'slot_ankit_$d',
+        seriesId: 'sr_ankit',
+        weekday: d,
+        direction: RideDirection.outbound,
+        pickupTime: 9 * 60 + 50,
+        rider: _ankit,
+        pickup: _hsr,
+        drop: _etv,
+      ));
+    }
     for (var i = 0; i <= 14; i++) {
       final day = addDays(today, i);
       if (day.weekday > 5) continue;
@@ -1028,7 +1124,31 @@ class FakeDriverApi implements DriverApi {
         usualPayment: o.payment,
         direction: w.direction,
         seriesId: o.seriesId,
+        isCover: o.kind == OfferKind.ride,
       );
+    }
+  }
+
+  /// A won series (or slot) offer's weekdays become Ravi's regular slots.
+  void _slotsFromOffer(_FakeOffer o) {
+    final rider = RideRider(
+      id: 'r_${o.rider.firstName.toLowerCase()}',
+      name: o.riderFullName,
+      phone: o.rider.firstName == 'Priya' ? riderPhone : null,
+    );
+    for (final x in o.slots) {
+      final id = 'slot_${o.id}_${x.weekday}_${x.direction.name}';
+      if (_slots.any((s) => s.id == id)) continue;
+      _slots.add(_FakeSlot(
+        id: id,
+        seriesId: o.seriesId,
+        weekday: x.weekday,
+        direction: x.direction,
+        pickupTime: x.pickupTime,
+        rider: rider,
+        pickup: o.pickup,
+        drop: o.drop,
+      ));
     }
   }
 
@@ -1047,6 +1167,7 @@ class FakeDriverApi implements DriverApi {
     String? seriesId,
     String? id,
     bool addToWeek = false,
+    bool isCover = false,
   }) {
     final rideId = id ?? 'ride_${++_ids}';
     final day = dateOnly(pickupAt);
@@ -1067,6 +1188,7 @@ class FakeDriverApi implements DriverApi {
       drop: drop,
       rider: rider,
       onMyWayOpensAt: pickupAt.subtract(const Duration(minutes: 60)),
+      isCover: isCover,
     );
     _run[rideId] = r;
     if (addToWeek) {
@@ -1084,6 +1206,7 @@ class FakeDriverApi implements DriverApi {
         isNew: false,
         pickupLabel: pickup.label,
         dropLabel: drop.label,
+        isCover: isCover,
       ));
     }
     return _rideView(r);
@@ -1295,6 +1418,441 @@ class FakeDriverApi implements DriverApi {
     await _wait();
     pushTokens.add(pushToken);
   }
+
+  // ---------------------------------------------------------------------------
+  // D4: time off, regular days and covers.
+  // ---------------------------------------------------------------------------
+
+  /// The demo cover driver's name (as the backend seed's Suresh).
+  static const demoCoverName = 'Suresh Murthy';
+
+  /// Ravi's regular slots (D4.3).
+  final List<_FakeSlot> _slots = [];
+  final List<_FakeLeave> _leaves = [];
+
+  /// Rides Ravi handed to covers through leave, by ride id.
+  final Map<String, _FakeCover> _covers = {};
+
+  /// Slots released ("Stop driving") and day-off changes, in order (tests).
+  final List<String> releasedSlots = [];
+
+  _FakeDriver get _ravi => _drivers[_phone ?? demoPhone] ?? _drivers[demoPhone]!;
+
+  ApiException _badRange(String message) => ApiException('bad_range', message);
+
+  /// leave's date rules: From today on, To not before From, 30 days at most.
+  (DateTime, DateTime) _range(DateTime from, DateTime to) {
+    final f = dateOnly(from);
+    final t = dateOnly(to);
+    final today = dateOnly(_now());
+    if (f.isBefore(today)) throw _badRange('Pick a From date from today on.');
+    if (t.isBefore(f)) throw _badRange("To can't be before From.");
+    if (_days(f, t) > 30) throw _badRange('Time off is at most 30 days at a time.');
+    return (f, t);
+  }
+
+  static int _days(DateTime from, DateTime to) => DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+
+  bool _inRange(DateTime d, DateTime from, DateTime to) => !d.isBefore(from) && !d.isAfter(to);
+
+  /// Leave that is neither cancelled nor over.
+  Iterable<_FakeLeave> get _activeLeaves {
+    final today = dateOnly(_now());
+    return _leaves.where((l) => l.cancelledAt == null && !l.to.isBefore(today));
+  }
+
+  /// The rides a leave over [from]..[to] hands to covers: assigned, Ravi's,
+  /// more than 15 minutes away.
+  List<DriverRide> _leaveRides(DateTime from, DateTime to) {
+    final soon = _now().add(const Duration(minutes: 15));
+    return [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) &&
+            r.status == RideStatus.assigned &&
+            _inRange(r.date, from, to) &&
+            r.pickupAt.isAfter(soon))
+          r,
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+  }
+
+  void _checkOverlap(DateTime from, DateTime to, {String? except}) {
+    for (final l in _activeLeaves) {
+      if (l.id == except) continue;
+      if (!l.from.isAfter(to) && !from.isAfter(l.to)) {
+        final first = from.isAfter(l.from) ? from : l.from;
+        throw ApiException('leave_overlaps', 'You already have time off on ${formatDate(first)}', state: _leaveView(l));
+      }
+    }
+  }
+
+  void _catchUpCovers() {
+    final after = autoCoverAfter;
+    if (after == null) return;
+    final now = _now();
+    for (final c in _covers.values) {
+      if (c.status == CoverStatus.finding && !now.isBefore(c.openedAt.add(after))) _cover(c, demoCoverName);
+    }
+  }
+
+  void _cover(_FakeCover c, String name) {
+    c.status = CoverStatus.covered;
+    c.coverName = name;
+    final r = _run[c.rideId];
+    if (r != null) _run[c.rideId] = r.copyWith(status: RideStatus.assigned);
+    _push('ride_covered');
+  }
+
+  LeaveRide _leaveRide(DriverRide r) {
+    final c = _covers[r.id];
+    final status = c?.status ?? CoverStatus.finding;
+    final coverName = status == CoverStatus.covered ? c?.coverName : null;
+    final cover = coverName == null
+        ? null
+        : LeaveCover(id: 'drv_${coverName.split(' ').first.toLowerCase()}', name: coverName, vehicleType: r.vehicleType, vehicleNumber: 'KA 03 MN 5678');
+    final label = switch (status) {
+      CoverStatus.finding => 'Finding cover',
+      CoverStatus.noCover => 'No cover found',
+      CoverStatus.skipped => 'Skipped',
+      CoverStatus.covered => cover == null ? 'Covered' : '${nameAndInitial(cover.name)} · ${r.vehicleType}',
+    };
+    return LeaveRide(
+      rideId: r.id,
+      seriesId: r.seriesId,
+      date: r.date,
+      direction: r.direction,
+      pickupTime: r.pickupAt.hour * 60 + r.pickupAt.minute,
+      pickupAt: r.pickupAt,
+      riderId: r.rider.id,
+      riderName: r.rider.name,
+      status: switch (status) {
+        CoverStatus.finding => RideStatus.needsDriver,
+        CoverStatus.noCover => RideStatus.failed,
+        CoverStatus.skipped => RideStatus.skipped,
+        CoverStatus.covered => RideStatus.assigned,
+      },
+      coverStatus: status,
+      coverLabel: label,
+      cover: cover,
+      offerId: c?.offerId,
+    );
+  }
+
+  static List<LeaveRider> _byRider(List<LeaveRide> rides) {
+    final out = <String, List<LeaveRide>>{};
+    for (final r in rides) {
+      out.putIfAbsent(r.riderId, () => []).add(r);
+    }
+    return [
+      for (final rs in out.values)
+        LeaveRider(
+          riderId: rs.first.riderId,
+          name: rs.first.riderName,
+          rideCount: rs.length,
+          times: ({for (final r in rs) r.pickupTime}.toList()..sort()),
+          rides: rs,
+        ),
+    ];
+  }
+
+  DriverLeave _leaveView(_FakeLeave l) {
+    final today = dateOnly(_now());
+    final rides = [
+      for (final c in _covers.values)
+        if (c.leaveId == l.id && _run[c.rideId] != null && _inRange(_run[c.rideId]!.date, l.from, l.to)) _leaveRide(_run[c.rideId]!),
+    ]..sort((a, b) => (a.pickupAt ?? a.date).compareTo(b.pickupAt ?? b.date));
+    return DriverLeave(
+      id: l.id,
+      from: l.from,
+      to: l.to,
+      days: _days(l.from, l.to),
+      backOn: addDays(l.to, 1),
+      status: l.cancelledAt != null
+          ? LeaveStatus.cancelled
+          : (today.isBefore(l.from) ? LeaveStatus.scheduled : (today.isAfter(l.to) ? LeaveStatus.ended : LeaveStatus.running)),
+      createdAt: l.createdAt,
+      changedAt: l.changedAt,
+      cancelledAt: l.cancelledAt,
+      rideCount: rides.length,
+      rides: rides,
+      riders: _byRider(rides),
+    );
+  }
+
+  /// Hands [r] to covers for leave [leaveId]: `needs_driver`, out of the
+  /// run, a one-ride offer to other drivers.
+  void _handToCovers(DriverRide r, String leaveId) {
+    _handedOver.add(r.id);
+    _run[r.id] = r.copyWith(status: RideStatus.needsDriver);
+    _covers[r.id] = _FakeCover(rideId: r.id, leaveId: leaveId, openedAt: _now(), offerId: 'of_cover_${++_ids}');
+  }
+
+  @override
+  Future<LeavePreview> leavePreview({required DateTime from, required DateTime to}) async {
+    await _wait();
+    _onMyWayCheck();
+    final (f, t) = _range(from, to);
+    final rides = [for (final r in _leaveRides(f, t)) _leaveRide(r)];
+    final n = rides.length;
+    return LeavePreview(
+      from: f,
+      to: t,
+      days: _days(f, t),
+      rideCount: n,
+      message: n == 0 ? 'No rides need a cover' : '$n ${n == 1 ? 'ride needs' : 'rides need'} a cover',
+      rides: rides,
+      riders: _byRider(rides),
+    );
+  }
+
+  @override
+  Future<DriverLeave> addLeave({required DateTime from, required DateTime to}) async {
+    await _wait();
+    _onMyWayCheck();
+    final (f, t) = _range(from, to);
+    _checkOverlap(f, t);
+    final l = _FakeLeave(id: 'lv_${++_ids}', from: f, to: t, createdAt: _now());
+    _leaves.add(l);
+    for (final r in _leaveRides(f, t)) {
+      _handToCovers(r, l.id);
+    }
+    _push('leave_added');
+    return _leaveView(l);
+  }
+
+  @override
+  Future<List<DriverLeave>> leaves() async {
+    await _wait();
+    _catchUpCovers();
+    final list = _activeLeaves.toList()..sort((a, b) => a.from.compareTo(b.from));
+    return [for (final l in list) _leaveView(l)];
+  }
+
+  @override
+  Future<LeaveChange> changeLeave(String id, {DateTime? toDate, bool cancel = false}) async {
+    await _wait();
+    _catchUpCovers();
+    final l = _leaves.where((x) => x.id == id).firstOrNull;
+    if (l == null) throw const ApiException('not_found', 'No such time off.');
+    final today = dateOnly(_now());
+    if (l.cancelledAt != null || l.to.isBefore(today)) {
+      throw ApiException('already_ended', 'This time off has already ended.', state: _leaveView(l));
+    }
+    DateTime? backFrom;
+    DateTime? backTo;
+    if (cancel) {
+      backFrom = l.from.isBefore(today) ? today : l.from;
+      backTo = l.to;
+      l.cancelledAt = _now();
+    } else {
+      if (toDate == null) throw _badRange('Pick the new last day.');
+      final nt = dateOnly(toDate);
+      if (nt.isBefore(l.from) || nt.isBefore(today)) throw _badRange('Pick a last day from ${formatDate(l.from.isBefore(today) ? today : l.from)} on.');
+      if (_days(l.from, nt) > 30) throw _badRange('Time off is at most 30 days at a time.');
+      if (nt.isBefore(l.to)) {
+        backFrom = addDays(nt, 1);
+        backTo = l.to;
+      } else if (nt.isAfter(l.to)) {
+        final first = addDays(l.to, 1);
+        _checkOverlap(first, nt, except: l.id);
+        for (final r in _leaveRides(first, nt)) {
+          _handToCovers(r, l.id);
+        }
+      }
+      l.to = nt;
+      l.changedAt = _now();
+    }
+    final returned = <String>[];
+    final covered = <String>[];
+    final open = <String>[];
+    if (backFrom != null && backTo != null) {
+      for (final c in _covers.values.toList()) {
+        final r = _run[c.rideId];
+        if (c.leaveId != l.id || r == null || !_inRange(r.date, backFrom, backTo)) continue;
+        switch (c.status) {
+          case CoverStatus.finding:
+            if (_now().isBefore(r.pickupAt)) {
+              _covers.remove(c.rideId);
+              _handedOver.remove(r.id);
+              _run[r.id] = r.copyWith(status: RideStatus.assigned);
+              returned.add(r.id);
+            } else {
+              open.add(r.id);
+            }
+          case CoverStatus.covered:
+            covered.add(r.id);
+          case CoverStatus.noCover || CoverStatus.skipped:
+            break;
+        }
+      }
+    }
+    _push('leave_changed');
+    return LeaveChange(leave: _leaveView(l), ridesReturned: returned, ridesCovered: covered, ridesStillOpen: open);
+  }
+
+  RegularSlot _slotView(_FakeSlot s) => RegularSlot(
+        slotId: s.id,
+        seriesId: s.seriesId,
+        weekday: s.weekday,
+        direction: s.direction,
+        pickupTime: s.pickupTime,
+        riderId: s.rider.id,
+        riderName: s.rider.name,
+        pickup: s.pickup,
+        drop: s.drop,
+      );
+
+  List<_FakeSlot> get _mySlots => [for (final s in _slots) if (!s.released) s]
+    ..sort((a, b) => a.weekday != b.weekday ? a.weekday.compareTo(b.weekday) : a.direction.index.compareTo(b.direction.index));
+
+  @override
+  Future<RegularDays> regularDays() async {
+    await _wait();
+    _catchUp();
+    final bySeries = <String, List<_FakeSlot>>{};
+    for (final s in _mySlots) {
+      bySeries.putIfAbsent(s.seriesId, () => []).add(s);
+    }
+    final groups = bySeries.values.toList()
+      ..sort((a, b) => a.map((x) => x.pickupTime).reduce((x, y) => x < y ? x : y).compareTo(b.map((x) => x.pickupTime).reduce((x, y) => x < y ? x : y)));
+    return RegularDays(
+      dayOff: _ravi.dayOff,
+      riders: [
+        for (final g in groups)
+          RegularRider(
+            riderId: g.first.rider.id,
+            name: g.first.rider.name,
+            seriesId: g.first.seriesId,
+            pickup: g.first.direction == RideDirection.outbound ? g.first.pickup : g.first.drop,
+            drop: g.first.direction == RideDirection.outbound ? g.first.drop : g.first.pickup,
+            slots: [for (final s in g) _slotView(s)],
+          ),
+      ],
+    );
+  }
+
+  _FakeSlot _ownSlot(String slotId) {
+    final s = _slots.where((x) => x.id == slotId && !x.released).firstOrNull;
+    if (s == null) throw const ApiException('not_your_slot', "You don't drive this weekday.");
+    return s;
+  }
+
+  /// The slot's future rides Ravi still holds.
+  List<DriverRide> _slotRides(_FakeSlot s) {
+    final now = _now();
+    return [
+      for (final r in _run.values)
+        if (!_handedOver.contains(r.id) &&
+            r.seriesId == s.seriesId &&
+            r.date.weekday == s.weekday &&
+            r.direction == s.direction &&
+            r.status == RideStatus.assigned &&
+            r.pickupAt.isAfter(now))
+          r,
+    ]..sort((a, b) => a.pickupAt.compareTo(b.pickupAt));
+  }
+
+  static const _weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  @override
+  Future<SlotReleasePreview> releaseSlotPreview(String slotId) async {
+    await _wait();
+    _onMyWayCheck();
+    final s = _ownSlot(slotId);
+    final rider = s.rider.firstName;
+    return SlotReleasePreview(
+      slotId: s.id,
+      slot: _slotView(s),
+      rides: [for (final r in _slotRides(s)) _rideView(r)],
+      message: "From now on $rider's ${_weekdayNames[s.weekday - 1]} rides go to another driver. Your other days with $rider stay.",
+    );
+  }
+
+  /// Releases [s]: no driver, its rides to the slot offer.
+  List<DriverRide> _release(_FakeSlot s) {
+    final rides = _slotRides(s);
+    s.released = true;
+    for (final r in rides) {
+      _handedOver.add(r.id);
+      _run[r.id] = r.copyWith(status: RideStatus.needsDriver);
+    }
+    // Your week drops the slot's rides too.
+    releasedSlots.add(s.id);
+    return [for (final r in rides) _rideView(_run[r.id]!)];
+  }
+
+  @override
+  Future<SlotRelease> releaseSlot(String slotId) async {
+    await _wait();
+    _onMyWayCheck();
+    final s = _ownSlot(slotId);
+    final rides = _release(s);
+    _push('slot_released');
+    return SlotRelease(slotId: s.id, offerId: 'of_slot_${++_ids}', rides: rides);
+  }
+
+  void _checkWeekday(int? weekday) {
+    if (weekday != null && (weekday < 1 || weekday > 7)) throw const ApiException('bad_weekday', 'Pick a day.');
+  }
+
+  @override
+  Future<DayOffPreview> dayOffPreview(int? weekday) async {
+    await _wait();
+    _checkWeekday(weekday);
+    final slots = weekday == null ? <_FakeSlot>[] : [for (final s in _mySlots) if (s.weekday == weekday) s];
+    final parts = [for (final s in slots) '${s.rider.firstName} ${_weekdayNames[s.weekday - 1]} ${formatTime(s.pickupTime)}'];
+    return DayOffPreview(
+      dayOff: weekday,
+      slots: [for (final s in slots) _slotView(s)],
+      message: parts.isEmpty ? '' : "You'll stop driving: ${parts.join(', ')}. We'll find them new drivers.",
+    );
+  }
+
+  @override
+  Future<DayOffChange> changeDayOff(int? weekday) async {
+    await _wait();
+    _onMyWayCheck();
+    _checkWeekday(weekday);
+    final d = _ravi;
+    d.dayOff = weekday;
+    d.dayOffSet = true;
+    final released = <String>[];
+    final offers = <String>[];
+    if (weekday != null) {
+      for (final s in _mySlots.where((x) => x.weekday == weekday).toList()) {
+        _release(s);
+        released.add(s.id);
+        offers.add('of_slot_${++_ids}');
+      }
+    }
+    _push('day_off_changed');
+    return DayOffChange(dayOff: weekday, slotsReleased: released, offerIds: offers);
+  }
+
+  // ---- hooks that play the other drivers and the sweeper (tests and demos) ----
+
+  /// The one-ride offer for [rideId] (one of Ravi's rides on leave) picked
+  /// [name]: "Finding cover" becomes "{name} · auto"; push `ride_covered`.
+  void coverTaken(String rideId, String name) {
+    final c = _covers[rideId];
+    if (c == null) throw StateError('Ride $rideId is not waiting for a cover');
+    _cover(c, name);
+  }
+
+  /// Three rounds and nobody fitted: "No cover found"; the ride is `failed`.
+  void noCoverFound(String rideId) {
+    final c = _covers[rideId];
+    if (c == null) throw StateError('Ride $rideId is not waiting for a cover');
+    c.status = CoverStatus.noCover;
+    final r = _run[rideId];
+    if (r != null) _run[rideId] = r.copyWith(status: RideStatus.failed);
+    _push('ride_no_cover');
+  }
+
+  /// The leaves Ravi has taken, newest last (tests).
+  List<DriverLeave> get allLeaves => [for (final l in _leaves) _leaveView(l)];
+
+  /// Ravi's regular slots still his (tests).
+  List<RegularSlot> get regularSlots => [for (final s in _mySlots) _slotView(s)];
 }
 
 class _FakeOffer {
@@ -1314,13 +1872,18 @@ class _FakeOffer {
     required this.ridesPerMonth,
     required this.payment,
     required this.slots,
+    this.rideId,
+    this.reason,
   });
 
   final String id;
   final OfferKind kind;
   final String seriesId;
   final DateTime openedAt;
-  final DateTime expiresAt;
+  DateTime expiresAt;
+  final String? rideId;
+  final String? reason;
+  int round = 1;
   final OfferRider rider;
   final OfferPlace pickup;
   final OfferPlace drop;
@@ -1346,6 +1909,51 @@ class _FakeOffer {
         'Kavya' => 'Kavya Nair',
         _ => rider.name,
       };
+}
+
+class _FakeSlot {
+  _FakeSlot({
+    required this.id,
+    required this.seriesId,
+    required this.weekday,
+    required this.direction,
+    required this.pickupTime,
+    required this.rider,
+    required this.pickup,
+    required this.drop,
+  });
+
+  final String id;
+  final String seriesId;
+  final int weekday;
+  final RideDirection direction;
+  final int pickupTime;
+  final RideRider rider;
+
+  /// Where the series starts and ends (outbound direction).
+  final OfferPlace pickup;
+  final OfferPlace drop;
+  bool released = false;
+}
+
+class _FakeLeave {
+  _FakeLeave({required this.id, required this.from, required this.to, required this.createdAt});
+  final String id;
+  final DateTime from;
+  DateTime to;
+  final DateTime createdAt;
+  DateTime? changedAt;
+  DateTime? cancelledAt;
+}
+
+class _FakeCover {
+  _FakeCover({required this.rideId, required this.leaveId, required this.openedAt, required this.offerId});
+  final String rideId;
+  final String leaveId;
+  final DateTime openedAt;
+  final String offerId;
+  CoverStatus status = CoverStatus.finding;
+  String? coverName;
 }
 
 class _FakeDriver {

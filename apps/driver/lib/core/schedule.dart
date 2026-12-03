@@ -89,3 +89,30 @@ List<(Set<int>, T)> groupDays<T>(Map<int, T> byDay) {
   }
   return groups;
 }
+
+const _monthLong = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const _weekdayLong = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/// "December 2026"
+String formatMonth(DateTime d) => '${_monthLong[d.month - 1]} ${d.year}';
+
+/// 3 -> "Wednesday"
+String weekdayLong(int isoWeekday) => _weekdayLong[isoWeekday - 1];
+
+/// The first day of [d]'s month, [add] months on.
+DateTime monthOf(DateTime d, [int add = 0]) => DateTime(d.year, d.month + add);
+
+/// Days from [from] to [to], both included.
+int daysBetweenInclusive(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+
+/// "Today", "Tomorrow" or "Wed" for [day] seen from [today].
+String relativeDay(DateTime day, DateTime today) {
+  final d = daysBetweenInclusive(dateOnly(today), dateOnly(day)) - 1;
+  if (d == 0) return 'Today';
+  if (d == 1) return 'Tomorrow';
+  return weekdayShort(day.weekday);
+}

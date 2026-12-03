@@ -65,6 +65,8 @@ class HttpDriverApi implements DriverApi {
       try {
         if (state.containsKey('can_respond')) {
           parsed = offerFromJson(state, fetchedAt: _now());
+        } else if (looksLikeLeave(state)) {
+          parsed = leaveFromJson(state);
         } else if (looksLikeRide(state)) {
           parsed = driverRideFromJson(state);
         } else if (looksLikeDriver(state)) {
@@ -300,4 +302,49 @@ class HttpDriverApi implements DriverApi {
   Future<void> registerDevice(String pushToken, String platform) async {
     await _send('PUT', '/v1/devices', body: {'fcm_token': pushToken, 'platform': platform});
   }
+
+  // D4
+
+  Map<String, String> _range(DateTime from, DateTime to) => {'from_date': dateKey(from), 'to_date': dateKey(to)};
+
+  @override
+  Future<LeavePreview> leavePreview({required DateTime from, required DateTime to}) async =>
+      leavePreviewFromJson(await _json('POST', '/v1/driver/leave/preview', _range(from, to)));
+
+  @override
+  Future<DriverLeave> addLeave({required DateTime from, required DateTime to}) async {
+    final res = await _json('POST', '/v1/driver/leave', _range(from, to));
+    return leaveFromJson(res['leave'] as Map<String, Object?>);
+  }
+
+  @override
+  Future<List<DriverLeave>> leaves() async {
+    final res = await _get('/v1/driver/leave');
+    return [for (final l in (res['leaves'] as List? ?? const [])) leaveFromJson(l as Map<String, Object?>)];
+  }
+
+  @override
+  Future<LeaveChange> changeLeave(String id, {DateTime? toDate, bool cancel = false}) async {
+    if (cancel) return leaveChangeFromJson((await _send('DELETE', '/v1/driver/leave/$id')) as Map<String, Object?>);
+    return leaveChangeFromJson(await _json('POST', '/v1/driver/leave/$id/change', {if (toDate != null) 'to_date': dateKey(toDate)}));
+  }
+
+  @override
+  Future<RegularDays> regularDays() async => regularDaysFromJson(await _get('/v1/driver/regular-days'));
+
+  @override
+  Future<SlotReleasePreview> releaseSlotPreview(String slotId) async =>
+      slotReleasePreviewFromJson(await _json('POST', '/v1/driver/slots/$slotId/release/preview'));
+
+  @override
+  Future<SlotRelease> releaseSlot(String slotId) async =>
+      slotReleaseFromJson(await _json('POST', '/v1/driver/slots/$slotId/release'), slotId);
+
+  @override
+  Future<DayOffPreview> dayOffPreview(int? weekday) async =>
+      dayOffPreviewFromJson(await _json('POST', '/v1/driver/day-off/preview', {'day_off': weekday}));
+
+  @override
+  Future<DayOffChange> changeDayOff(int? weekday) async =>
+      dayOffChangeFromJson(await _json('POST', '/v1/driver/day-off/change', {'day_off': weekday}));
 }

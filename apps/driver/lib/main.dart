@@ -34,6 +34,7 @@ void main() {
         rideWindow: const Duration(seconds: 60),
         autoReviewAfter: const Duration(seconds: 5),
         demoFirstRideIn: const Duration(minutes: 40),
+        autoCoverAfter: const Duration(seconds: 20),
       ),
       refreshEvery: const Duration(seconds: 3),
       locationSource: SimulatedLocationSource(),

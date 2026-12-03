@@ -227,6 +227,8 @@ List<String> _strings(Object? list) => [for (final t in (list as List? ?? const 
 
 Ride rideFromJson(Map<String, Object?> j) {
   final driver = j['driver'];
+  final regular = j['regular_driver'];
+  final regularNext = j['regular_driver_next_date'];
   return Ride(
     id: j['id'] as String,
     seriesId: j['series_id'] as String?,
@@ -264,6 +266,12 @@ Ride rideFromJson(Map<String, Object?> j) {
     route: j['route'] as String?,
     skipReason: skipReasonFrom(j['skip_reason']),
     riderChanged: (j['rider_changed'] as bool?) ?? false,
+    isCover: (j['is_cover'] as bool?) ?? false,
+    finding: (j['finding'] as bool?) ?? false,
+    needsDriverReason: j['needs_driver_reason'] as String?,
+    reasonLine: j['reason_line'] as String?,
+    regularDriver: regular is Map<String, Object?> ? driverFromJson(regular) : null,
+    regularDriverNextDate: regularNext is String && regularNext.isNotEmpty ? dateFrom(regularNext.substring(0, 10)) : null,
   );
 }
 

@@ -14,7 +14,10 @@ import '../../ui/widgets.dart';
 /// window closes (then "Closed"). Once interested: when we'll tell, and
 /// "Not interested any more".
 ///
-/// One-ride offers open here too until D2.4 is built.
+/// One-ride offers (D4.4) get their own layout: "One ride" with a "Closes in
+/// {m:ss}" chip, "Cover one ride", why it's open, the route with times, the
+/// fare, and I'm interested / Not for me (then "Interested" with a tick and
+/// "Not interested any more").
 class RequestDetailScreen extends StatefulWidget {
   const RequestDetailScreen({super.key, required this.offerId, this.offer});
 
@@ -107,7 +110,12 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const FlowHeader(label: 'Request'),
+            FlowHeader(
+              label: o?.kind == OfferKind.ride ? 'One ride' : 'Request',
+              trailing: o != null && o.kind == OfferKind.ride && o.openAt(now)
+                  ? Chip2(closesInClock(o.closesAt.difference(now).inSeconds), key: const Key('detail.countdown'))
+                  : null,
+            ),
             Expanded(
               child: o == null
                   ? Center(
@@ -118,7 +126,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                               child: Text(_error!.message, textAlign: TextAlign.center, style: AppText.body(15, color: AppColors.muted)),
                             ),
                     )
-                  : _body(o),
+                  : (o.kind == OfferKind.ride ? _rideBody(o) : _body(o)),
             ),
             if (o != null) _actions(o, now),
           ],
@@ -185,6 +193,91 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     );
   }
 
+  /// D4.4 One ride to cover.
+  Widget _rideBody(Offer o) {
+    final slot = o.slots.firstOrNull;
+    final at = o.pickupAt;
+    final pickupTime = at != null ? at.hour * 60 + at.minute : (slot?.pickupTime ?? 0);
+    final dropTime = slot?.estimatedDropTime ?? pickupTime + o.travelMinutes;
+    final head = [
+      formatDate(o.startDate),
+      formatTime(pickupTime),
+      if (o.vehicleType.isNotEmpty) vehicleLabel(o.vehicleType),
+    ].join(' · ');
+    return ListView(
+      key: const Key('detail.list'),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      children: [
+        Semantics(header: true, child: Text('Cover one ride', style: AppText.display(26))),
+        const SizedBox(height: 6),
+        Text(head, key: const Key('detail.when'), style: AppText.body(14, weight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        Text('${o.whyOpen} This is one ride only.', key: const Key('detail.why'), style: AppText.body(14, color: AppColors.muted, height: 1.45)),
+        const SizedBox(height: 12),
+        RouteMap(pickup: o.pickup, drop: o.drop),
+        const SizedBox(height: 12),
+        CardBox(
+          key: const Key('detail.route'),
+          child: Column(
+            children: [
+              _stop(Icons.trip_origin, AppColors.green, o.pickup.label, 'Pickup', formatTime(pickupTime)),
+              const SizedBox(height: 10),
+              _stop(Icons.place, AppColors.yellow, o.drop.label, 'Drop-off, about ${o.travelMinutes} min later', formatTime(dropTime)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        CardBox(
+          child: Column(
+            children: [
+              SummaryRow('Fare, paid to you', '₹${o.farePerRide}', valueStyle: AppText.display(22, letterSpacing: 0)),
+              const SizedBox(height: 4),
+              const Hairline(),
+              const SizedBox(height: 4),
+              SummaryRow('Usually pays by', o.usualPayment.label),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "Saying you're interested isn't a booking. When this closes, one interested driver whose day fits is picked "
+          "at random. If it's you, the ride joins your run for that day.",
+          style: AppText.body(13, color: AppColors.muted, height: 1.45),
+        ),
+        if (o.result != null) ...[
+          const SizedBox(height: 12),
+          CardBox(
+            key: const Key('detail.result'),
+            color: o.result == 'picked' ? AppColors.greenDark : AppColors.card,
+            child: Text(
+              o.result == 'picked'
+                  ? "You're covering ${o.rider.firstName}, ${weekdayShort(o.startDate.weekday)} ${formatTime(pickupTime)}."
+                  : 'This one went to another driver.',
+              style: AppText.body(14, weight: FontWeight.w600, color: o.result == 'picked' ? AppColors.green : AppColors.ink),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _stop(IconData icon, Color color, String place, String label, String time) => Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(place, style: AppText.body(15, weight: FontWeight.w600)),
+                Text(label, style: AppText.body(13, color: AppColors.muted)),
+              ],
+            ),
+          ),
+          Text(time, style: AppText.body(15, weight: FontWeight.w600)),
+        ],
+      );
+
   /// Days, Pickup, "Drop, about", days with equal times grouped; then the
   /// return leg's rows ("Return, Mon–Fri").
   Widget _schedule(Offer o) {
@@ -219,6 +312,33 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     final Widget content;
     if (!open) {
       content = const PrimaryButton(key: Key('detail.interested'), label: 'Closed', onPressed: null);
+    } else if (o.interested && o.kind == OfferKind.ride) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CardBox(
+            key: const Key('detail.interestedPanel'),
+            color: AppColors.greenDark,
+            child: Row(
+              children: [
+                const Icon(Icons.check, color: AppColors.green),
+                const SizedBox(width: 8),
+                Text('Interested', style: AppText.body(16, weight: FontWeight.w600, color: AppColors.green)),
+                const Spacer(),
+                Text("We'll tell you by ${formatClock(o.expiresAt)}", style: AppText.body(13, color: AppColors.green)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: LinkButton(
+              key: const Key('detail.withdraw'),
+              label: 'Not interested any more',
+              onPressed: _busy ? null : () => _act(() => api.withdrawInterest(o.id)),
+            ),
+          ),
+        ],
+      );
     } else if (o.interested) {
       content = Column(
         mainAxisSize: MainAxisSize.min,
@@ -257,8 +377,10 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       content = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Align(alignment: Alignment.centerLeft, child: Chip2(closesIn(left < 0 ? 0 : left))),
-          const SizedBox(height: 10),
+          if (o.kind != OfferKind.ride) ...[
+            Align(alignment: Alignment.centerLeft, child: Chip2(closesIn(left < 0 ? 0 : left))),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
